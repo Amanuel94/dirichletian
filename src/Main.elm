@@ -6,14 +6,13 @@ import Browser.Navigation as Nav
 import Url exposing (Url)
 import Html exposing (..)
 
+import Common exposing (Msg)
+import Components.Body as Body 
+
 type alias Model  =
     { placeholder : String
     }
 
-type Msg
-    = ChangedUrl Url
-    | ClickedLink Browser.UrlRequest
-    
 init : () -> Url -> Nav.Key -> (Model, Cmd Msg) 
 init _ url navKey =
     ({ placeholder = "placeholder" }, Cmd.none)
@@ -30,9 +29,9 @@ subscriptions model =
     Sub.none
 
 view : Model -> Document Msg
-view model =
+view _ =
     { title = ""
-    , body = [] 
+    , body = [Body.view (text "hello world")]
     }
 
 
@@ -41,8 +40,8 @@ main =
     Browser.application 
         { init = init
         , update = update
-        , onUrlRequest = ClickedLink
-        , onUrlChange = ChangedUrl
+        , onUrlRequest = Common.ClickedLink
+        , onUrlChange = Common.ChangedUrl
         , subscriptions = subscriptions
         , view = view
         }

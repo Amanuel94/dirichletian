@@ -4355,10 +4355,10 @@ function _Browser_load(url)
 		}
 	}));
 }
-var $author$project$Main$ChangedUrl = function (a) {
+var $author$project$Common$ChangedUrl = function (a) {
 	return {$: 'ChangedUrl', a: a};
 };
-var $author$project$Main$ClickedLink = function (a) {
+var $author$project$Common$ClickedLink = function (a) {
 	return {$: 'ClickedLink', a: a};
 };
 var $elm$core$Basics$EQ = {$: 'EQ'};
@@ -5172,10 +5172,39 @@ var $author$project$Main$update = F2(
 				{placeholder: ''}),
 			$elm$core$Platform$Cmd$none);
 	});
-var $author$project$Main$view = function (model) {
-	return {body: _List_Nil, title: ''};
+var $elm$virtual_dom$VirtualDom$text = _VirtualDom_text;
+var $elm$html$Html$text = $elm$virtual_dom$VirtualDom$text;
+var $elm$json$Json$Encode$string = _Json_wrap;
+var $elm$html$Html$Attributes$stringProperty = F2(
+	function (key, string) {
+		return A2(
+			_VirtualDom_property,
+			key,
+			$elm$json$Json$Encode$string(string));
+	});
+var $elm$html$Html$Attributes$class = $elm$html$Html$Attributes$stringProperty('className');
+var $elm$html$Html$div = _VirtualDom_node('div');
+var $author$project$Components$Body$view = function (comp) {
+	return A2(
+		$elm$html$Html$div,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('container')
+			]),
+		_List_fromArray(
+			[comp]));
+};
+var $author$project$Main$view = function (_v0) {
+	return {
+		body: _List_fromArray(
+			[
+				$author$project$Components$Body$view(
+				$elm$html$Html$text('hello world'))
+			]),
+		title: ''
+	};
 };
 var $author$project$Main$main = $elm$browser$Browser$application(
-	{init: $author$project$Main$init, onUrlChange: $author$project$Main$ChangedUrl, onUrlRequest: $author$project$Main$ClickedLink, subscriptions: $author$project$Main$subscriptions, update: $author$project$Main$update, view: $author$project$Main$view});
+	{init: $author$project$Main$init, onUrlChange: $author$project$Common$ChangedUrl, onUrlRequest: $author$project$Common$ClickedLink, subscriptions: $author$project$Main$subscriptions, update: $author$project$Main$update, view: $author$project$Main$view});
 _Platform_export({'Main':{'init':$author$project$Main$main(
 	$elm$json$Json$Decode$succeed(_Utils_Tuple0))(0)}});}(this));
