@@ -5172,8 +5172,6 @@ var $author$project$Main$update = F2(
 				{placeholder: ''}),
 			$elm$core$Platform$Cmd$none);
 	});
-var $elm$virtual_dom$VirtualDom$text = _VirtualDom_text;
-var $elm$html$Html$text = $elm$virtual_dom$VirtualDom$text;
 var $elm$json$Json$Encode$string = _Json_wrap;
 var $elm$html$Html$Attributes$stringProperty = F2(
 	function (key, string) {
@@ -5184,7 +5182,19 @@ var $elm$html$Html$Attributes$stringProperty = F2(
 	});
 var $elm$html$Html$Attributes$class = $elm$html$Html$Attributes$stringProperty('className');
 var $elm$html$Html$div = _VirtualDom_node('div');
-var $author$project$Components$Body$view = function (comp) {
+var $elm$virtual_dom$VirtualDom$text = _VirtualDom_text;
+var $elm$html$Html$text = $elm$virtual_dom$VirtualDom$text;
+var $author$project$Components$Sidebar$view = function (comp) {
+	return A2(
+		$elm$html$Html$div,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('sidebar')
+			]),
+		_List_fromArray(
+			[comp]));
+};
+var $author$project$Components$Body$view = function (content) {
 	return A2(
 		$elm$html$Html$div,
 		_List_fromArray(
@@ -5192,14 +5202,51 @@ var $author$project$Components$Body$view = function (comp) {
 				$elm$html$Html$Attributes$class('container')
 			]),
 		_List_fromArray(
-			[comp]));
+			[
+				$author$project$Components$Sidebar$view(
+				$elm$html$Html$text('sidebar')),
+				content
+			]));
 };
-var $author$project$Main$view = function (_v0) {
+var $elm$html$Html$h1 = _VirtualDom_node('h1');
+var $author$project$Pages$Home$view = function (_v0) {
+	return A2(
+		$elm$html$Html$div,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('homepage')
+			]),
+		_List_fromArray(
+			[
+				A2(
+				$elm$html$Html$h1,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('title')
+					]),
+				_List_fromArray(
+					[
+						$elm$html$Html$text('dirichletian')
+					])),
+				A2(
+				$elm$html$Html$div,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('subtitle')
+					]),
+				_List_fromArray(
+					[
+						$elm$html$Html$text('Amanuel Tewodros Getachew')
+					]))
+			]));
+};
+var $author$project$Main$view = function (model) {
 	return {
 		body: _List_fromArray(
 			[
 				$author$project$Components$Body$view(
-				$elm$html$Html$text('hello world'))
+				$author$project$Pages$Home$view(
+					{}))
 			]),
 		title: ''
 	};

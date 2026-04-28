@@ -8,30 +8,35 @@ import Html exposing (..)
 
 import Common exposing (Msg)
 import Components.Body as Body 
+import Pages.Home.Home as Home
+import Pages.Home.HomeModel as HomeModel
 
 type alias Model  =
-    { placeholder : String
+    { homeModel: HomeModel.Model 
     }
 
 init : () -> Url -> Nav.Key -> (Model, Cmd Msg) 
 init _ url navKey =
-    ({ placeholder = "placeholder" }, Cmd.none)
+    ({ homeModel =
+          { recentItems = ["item 1", "item 2"]
+          }
+     }, Cmd.none)
 
 
 
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg model = 
     case (msg, model) of
-        (_, _) -> ({ model | placeholder = ""}, Cmd.none)
+        (_, m) -> (m , Cmd.none)
 
 subscriptions : Model -> Sub Msg
 subscriptions model =
     Sub.none
 
 view : Model -> Document Msg
-view _ =
-    { title = ""
-    , body = [Body.view (text "hello world")]
+view model =
+    { title = "dirichletian"
+    , body = [Body.view (Home.view model.homeModel)]
     }
 
 

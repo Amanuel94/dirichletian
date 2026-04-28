@@ -1,11 +1,11 @@
 @font-face {
   font-family: MathJax_SansSerif;
-  src: url(../public/MathJax_SansSerif-Regular.otf);
+  src: url(../public/fonts/MathJax_SansSerif-Regular.otf);
 }
 
 @font-face {
   font-family: CascadiaCode;
-  src: url(../public/CascadiaCode.woff2);
+  src: url(../public/fonts/CascadiaCode.woff2);
 }
 
 /* exported from ef-dark emacs theme */
@@ -120,7 +120,11 @@
     --font-sans: MathJax_SansSerif;
     --font-mono: CascadiaCode;
 
-    --pad-auto: 5px
+    --pad-auto: 15px;
+    --font-size: 12px;
+    --sidebar-width: 10%;
+    --content-width: 90%;
+
 }
 
 
@@ -128,18 +132,99 @@
     background: #000;
     color: var(--fg-main);
     font-family: var(--font-sans);
+    font-size: var(--font-size)
 
 }
 
+pre {
+    font-family: var(--font-mono);
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  overflow: hidden;
+}
+
 .container {
-    height: 100vh;
+    max-height: var(--content-width);
+    width: 100%;
+    display: flex;
+    flex-direction: row;
 }
 
 .sidebar {
     background: var(--bg-inactive);
-    max-width: 20%;
+    min-width: var(--sidebar-width);
     min-height: 100%;
     text-align: right;
     padding: var(--pad-auto)
 }
 
+.homepage {
+    display: flex;
+    min-width: var(--content-width);
+    flex-direction: column;
+    align-items: center;
+    margin-top: 10rem;
+}
+
+.home_me {
+    color : var(--fg-mode-line-active);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-bottom: 5rem;
+}
+
+.title {
+    font-size: 50px;
+    margin-bottom: 0;
+}
+
+.subtitle {
+    font-size: 10px;
+    text-align: right;
+    margin-top: 0;
+}
+
+.section  {
+    margin-top: 2rem;
+}
+
+.default_ul_list_style {
+    list-style-type: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-items: center;
+    max-width: 60%;
+    margin: auto;
+    color: var(--fg-sage);
+    column-gap: 3rem;
+    row-gap: 1rem;
+}
+
+.default_ul_list_style > li {
+    margin: auto;
+    margin-bottom: 0;
+    margin-top: 0;
+}
+
+.footer  {
+    display: flex;
+    background-color: var(--bg-inactive);
+}
+
+.footer-socials {
+
+    list-style-type: none;
+    display: flex;
+    justify-items: center;
+    column-gap: 3rem;
+
+
+}
