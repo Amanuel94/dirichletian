@@ -7,20 +7,27 @@ import Url exposing (Url)
 import Html exposing (..)
 
 import Common exposing (Msg)
+
 import Components.Body as Body 
+import Components.Sidebar as Sidebar
 import Pages.Home.Home as Home
 import Pages.Home.HomeModel as HomeModel
+import Json.Decode exposing (Value)
 
 type alias Model  =
-    { homeModel: HomeModel.Model 
+    { homeModel: HomeModel.Model
+    , bodyModel : Body.Model
     }
 
-init : () -> Url -> Nav.Key -> (Model, Cmd Msg) 
-init _ url navKey =
-    ({ homeModel =
-          { recentItems = ["item 1", "item 2"]
-          }
-     }, Cmd.none)
+init : Value -> Url -> Nav.Key -> (Model, Cmd Msg) 
+init flags _ _ =
+    let
+        bodyInit = Body.init flags
+        homeModel = HomeModel.Model ["item 1", "item 2"] 
+        model = (Model homeModel)
+    in
+        case bodyInit of
+            (bodyModel, cmd) -> (model bodyModel, cmd)
 
 
 
@@ -30,17 +37,19 @@ update msg model =
         (_, m) -> (m , Cmd.none)
 
 subscriptions : Model -> Sub Msg
-subscriptions model =
+subscriptions _ =
     Sub.none
 
 view : Model -> Document Msg
 view model =
     { title = "dirichletian"
-    , body = [Body.view (Home.view model.homeModel)]
+    , body = [ Sidebar.view (text "sidebar")
+             , Body.view model.bodyModel (Home.view model.homeModel)
+             ]
     }
 
 
-main : Program () Model Msg
+main : Program Value Model Msg
 main =
     Browser.application 
         { init = init

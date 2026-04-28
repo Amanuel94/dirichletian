@@ -1,6 +1,18 @@
 import './main.css';
 import { Elm } from './Main.elm';
 
-Elm.Main.init({
-  node: document.getElementById('root')
-});
+async function startElm() {
+    const flags = await fetch("data.json")
+        .then(res => res.json())
+        .catch(e => {
+            console.error(e);
+            return null;
+        });
+
+    Elm.Main.init({
+        node: document.getElementById('root'),
+        flags: flags
+    });
+}
+
+startElm();
