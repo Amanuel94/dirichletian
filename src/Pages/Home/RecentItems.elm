@@ -2,7 +2,7 @@ module Pages.Home.RecentItems exposing (view)
 import Html exposing (Html, div, text)
 import Html.Attributes exposing (class)
 import Common exposing (Msg)
-import Pages.Home.HomeModel exposing (Model)
+import Pages.Home.Common exposing (Model)
 
 view : Model -> Html Msg 
 view model =

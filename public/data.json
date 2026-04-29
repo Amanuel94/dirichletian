@@ -1,4 +1,10 @@
 {
+    "home": {
+        "title": "diricletian",
+        "subtitle": "Amanuel Tewodros Getachew",
+        "about": "Suscipit perspiciatis mollitia quis ipsum. Ullam est aliquid sed voluptates placeat sint. Rerum culpa eius reiciendis tenetur quo maiores illum. Et autem eligendi sed porro voluptatem. Libero enim quasi delectus omnis culpa totam corrupti. Omnis fuga sunt ",
+        "interests": ["Combinatorics", "Algorithms", "Algebra", "Functional Programming", "Emacs", "Backend"]
+    },
     "socials" : {
         "email": "mailto:amanueltewodros94@gmail.com",
         "github": "https://github.com/Amanuel94",

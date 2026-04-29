@@ -11,11 +11,10 @@ import Common exposing (Msg)
 import Components.Body as Body 
 import Components.Sidebar as Sidebar
 import Pages.Home.Home as Home
-import Pages.Home.HomeModel as HomeModel
 import Json.Decode exposing (Value)
 
 type alias Model  =
-    { homeModel: HomeModel.Model
+    { homeModel: Home.Model
     , bodyModel : Body.Model
     }
 
@@ -23,11 +22,12 @@ init : Value -> Url -> Nav.Key -> (Model, Cmd Msg)
 init flags _ _ =
     let
         bodyInit = Body.init flags
-        homeModel = HomeModel.Model ["item 1", "item 2"] 
-        model = (Model homeModel)
+        homeInit = Home.init flags
     in
         case bodyInit of
-            (bodyModel, cmd) -> (model bodyModel, cmd)
+            (bodyModel, _) ->
+                case homeInit of
+                    (homeModel, _) -> (Model homeModel bodyModel, Cmd.none)
 
 
 
