@@ -6,9 +6,13 @@ import Html exposing ( h1
                      , text
                      , Html
                      , p
+                     , span
+                     , iframe
                      )
 
-import Html.Attributes exposing (class)
+import Html.Attributes exposing ( class
+                                , src
+                                )
 import Json.Decode exposing (Decoder
                             , field
                             , decodeValue
@@ -52,12 +56,13 @@ update msg model =
     
 view : Model -> Html Msg
 view model =
-    div [class "homepage"] [ div [ class "home_me section"] [ h1 [class "title"] [text model.title]
+    div [class "homepage"] [ div [ class "home_me section"] [ h1 [class "title"] [ span [ class "logo" ][text "𝔡"], text model.title ]
                                     , div [ class "subtitle" ] [ text model.subtitle ]
                                     ]
-                           , div [class "about_me section"] [ text model.about ] 
-                           , div [class "section"] [ HtmlList.view False "default_ul_list_style" "" model.interests]
-                            , div [class "section home_recent"] [ p [][text "Recent Items"]
+                           , div [ class "logo-container" ] [ ] 
+                           , div [ class "about_me section" ] [ text model.about ] 
+                           , div [ class "section" ] [ HtmlList.view False "default_ul_list_style" "" model.interests]
+                           , div [ class "section home_recent" ] [ p [][text "Recent Items"]
                                                                 , (RecentItems.view model)
                                                                 ]
                             

@@ -6,7 +6,7 @@ import Browser.Navigation as Nav
 import Url exposing (Url)
 import Html exposing (..)
 
-import Common exposing (Msg)
+import Common exposing (Msg, Link)
 
 import Components.Body as Body 
 import Components.Sidebar as Sidebar
@@ -16,18 +16,24 @@ import Json.Decode exposing (Value)
 type alias Model  =
     { homeModel: Home.Model
     , bodyModel : Body.Model
+    , barModel : Sidebar.Model
     }
 
 init : Value -> Url -> Nav.Key -> (Model, Cmd Msg) 
 init flags _ _ =
     let
         bodyInit = Body.init flags
+        barModel = Sidebar.init
         homeInit = Home.init flags
     in
         case bodyInit of
             (bodyModel, _) ->
                 case homeInit of
-                    (homeModel, _) -> (Model homeModel bodyModel, Cmd.none)
+                    (homeModel, _) -> ( Model
+                                           homeModel
+                                           bodyModel
+                                           barModel
+                                      , Cmd.none)
 
 
 
@@ -43,7 +49,7 @@ subscriptions _ =
 view : Model -> Document Msg
 view model =
     { title = "dirichletian"
-    , body = [ Sidebar.view (text "sidebar")
+    , body = [ Sidebar.view model.barModel
              , Body.view model.bodyModel (Home.view model.homeModel)
              ]
     }

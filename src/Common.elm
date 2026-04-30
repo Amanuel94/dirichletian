@@ -13,3 +13,8 @@ type alias HtmlDoc =
     { title : String
     , content : List (Html Msg) 
     }
+
+type alias Link =
+    { link : String
+    , current : Bool
+    }
