@@ -123,7 +123,7 @@
     --font-mono: CascadiaCode;
 
     --pad-auto: 15px;
-    --font-size: 14px;
+    --font-size: 16px;
     --sidebar-width: 11%;
     --content-width: 90%;
     --newsletter-width: 70%;
@@ -179,7 +179,7 @@ a {
     max-height: 5vh;
     min-width: 100%;
     display: flex;
-    
+    box-shadow: 0.4rem 0 .5rem 0 var(--fg-sec);
 }
 
 .footer p {
@@ -208,7 +208,7 @@ a {
     min-width: var(--sidebar-width);
     min-height: 100%;
     padding-left: var(--pad-auto);
-    box-shadow: 0 0 1rem 0 var(--fg-sec);
+    box-shadow: 0 0 .5rem 0 var(--fg-sec);
     font-family: var(--font-mono);
 }
 

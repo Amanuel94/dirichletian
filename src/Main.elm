@@ -16,7 +16,7 @@ import Json.Decode exposing (Value)
 type alias Model  =
     { homeModel: Home.Model
     , bodyModel : Body.Model
-    , barModel : Sidebar.Model
+    , barModel : Sidebar.Model -- because it is to be extended
     }
 
 init : Value -> Url -> Nav.Key -> (Model, Cmd Msg) 
