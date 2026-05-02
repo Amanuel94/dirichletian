@@ -1,6 +1,6 @@
 module Pages.Blog.Slug exposing (Slug, decoder, toString, urlParser)
 
-import Json.Decode as Decode exposing (Decoder)
+import Json.Decode as Decode exposing (Decoder, maybe)
 import Url.Parser exposing (Parser)
 
 
@@ -9,7 +9,7 @@ import Url.Parser exposing (Parser)
 
 
 type Slug
-    = Slug String
+    = Slug (Maybe String)
 
 
 
@@ -18,12 +18,16 @@ type Slug
 
 urlParser : Parser (Slug -> a) a
 urlParser =
-    Url.Parser.custom "SLUG" (\str -> Just (Slug str))
+    Url.Parser.custom "SLUG" ( \str ->
+                                    case str of
+                                        "" -> Just (Slug Nothing)
+                                        s -> Just (Slug <| Just s)
+                             )
 
 
 decoder : Decoder Slug
 decoder =
-    Decode.map Slug Decode.string
+    Decode.map Slug (Decode.maybe Decode.string)
 
 
 
@@ -31,5 +35,5 @@ decoder =
 
 
 toString : Slug -> String
-toString (Slug str) =
-    str
+toString (Slug maybeStr) =
+    case maybeStr

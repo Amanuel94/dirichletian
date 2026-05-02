@@ -5,13 +5,13 @@ import Browser exposing (..)
 import Browser.Navigation as Nav
 import Url exposing (Url)
 import Html exposing (..)
+import Json.Decode exposing (Value)
 
 import Common exposing (Msg, Link)
-
 import Components.Body as Body 
 import Components.Sidebar as Sidebar
 import Pages.Home.Home as Home
-import Json.Decode exposing (Value)
+import Route
 
 type alias Model  =
     { homeModel: Home.Model
@@ -20,7 +20,7 @@ type alias Model  =
     }
 
 init : Value -> Url -> Nav.Key -> (Model, Cmd Msg) 
-init flags _ _ =
+init flags url navKey =
     let
         bodyInit = Body.init flags
         barModel = Sidebar.init

@@ -6,14 +6,13 @@ import Html.Attributes as Attr
 import Url exposing (Url)
 import Url.Parser as Parser exposing ((</>), Parser, oneOf, s, string)
 
-
 -- ROUTING
 
 
 type Route
     = Home
-    | Projects String
-    | Blog String
+    | Projects (Maybe String)
+    | Blog (Maybe String)
     | Links
 
 
@@ -21,8 +20,10 @@ parser : Parser (Route -> a) a
 parser =
     oneOf
         [ Parser.map Home Parser.top
-        , Parser.map Projects (s "projects" </> string)
-        , Parser.map Blog (s "blog" </> string)
+        , Parser.map (Projects Nothing) (s "projects")
+        , Parser.map Projects (Parser.map Just (s "projects" </> string))
+        , Parser.map (Blog Nothing) (s "blog")
+        , Parser.map Blog <| Parser.map Just (s "blog" </> string)
         , Parser.map Links (s "resources")
         ]
 
@@ -46,8 +47,6 @@ fromUrl url =
     { url | path = Maybe.withDefault "" url.fragment, fragment = Nothing }
         |> Parser.parse parser
 
-
-
 -- -- INTERNAL
 
 
@@ -61,9 +60,13 @@ routeToPieces page =
     case page of
         Home ->
             []
-        Projects str ->
-            [ "projects", str ]
-        Blog str ->
-            [ "blog", str ]
+        Projects maybeStr ->
+            case maybeStr of
+                Just str -> [ "projects", str ]
+                Nothing -> [ "projects" ]
+        Blog maybeStr ->
+            case maybeStr of
+                Just str -> [ "blog", str ]
+                Nothing -> [ "blog" ]
         Links ->
             [ "resources" ]
