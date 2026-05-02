@@ -13,27 +13,33 @@ import Components.Sidebar as Sidebar
 import Pages.Home.Home as Home
 import Route
 
-type alias Model  =
-    { homeModel: Home.Model
-    , bodyModel : Body.Model
+type alias Data  =
+    { bodyModel : Body.Model
     , barModel : Sidebar.Model -- because it is to be extended
     }
 
+type Model
+    = Redirect Data
+    | NotFound Data
+    | Home Home.Model
+
 init : Value -> Url -> Nav.Key -> (Model, Cmd Msg) 
 init flags url navKey =
-    let
-        bodyInit = Body.init flags
-        barModel = Sidebar.init
-        homeInit = Home.init flags
-    in
-        case bodyInit of
-            (bodyModel, _) ->
-                case homeInit of
-                    (homeModel, _) -> ( Model
-                                           homeModel
-                                           bodyModel
-                                           barModel
-                                      , Cmd.none)
+    
+-- init flags url navKey =
+--     let
+--         bodyInit = Body.init flags
+--         barModel = Sidebar.init
+--         homeInit = Home.init flags
+--     in
+--         case bodyInit of
+--             (bodyModel, _) ->
+--                 case homeInit of
+--                     (homeModel, _) -> ( Model
+--                                            homeModel
+--                                            bodyModel
+--                                            barModel
+--                                       , Cmd.none)
 
 
 
