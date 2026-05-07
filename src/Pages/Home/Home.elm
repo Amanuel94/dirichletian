@@ -1,6 +1,7 @@
 module Pages.Home.Home exposing (..)
 import Url exposing (..)
 import Browser exposing (..)
+import Browser.Navigation as Nav
 import Html exposing ( h1
                      , div
                      , text
@@ -26,6 +27,7 @@ import Components.HtmlList as HtmlList
 import Pages.Home.RecentItems as RecentItems
 import Pages.Home.Common exposing (..)
 import Html.Attributes exposing (default)
+import Route
 
 type alias Model = Pages.Home.Common.Model
 type alias HomeMe =
@@ -35,18 +37,18 @@ type alias HomeMe =
     , interests : List String
     } 
 
-init : Value -> (Model, Cmd Msg)
-init flags =
+init : Value -> Nav.Key -> Model
+init flags navKey =
     let
         homeMe = decodeHomeMe flags
         longtext = "Suscipit perspiciatis mollitia quis ipsum. Ullam est aliquid sed voluptates"
     in
-        (Model
+        Model
              homeMe.title
              homeMe.subtitle
              homeMe.about
              homeMe.interests
-             [longtext, longtext], Cmd.none)
+             [longtext, longtext]
 
 update : String -> Model -> (Model, Cmd Msg)
 update msg model =
