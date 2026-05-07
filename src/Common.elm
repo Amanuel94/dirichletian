@@ -8,7 +8,6 @@ type Msg
     = ChangedUrl Url
     | ClickedLink Browser.UrlRequest
     
-
 type alias HtmlDoc =
     { title : String
     , content : List (Html Msg) 

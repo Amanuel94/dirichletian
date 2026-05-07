@@ -10,13 +10,12 @@ import Json.Decode exposing (Value)
 
 type alias Model = { footerModel : Footer.Model }
 
-init : Value -> (Model, Cmd Msg)
+init : Value -> Model
 init flags =
     let
         footerInit = Footer.init flags
     in
-    case footerInit of 
-        (model, cmd) -> ({ footerModel = model }, cmd)
+    { footerModel = footerInit }
 
 
 view : Model -> (Html Msg) -> Html Msg

@@ -10,9 +10,8 @@ import Components.SocialsList as SocialsList
 
 type alias Model = { socials : SocialsList.Model }
 
-init : Value -> (Model, Cmd Msg)
-init flags =
-    ({ socials = decodeSocials flags}, Cmd.none)
+init : Value -> Model
+init flags = { socials = decodeSocials flags}
 
 
 
