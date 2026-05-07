@@ -1,4 +1,4 @@
-module Components.Sidebar exposing (view, init, Model) 
+module Components.Sidebar exposing (view, init, Model, update) 
 
 import Html exposing ( Html
                      , div
@@ -11,7 +11,8 @@ import Html exposing ( Html
 import Html.Attributes exposing ( class
                                 , href
                                 )
-import Common exposing (Msg, Link)
+import Html.Events exposing (onClick)
+import Common exposing (..)
 import Utils exposing (isJust)
 
 
@@ -19,14 +20,30 @@ type alias Model =
     { links : List Link
     }
 
-init : Model
-init =
-    { links = [ Link "/" True
-              , Link "/projects" False
-              , Link "/blog" False
-              , Link "/resources" False
+
+listOfLinks : List (Bool -> Link) 
+listOfLinks = [ Link "/" 
+              , Link "/projects"
+              , Link "/blog" 
+              , Link "/resources"
               ]
-     }
+    
+    
+init : String -> Model
+init str =
+    { links = (List.map (\s -> s ((s False).link == str)) listOfLinks)
+    }
+
+update : Msg -> Model -> (Model, Cmd Msg)
+update msg model =
+    case msg of
+        GotLinkUpdate link ->
+            ( { model | links = (List.map (\s -> s ((s False).link == link)) listOfLinks) }
+            , Cmd.none
+            )
+        _ ->
+            (model, Cmd.none)
+
 
 view : Model -> Html Msg
 view model =
@@ -37,7 +54,7 @@ view model =
                         |> List.map (Maybe.withDefault (text ""))
 
     in 
-    div[ Html.Attributes.class "sidebar"] [ ul [ Html.Attributes.class "sidebar-links" ] listItems ]   
+    div [ Html.Attributes.class "sidebar"] [ ul [ Html.Attributes.class "sidebar-links" ] listItems ]   
 
 linkToHtml : Link -> Maybe (Html Msg)
 linkToHtml link =
@@ -49,7 +66,7 @@ linkToHtml link =
                           ""
         center = (5, 5)
         radius = 2
-        toHtml = \desc -> li [ Html.Attributes.class listClass ] [ a [ href link.link] [ text desc ]
+        toHtml = \desc -> li [ Html.Attributes.class listClass ] [ a [ href link.link, onClick (GotLinkUpdate link.link) ] [ text desc ]
                                                  -- , hr [ class "sidebar-link-item-sep" ] []
                                                   , i [ class "fa fa-circle sidebar-node" ] []
                                                   ]

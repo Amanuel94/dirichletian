@@ -7,9 +7,7 @@ import Url exposing (Url)
 import Html exposing (..)
 import Json.Decode exposing (Value)
 
-import Common exposing (Msg
-                       , Link
-                       )
+import Common exposing (..)
 import Components.Body as Body 
 import Components.Sidebar as Sidebar
 import Components.Decoration as Decoration
@@ -37,8 +35,9 @@ type alias Model =
 init : Value -> Url -> Nav.Key -> (Model, Cmd Msg) 
 init flags url navKey =
     let
+
         homeInit = Home.init flags navKey
-        barInit = Sidebar.init
+        barInit = Sidebar.init (url.path)
         bodyInit = Body.init flags
         decoration = Decoration.decodeDecoration flags
 
@@ -55,7 +54,7 @@ changeRouteTo maybeRoute data navKey =
     in
     case maybeRoute of
        Nothing -> (model NotFound <| navKey, Cmd.none)
-       Just Route.Home -> ( model (Home data.about) navKey, Cmd.none)
+       Just Route.Home -> ( model (Home data.about) navKey, Cmd.none )
        Just _ -> (model NotFound <| navKey, Cmd.none)
                  
         
@@ -74,7 +73,20 @@ update msg model =
                     ( model
                     , Nav.load url
                     )
-        Common.ChangedUrl url -> changeRouteTo (Route.fromUrl url) model.data model.key
+        Common.ChangedUrl url ->
+            changeRouteTo (Route.fromUrl url) model.data model.key
+
+        GotLinkUpdate link ->
+            let
+                data = model.data
+                barUpdate = Sidebar.update (GotLinkUpdate link) (data.barModel)
+            in
+                case barUpdate of
+                    (barModel, cmd) ->
+                        ( { model | data = { data | barModel = barModel } }
+                        , cmd
+                        )
+
 
 subscriptions : Model -> Sub Msg
 subscriptions _ =

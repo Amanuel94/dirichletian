@@ -7,6 +7,7 @@ import Browser
 type Msg
     = ChangedUrl Url
     | ClickedLink Browser.UrlRequest
+    | GotLinkUpdate String
     
 type alias HtmlDoc =
     { title : String
