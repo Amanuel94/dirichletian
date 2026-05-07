@@ -18,10 +18,10 @@ type Slug
 
 urlParser : Parser (Slug -> a) a
 urlParser =
-    Url.Parser.custom "SLUG" ( \str ->
-                                    case str of
-                                        "" -> Just (Slug Nothing)
-                                        s -> Just (Slug <| Just s)
+    Url.Parser.custom "SLUG" (\str ->
+                                  case str of
+                                      "" -> Just (Slug Nothing)
+                                      s -> Just (Slug <| Just s)
                              )
 
 
@@ -36,4 +36,6 @@ decoder =
 
 toString : Slug -> String
 toString (Slug maybeStr) =
-    case maybeStr
+    case maybeStr of
+        Just s -> s
+        Nothing -> ""
