@@ -12,6 +12,7 @@ import Common exposing (Msg
                        )
 import Components.Body as Body 
 import Components.Sidebar as Sidebar
+import Components.Decoration as Decoration
 import Pages.Home.Home as Home
 import Pages.NotFound as NotFound
 import Route exposing (Route)
@@ -20,6 +21,7 @@ type alias Data  =
     { bodyModel : Body.Model
     , barModel : Sidebar.Model -- because it is to be extended
     , about : Home.Model
+    , decoration : String
     }
 
 type Page
@@ -38,8 +40,9 @@ init flags url navKey =
         homeInit = Home.init flags navKey
         barInit = Sidebar.init
         bodyInit = Body.init flags
+        decoration = Decoration.decodeDecoration flags
 
-        data = Data bodyInit barInit homeInit
+        data = Data bodyInit barInit homeInit decoration
 
     in
     changeRouteTo (Route.fromUrl url) data navKey 

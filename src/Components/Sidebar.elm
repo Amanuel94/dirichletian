@@ -6,6 +6,7 @@ import Html exposing ( Html
                      , text
                      , ul, li
                      , hr
+                     , i
                      )
 import Html.Attributes exposing ( class
                                 , href
@@ -36,7 +37,7 @@ view model =
                         |> List.map (Maybe.withDefault (text ""))
 
     in 
-    div[ class "sidebar"] [ ul [ class "sidebar-links" ] listItems ]   
+    div[ Html.Attributes.class "sidebar"] [ ul [ Html.Attributes.class "sidebar-links" ] listItems ]   
 
 linkToHtml : Link -> Maybe (Html Msg)
 linkToHtml link =
@@ -46,9 +47,13 @@ linkToHtml link =
                           " current-sidebar-link-item"
                       else
                           ""
-        toHtml = \desc -> li [ class listClass ] [ a [ href link.link] [ text desc ]
-                                                 , hr [ class "sidebar-link-item-sep" ] []
-                                                 ]
+        center = (5, 5)
+        radius = 2
+        toHtml = \desc -> li [ Html.Attributes.class listClass ] [ a [ href link.link] [ text desc ]
+                                                 -- , hr [ class "sidebar-link-item-sep" ] []
+                                                  , i [ class "fa fa-circle sidebar-node" ] []
+                                                  ]
+                                                
     in
         Maybe.map toHtml (linkToDesc link.link)
             
@@ -59,10 +64,10 @@ linkToDesc link =
        path = String.split "/" link  
     in
     case path of
-        "" :: [""] -> Just "/αbout"
-        "" :: ["projects"] -> Just "/𝛛rojects"
-        "" :: ["blog"] -> Just "/ωrite-ups"
-        "" :: ["resources"] -> Just "/λinks"
+        "" :: [""] -> Just "about"
+        "" :: ["projects"] -> Just "projects"
+        "" :: ["blog"] -> Just "write-ups"
+        "" :: ["resources"] -> Just "links"
         "" :: paths -> Just ("🗏 /" ++ String.join "/" paths)
         _ -> Nothing 
     

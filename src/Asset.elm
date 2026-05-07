@@ -1,4 +1,4 @@
-module Asset exposing (Image, loading, src)
+module Asset exposing (Image, loading, decoration, src)
 
 import Html exposing (Attribute, Html)
 import Html.Attributes as Attr
@@ -22,10 +22,13 @@ loading =
     image "infinie-spinner.svg"
 
 
+decoration : String -> Image
+decoration filename =
+    image filename
 
 image : String -> Image
 image filename =
-    Image ("/public/img/" ++ filename)
+    Image ("/img/" ++ filename)
 
 
 
