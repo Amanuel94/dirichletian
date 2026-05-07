@@ -320,3 +320,15 @@ a {
 .home_recent div {
     color: var(--fg-sec); 
 }
+
+.not-found-header {
+    align-self: center;
+    font-size: 5rem;
+}
+.not-found {
+    align-self: center;
+    font-size: 2rem;
+}
+.not-found-header i {
+    color: var(--bg-err);
+}

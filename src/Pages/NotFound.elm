@@ -10,8 +10,8 @@ import Html.Attributes exposing (alt, class, id, src, tabindex)
 view : Html msg
 view =
         main_ [ id "content", class "container", tabindex -1 ]
-            [ h1 [ class "not-found-header" ] [ i [ class "fa-exclamation-mark" ] []
+            [ h1 [ class "not-found-header" ] [ i [ class "fa fa-exclamation-triangle"] []
                                               ,  text " 404"
                                               ]
-            , div [ class "not-found" ] [ text "The page you are looking does not exisit." ]
+            , div [ class "not-found" ] [ text "ϑhe page you are looking does not exist (any longer)." ]
             ]
