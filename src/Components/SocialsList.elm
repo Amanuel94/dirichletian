@@ -3,7 +3,7 @@ module Components.SocialsList exposing (..)
 import Html exposing (Html, text, div, i, a, ul, li)
 import Html.Attributes exposing (href, class)
 
-import Common exposing (Msg)
+-- import Common exposing (Msg)
 
 type alias Model =
     { email : Maybe String
@@ -13,7 +13,7 @@ type alias Model =
     } 
 
 
-view : Model -> List String -> Html Msg 
+view : Model -> List String -> Html msg 
 view model socials =
     ul [ class "footer-socials"] ( socials 
                                     |> List.map (createLink model) 
@@ -21,11 +21,11 @@ view model socials =
                                  )
 
 
-createLink : Model -> String -> Html Msg
+createLink : Model -> String -> Html msg
 createLink model social =
     a [ href (getSocialsLink model social) ] [ getSocialFaIcon social ]
 
-getSocialFaIcon : String -> Html Msg
+getSocialFaIcon : String -> Html msg
 getSocialFaIcon social =
     case social of
         "email" -> i [ class "fa-solid fa-envelope socials-icon" ] []

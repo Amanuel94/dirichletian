@@ -3,7 +3,6 @@ module Components.Body exposing (init, Model, view)
 import Html exposing (Html,div, text)
 import Html.Attributes exposing (class)
 
-import Common exposing (Msg)
 import Components.Footer as Footer
 
 import Json.Decode exposing (Value)
@@ -18,7 +17,7 @@ init flags =
     { footerModel = footerInit }
 
 
-view : Model -> (Html Msg) -> Html Msg
+view : Model -> (Html msg) -> Html msg
 view model content =
     div[ class "container"] [ div [ class "main" ] [ content ]
                             , Footer.view model.footerModel

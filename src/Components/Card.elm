@@ -16,7 +16,7 @@ type alias Model =
     }
 
 
-view : Model -> Html Msg
+view : Model -> Html msg
 view model =
     div [ class "card" ]
         [ h1 [ class "card-title" ] [ text model.title ]
@@ -37,7 +37,7 @@ view model =
                                    )
         ]
 
-htmlWithMaybe : Maybe String -> (String -> Html Msg) -> Html Msg
+htmlWithMaybe : Maybe String -> (String -> Html msg) -> Html msg
 htmlWithMaybe maybeStr wrapper =
     let
         maybeHtml = Maybe.map wrapper maybeStr

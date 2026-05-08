@@ -7,6 +7,6 @@ import Html.Attributes exposing (style)
 import Common exposing (..)
 
 
-view : Html Msg
+view : Html msg
 view =
     div [ style "display" "none" ] []

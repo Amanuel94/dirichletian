@@ -4,7 +4,7 @@ import Html exposing (Html, div, text, p)
 import Html.Attributes exposing (class)
 import Json.Decode exposing (Value, Decoder, field, string, map, map4, decodeValue, maybe)
 
-import Common exposing (Msg) 
+-- import Common exposing (msg) 
 import Components.SocialsList as SocialsList
 
 
@@ -15,7 +15,7 @@ init flags = { socials = decodeSocials flags}
 
 
 
-view : Model -> Html Msg
+view : Model -> Html msg
 view model =
     div [ class "footer" ][ p [] [text "Copyright 2026 © Amanuel Tewodros Getachew. All rights reserved."]
                             , SocialsList.view model.socials  [ "email"

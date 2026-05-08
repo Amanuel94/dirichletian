@@ -1,4 +1,4 @@
-module Components.Sidebar exposing (view, init, Model, update) 
+module Components.Sidebar exposing (view, init, Model, update, Msg) 
 
 import Html exposing ( Html
                      , div
@@ -12,7 +12,7 @@ import Html.Attributes exposing ( class
                                 , href
                                 )
 import Html.Events exposing (onClick)
-import Common exposing (..)
+import Common exposing (Link)
 import Utils exposing (isJust)
 
 
@@ -34,16 +34,15 @@ init str =
     { links = (List.map (\s -> s ((s False).link == str)) listOfLinks)
     }
 
+type Msg = ChangeActiveLink String
+
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg model =
     case msg of
-        GotLinkUpdate link ->
+        ChangeActiveLink link ->
             ( { model | links = (List.map (\s -> s ((s False).link == link)) listOfLinks) }
             , Cmd.none
             )
-        _ ->
-            (model, Cmd.none)
-
 
 view : Model -> Html Msg
 view model =
@@ -66,7 +65,7 @@ linkToHtml link =
                           ""
         center = (5, 5)
         radius = 2
-        toHtml = \desc -> li [ Html.Attributes.class listClass ] [ a [ href link.link, onClick (GotLinkUpdate link.link) ] [ text desc ]
+        toHtml = \desc -> li [ Html.Attributes.class listClass ] [ a [ href link.link, onClick (ChangeActiveLink link.link) ] [ text desc ]
                                                  -- , hr [ class "sidebar-link-item-sep" ] []
                                                   , i [ class "fa fa-circle sidebar-node" ] []
                                                   ]

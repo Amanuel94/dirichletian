@@ -40,13 +40,13 @@ init about navKey =
              about
              [longtext, longtext]
 
-update : String -> Model -> (Model, Cmd Msg)
+update : String -> Model -> (Model, Cmd msg)
 update msg model =
     case (msg, model) of
         (_, m) ->
             (m, Cmd.none)
     
-view : Model -> Html Msg
+view : Model -> Html msg
 view model =
     div [class "homepage"] [ div [ class "home_me section"] [ h1 [class "title"] [ span [ class "logo" ][text "𝔡"], text model.about.title ]
                                     , div [ class "subtitle" ] [ text model.about.subtitle ]

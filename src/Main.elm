@@ -7,11 +7,11 @@ import Url exposing (Url)
 import Html exposing (..)
 import Json.Decode exposing (Value)
 
-import Common exposing (..)
+import Common exposing (About)
 import Components.Body as Body 
-import Components.Sidebar as Sidebar
-import Components.Decoration as Decoration
+import Components.Sidebar as Sidebar exposing (..)
 import Pages.Home.Home as Home exposing (decodeAbout)
+import Pages.Projects.Root as Projects
 import Pages.NotFound as NotFound
 import Route exposing (Route)
 
@@ -23,6 +23,7 @@ type alias Components  =
 type Page
     = NotFound
     | Home Home.Model
+    | Projects Projects.Model
 
 type alias Model =
     { components : Components
@@ -58,11 +59,16 @@ changeRouteTo maybeRoute components about navKey =
        Just _ -> (model NotFound <| navKey, Cmd.none)
                  
         
+type Msg
+    = ChangedUrl Url
+    | ClickedLink Browser.UrlRequest
+    | GotSidebarMsg Sidebar.Msg
+    | GotProjectsMsg Projects.Msg
 
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg model = 
     case msg of
-        Common.ClickedLink urlRequest ->
+        ClickedLink urlRequest ->
             case urlRequest of
                 Internal url ->
                     ( model
@@ -73,20 +79,22 @@ update msg model =
                     ( model
                     , Nav.load url
                     )
-        Common.ChangedUrl url ->
+        ChangedUrl url ->
             changeRouteTo (Route.fromUrl url) model.components model.about model.key
 
-        GotLinkUpdate link ->
+        GotSidebarMsg subMsg ->
             let
                 components = model.components
-                barUpdate = Sidebar.update (GotLinkUpdate link) (components.bar)
+                barUpdate = Sidebar.update subMsg (components.bar)
             in
                 case barUpdate of
                     (bar, cmd) ->
                         ( { model | components = { components | bar = bar } }
-                        , cmd
+                        , Cmd.map GotSidebarMsg cmd 
                         )
 
+        _ ->
+            (model, Cmd.none)
 
 subscriptions : Model -> Sub Msg
 subscriptions _ =
@@ -96,6 +104,7 @@ view : Model -> Document Msg
 view model =
     { title = "dirichletian"
     , body = [ Sidebar.view model.components.bar
+                   |> Html.map GotSidebarMsg
              , Body.view model.components.body (getPageView model) 
              ]
     }
@@ -103,8 +112,13 @@ view model =
 getPageView : Model -> Html Msg
 getPageView model =
     case model.page of
-        Home homeModel -> Home.view homeModel
-        NotFound -> NotFound.view     
+        Home homeModel
+            -> Home.view homeModel
+        Projects projectsModel
+            -> Projects.view projectsModel
+                 |> Html.map GotProjectsMsg
+        NotFound
+            -> NotFound.view     
 
 
 main : Program Value Model Msg
@@ -112,8 +126,8 @@ main =
     Browser.application 
         { init = init
         , update = update
-        , onUrlRequest = Common.ClickedLink
-        , onUrlChange = Common.ChangedUrl
+        , onUrlRequest = ClickedLink
+        , onUrlChange = ChangedUrl
         , subscriptions = subscriptions
         , view = view
         }
