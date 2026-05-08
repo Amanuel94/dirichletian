@@ -11,15 +11,13 @@ import Common exposing (..)
 import Components.Body as Body 
 import Components.Sidebar as Sidebar
 import Components.Decoration as Decoration
-import Pages.Home.Home as Home
+import Pages.Home.Home as Home exposing (decodeAbout)
 import Pages.NotFound as NotFound
 import Route exposing (Route)
 
-type alias Data  =
-    { bodyModel : Body.Model
-    , barModel : Sidebar.Model -- because it is to be extended
-    , about : Home.Model
-    , decoration : String
+type alias Components  =
+    { body : Body.Model
+    , bar : Sidebar.Model -- because it is to be extended
     }
 
 type Page
@@ -27,7 +25,8 @@ type Page
     | Home Home.Model
 
 type alias Model =
-    { data : Data
+    { components : Components
+    , about: About
     , page : Page
     , key : Nav.Key
     }
@@ -36,25 +35,26 @@ init : Value -> Url -> Nav.Key -> (Model, Cmd Msg)
 init flags url navKey =
     let
 
-        homeInit = Home.init flags navKey
+        aboutInit = decodeAbout flags
         barInit = Sidebar.init (url.path)
         bodyInit = Body.init flags
-        decoration = Decoration.decodeDecoration flags
 
-        data = Data bodyInit barInit homeInit decoration
+        components = Components bodyInit barInit
+        about = aboutInit
 
     in
-    changeRouteTo (Route.fromUrl url) data navKey 
+    changeRouteTo (Route.fromUrl url) components about navKey 
     
 
-changeRouteTo : Maybe Route -> Data -> Nav.Key -> (Model, Cmd Msg)
-changeRouteTo maybeRoute data navKey =
+changeRouteTo : Maybe Route -> Components -> About -> Nav.Key -> (Model, Cmd Msg)
+changeRouteTo maybeRoute components about navKey =
     let
-        model = Model data 
+        model = Model components about
+        homeModel = Home.init about navKey
     in
     case maybeRoute of
        Nothing -> (model NotFound <| navKey, Cmd.none)
-       Just Route.Home -> ( model (Home data.about) navKey, Cmd.none )
+       Just Route.Home -> ( model (Home homeModel) navKey, Cmd.none )
        Just _ -> (model NotFound <| navKey, Cmd.none)
                  
         
@@ -74,16 +74,16 @@ update msg model =
                     , Nav.load url
                     )
         Common.ChangedUrl url ->
-            changeRouteTo (Route.fromUrl url) model.data model.key
+            changeRouteTo (Route.fromUrl url) model.components model.about model.key
 
         GotLinkUpdate link ->
             let
-                data = model.data
-                barUpdate = Sidebar.update (GotLinkUpdate link) (data.barModel)
+                components = model.components
+                barUpdate = Sidebar.update (GotLinkUpdate link) (components.bar)
             in
                 case barUpdate of
-                    (barModel, cmd) ->
-                        ( { model | data = { data | barModel = barModel } }
+                    (bar, cmd) ->
+                        ( { model | components = { components | bar = bar } }
                         , cmd
                         )
 
@@ -95,8 +95,8 @@ subscriptions _ =
 view : Model -> Document Msg
 view model =
     { title = "dirichletian"
-    , body = [ Sidebar.view model.data.barModel
-             , Body.view model.data.bodyModel (getPageView model) 
+    , body = [ Sidebar.view model.components.bar
+             , Body.view model.components.body (getPageView model) 
              ]
     }
 

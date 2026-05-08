@@ -30,24 +30,14 @@ import Html.Attributes exposing (default)
 import Route
 
 type alias Model = Pages.Home.Common.Model
-type alias HomeMe =
-    { title : String
-    , subtitle : String
-    , about : String
-    , interests : List String
-    } 
 
-init : Value -> Nav.Key -> Model
-init flags navKey =
+init : About -> Nav.Key -> Model
+init about navKey =
     let
-        homeMe = decodeHomeMe flags
         longtext = "Suscipit perspiciatis mollitia quis ipsum. Ullam est aliquid sed voluptates"
     in
         Model
-             homeMe.title
-             homeMe.subtitle
-             homeMe.about
-             homeMe.interests
+             about
              [longtext, longtext]
 
 update : String -> Model -> (Model, Cmd Msg)
@@ -58,35 +48,35 @@ update msg model =
     
 view : Model -> Html Msg
 view model =
-    div [class "homepage"] [ div [ class "home_me section"] [ h1 [class "title"] [ span [ class "logo" ][text "𝔡"], text model.title ]
-                                    , div [ class "subtitle" ] [ text model.subtitle ]
+    div [class "homepage"] [ div [ class "home_me section"] [ h1 [class "title"] [ span [ class "logo" ][text "𝔡"], text model.about.title ]
+                                    , div [ class "subtitle" ] [ text model.about.subtitle ]
                                     ]
                            , div [ class "logo-container" ] [ ] 
-                           , div [ class "about_me section" ] [ text model.about ] 
-                           , div [ class "section" ] [ HtmlList.view False "default_ul_list_style" "" model.interests]
+                           , div [ class "about_me section" ] [ text model.about.about ] 
+                           , div [ class "section" ] [ HtmlList.view False "default_ul_list_style" "" model.about.interests]
                            , div [ class "section home_recent" ] [ p [][text "Recent Items"]
                                                                 , (RecentItems.view model)
                                                                 ]
                             
                            ]
 
-rootDecoder : Decoder HomeMe
+rootDecoder : Decoder About
 rootDecoder =
     (field "home" homeDecoder)
 
-homeDecoder : Decoder HomeMe 
+homeDecoder : Decoder About 
 homeDecoder =
-    map4  HomeMe
+    map4  About
         (field "title" string)
         (field "subtitle" string)
         (field "about" string)
         (field "interests" (list string))
         
-decodeHomeMe : Value -> HomeMe
-decodeHomeMe value =
+decodeAbout : Value -> About
+decodeAbout value =
     let
         res = decodeValue rootDecoder value 
-        fallback = HomeMe "" "" "" [] 
+        fallback = About "" "" "" [] 
     in
         case res of
             Ok homeMe -> homeMe

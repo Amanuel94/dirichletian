@@ -1,9 +1,8 @@
 module Pages.Home.Common exposing (..)
 
+import Common exposing (..)
+
 type alias Model =
-    { title : String
-    , subtitle : String
-    , about : String
-    , interests : List String
+    { about : About
     , recentItems : List String
     } 

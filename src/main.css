@@ -234,7 +234,7 @@ a {
 .sidebar-node {
     margin-right: -1.15rem;
     color: var(--fg-sec);
-    display: none;
+    visibility: hidden;
 }
 
 .sidebar-link-item > hr {
@@ -247,7 +247,7 @@ a {
 .sidebar-link-item a {
     text-decoration: none;
     color: white;
-    margin-right: .5rem;
+    margin-right: 1rem;
     padding-right: 5px;
 }
 
@@ -261,7 +261,8 @@ a {
 }
 
 .current-sidebar-link-item > .sidebar-node {
-    display: inline;
+    /* display: inline; */
+    visibility: visible;
 }
 
 .homepage {
