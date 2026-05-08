@@ -1,0 +1,45 @@
+module Components.Card exposing (..)
+
+import Html exposing (Html, div, ul, li, i, h1, text, a)
+import Html.Attributes exposing (class, href)
+
+import Common exposing (..)
+import Components.EmptyElement as EmptyElement
+
+type alias Model =
+    { title : String
+    , subtitle : String
+    , subtitle2 : Maybe String
+    , status : Maybe String
+    , ref : Maybe String
+    , tags : List String
+    }
+
+
+view : Model -> Html Msg
+view model =
+    div [ class "card" ]
+        [ h1 [ class "card-title" ] [ text model.title ]
+        , div [ class "card-subtitle" ] [ text model.subtitle ]
+        , div [ class "card-subtitle2" ] << List.singleton << text
+              |> htmlWithMaybe model.subtitle2
+
+        , div [ class "card-link" ] << List.singleton
+            << (\s -> a [ href s ] [ text "View" ]) 
+              |> htmlWithMaybe model.ref
+
+        , div [ class "card-status" ] << List.singleton << text
+              |> htmlWithMaybe model.status
+        , ul [ class "card-tags" ] ( model.tags
+                                         |>  List.map (text << (++) "#")
+                                         |>  List.map List.singleton 
+                                         |>  List.map (li [ class "card-tag" ])
+                                   )
+        ]
+
+htmlWithMaybe : Maybe String -> (String -> Html Msg) -> Html Msg
+htmlWithMaybe maybeStr wrapper =
+    let
+        maybeHtml = Maybe.map wrapper maybeStr
+    in
+        Maybe.withDefault EmptyElement.view maybeHtml
