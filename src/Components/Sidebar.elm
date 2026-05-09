@@ -1,4 +1,4 @@
-module Components.Sidebar exposing (view, init, Model, update, Msg) 
+module Components.Sidebar exposing (..) 
 
 import Html exposing ( Html
                      , div
@@ -26,6 +26,7 @@ listOfLinks = [ Link "/"
               , Link "/projects"
               , Link "/blog" 
               , Link "/resources"
+              , Link "/socials" 
               ]
     
     
@@ -84,6 +85,7 @@ linkToDesc link =
         "" :: ["projects"] -> Just "projects"
         "" :: ["blog"] -> Just "write-ups"
         "" :: ["resources"] -> Just "links"
-        "" :: paths -> Just ("🗏 /" ++ String.join "/" paths)
+        "" :: ["socials"] -> Just "find me"
+        "" :: paths -> Just (String.join "/" paths)
         _ -> Nothing 
     

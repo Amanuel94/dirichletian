@@ -344,10 +344,21 @@ a {
     align-self: center;
     font-size: 5rem;
 }
+
 .not-found {
     align-self: center;
     font-size: 2rem;
 }
+
 .not-found-header i {
     color: var(--bg-err);
+}
+
+.projects-root {
+    padding-left: var(--pad-auto);
+    padding-top: var(--pad-auto);
+}
+
+.projects-overviews {
+    padding-top: var(--pad-auto);
 }

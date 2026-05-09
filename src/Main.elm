@@ -6,6 +6,7 @@ import Browser.Navigation as Nav
 import Url exposing (Url)
 import Html exposing (..)
 import Json.Decode exposing (Value)
+import Task
 
 import Common exposing (About)
 import Components.Body as Body 
@@ -51,24 +52,35 @@ init flags url navKey =
 changeRouteTo : Maybe Route -> Components -> About -> Nav.Key -> Value -> (Model, Cmd Msg)
 changeRouteTo maybeRoute components about navKey flags =
     let
-        model = Model components about flags navKey
+        partial = Model components about flags navKey
 
         homeModel = Home.init about navKey
         projectsModel = Projects.init flags 
-    in
-    case maybeRoute of
-       Nothing ->
-           (model NotFound , Cmd.none)
-       Just Route.Home ->
-           ( model (Home homeModel), Cmd.none )
-       Just (Route.Projects Nothing) ->
-           ( model (Projects projectsModel) , Cmd.none )
-       Just _ -> (model NotFound , Cmd.none)
+
+        model = case maybeRoute of
+                    Nothing ->
+                        partial NotFound
+                    Just Route.Home ->
+                        partial (Home homeModel)
+                    Just (Route.Projects Nothing) ->
+                        partial (Projects projectsModel)
+                    Just (Route.Socials) ->
+                        partial NotFound
+                    Just _ ->
+                        partial NotFound
+        in
+            ( model
+            , maybeRoute
+                |> Maybe.withDefault Route.Home
+                |> Route.routeToTask
+                |> Task.perform ChangedPage
+            )
                  
         
 type Msg
     = ChangedUrl Url
     | ClickedLink Browser.UrlRequest
+    | ChangedPage String
     | GotSidebarMsg Sidebar.Msg
     | GotProjectsMsg Projects.Msg
 
@@ -89,6 +101,20 @@ update msg model =
         ( ChangedUrl url, _ ) ->
             changeRouteTo (Route.fromUrl url) model.components model.about model.key model.flags
 
+        ( ChangedPage internalLink, _ ) ->
+            let
+
+                components = model.components
+                barUpdate = Sidebar.update
+                            (Sidebar.ChangeActiveLink internalLink) 
+                            components.bar
+            in
+            case barUpdate of
+                (bar, cmd) ->
+                    ( { model | components = { components | bar = bar } }
+                    , Cmd.map GotSidebarMsg cmd 
+                    )
+
         ( GotSidebarMsg subMsg, _ ) ->
             let
                 components = model.components
@@ -106,7 +132,8 @@ update msg model =
 
         ( _, _ ) ->
             (model, Cmd.none) 
-
+                
+-- used to convert (subModel, Cmd subMsg) to (Model, Cmd Msg)
 updateWith : Model -> (subModel -> Page) -> (subMsg -> Msg) -> (subModel, Cmd subMsg) -> (Model, Cmd Msg) 
 updateWith model toModel gotMsg subUpdate =
     case subUpdate of

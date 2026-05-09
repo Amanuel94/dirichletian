@@ -1,10 +1,11 @@
-module Route exposing (Route(..) , fromUrl, href, replaceUrl)
+module Route exposing (Route(..) , fromUrl, href, replaceUrl, routeToTask)
 
 import Browser.Navigation as Nav
 import Html exposing (Attribute)
 import Html.Attributes as Attr
 import Url exposing (Url)
 import Url.Parser as Parser exposing ((</>), Parser, oneOf, s, string)
+import Task
 
 -- ROUTING
 
@@ -14,6 +15,7 @@ type Route
     | Projects (Maybe String)
     | Blog (Maybe String)
     | Links
+    | Socials
 
 
 parser : Parser (Route -> a) a
@@ -25,6 +27,7 @@ parser =
         , Parser.map (Blog Nothing) (s "blog")
         , Parser.map Blog <| Parser.map Just (s "blog" </> string)
         , Parser.map Links (s "resources")
+        , Parser.map Socials (s "socials")
         ]
 
 
@@ -46,6 +49,19 @@ fromUrl : Url -> Maybe Route
 fromUrl url =
         Parser.parse parser url
 
+routeToTask : Route -> Task.Task Never String
+routeToTask route =
+    -- returns Task.Task Never "/path" where
+    -- path is the top-level path only, e.g,
+    -- /blog for /blog/slug
+    route
+        |> routeToPieces
+        |> List.take 1
+        |> List.head
+        |> Maybe.withDefault "notfound"
+        |> (++) "/"
+        |> Task.succeed
+    
 -- -- INTERNAL
 
 
@@ -69,3 +85,6 @@ routeToPieces page =
                 Nothing -> [ "blog" ]
         Links ->
             [ "resources" ]
+
+        Socials ->
+            ["socials"]
