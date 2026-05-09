@@ -37,7 +37,7 @@ pageHeading = text "Completed and Ongoing Projects"
 
 pageDescription : Html Msg
 pageDescription = div [ ]
-                  [ text "Below is a list of projects that I have done / is doing at the moment. "
+                  [ text "Below is a list of projects that I have done / am doing at the moment. "
                   , text "Click on one to see the details. "
                   , text "Please refer to the "
                   , a [ href "/socials" ] [ text "the contacts page" ]
@@ -113,6 +113,6 @@ projectStageToString : ProjectStage -> String
 projectStageToString stage =
     case stage of
         Early ->
-            "Early"
+            "Early Stage"
         Mature ->
-            "Mature"
+            "Relatively Mature"

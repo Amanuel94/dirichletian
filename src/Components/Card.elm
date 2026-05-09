@@ -1,6 +1,6 @@
 module Components.Card exposing (..)
 
-import Html exposing (Html, div, ul, li, i, h2, text, a)
+import Html exposing (Html, div, ul, li, i, h2, text, a, p)
 import Html.Attributes exposing (class, href)
 
 import Common exposing (..)
@@ -24,12 +24,16 @@ view model =
         , div [ class "card-subtitle2" ] << List.singleton << text
               |> htmlWithMaybe model.subtitle2
 
-        , div [ class "card-link" ] << List.singleton
-            << (\s -> a [ href s ] [ text "View" ]) 
-              |> htmlWithMaybe model.ref
+        , div [ class "card-section" ] [ 
+             div [ class "card-status" ] << List.singleton << text 
+                |> htmlWithMaybe model.status
 
-        , div [ class "card-status" ] << List.singleton << text
-              |> htmlWithMaybe model.status
+            , text "|"
+            , div [ class "card-link" ] << List.singleton
+                << (\s -> a [ href s ] [ text "View Source" ]) 
+                |> htmlWithMaybe model.ref
+            ]
+
         , ul [ class "card-tags" ] ( model.tags
                                          |>  List.map (text << (++) "#")
                                          |>  List.map List.singleton 
