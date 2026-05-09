@@ -28,8 +28,9 @@ type Page
 type alias Model =
     { components : Components
     , about: About
-    , page : Page
+    , flags: Value
     , key : Nav.Key
+    , page : Page
     }
 
 init : Value -> Url -> Nav.Key -> (Model, Cmd Msg) 
@@ -44,19 +45,25 @@ init flags url navKey =
         about = aboutInit
 
     in
-    changeRouteTo (Route.fromUrl url) components about navKey 
+    changeRouteTo (Route.fromUrl url) components about navKey flags 
     
 
-changeRouteTo : Maybe Route -> Components -> About -> Nav.Key -> (Model, Cmd Msg)
-changeRouteTo maybeRoute components about navKey =
+changeRouteTo : Maybe Route -> Components -> About -> Nav.Key -> Value -> (Model, Cmd Msg)
+changeRouteTo maybeRoute components about navKey flags =
     let
-        model = Model components about
+        model = Model components about flags navKey
+
         homeModel = Home.init about navKey
+        projectsModel = Projects.init flags 
     in
     case maybeRoute of
-       Nothing -> (model NotFound <| navKey, Cmd.none)
-       Just Route.Home -> ( model (Home homeModel) navKey, Cmd.none )
-       Just _ -> (model NotFound <| navKey, Cmd.none)
+       Nothing ->
+           (model NotFound , Cmd.none)
+       Just Route.Home ->
+           ( model (Home homeModel), Cmd.none )
+       Just (Route.Projects Nothing) ->
+           ( model (Projects projectsModel) , Cmd.none )
+       Just _ -> (model NotFound , Cmd.none)
                  
         
 type Msg
@@ -67,8 +74,8 @@ type Msg
 
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg model = 
-    case msg of
-        ClickedLink urlRequest ->
+    case ( msg, model.page ) of
+        ( ClickedLink urlRequest, _ ) ->
             case urlRequest of
                 Internal url ->
                     ( model
@@ -79,10 +86,10 @@ update msg model =
                     ( model
                     , Nav.load url
                     )
-        ChangedUrl url ->
-            changeRouteTo (Route.fromUrl url) model.components model.about model.key
+        ( ChangedUrl url, _ ) ->
+            changeRouteTo (Route.fromUrl url) model.components model.about model.key model.flags
 
-        GotSidebarMsg subMsg ->
+        ( GotSidebarMsg subMsg, _ ) ->
             let
                 components = model.components
                 barUpdate = Sidebar.update subMsg (components.bar)
@@ -93,9 +100,23 @@ update msg model =
                         , Cmd.map GotSidebarMsg cmd 
                         )
 
-        _ ->
-            (model, Cmd.none)
+        ( GotProjectsMsg subMsg, Projects projectsModel ) ->
+                Projects.update subMsg projectsModel
+                    |> updateWith model Projects GotProjectsMsg
 
+        ( _, _ ) ->
+            (model, Cmd.none) 
+
+updateWith : Model -> (subModel -> Page) -> (subMsg -> Msg) -> (subModel, Cmd subMsg) -> (Model, Cmd Msg) 
+updateWith model toModel gotMsg subUpdate =
+    case subUpdate of
+        ( subModel, subCmd )
+            -> ( { model | page = toModel subModel }
+               , Cmd.map gotMsg subCmd
+               )
+    
+                        
+                        
 subscriptions : Model -> Sub Msg
 subscriptions _ =
     Sub.none
