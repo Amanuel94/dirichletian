@@ -126,7 +126,7 @@
     --pad-auto: 15px;
     --font-size: 16px;
     --sidebar-width: 11%;
-    --content-width: 90%;
+    --content-width: 89%;
     --newsletter-width: 70%;
 
 }
@@ -163,9 +163,13 @@ a {
 }
 
 .container {
-    width: 100%;
     display: flex;
     flex-direction: column;
+    /* position: absolute; */
+    margin-left: var(--sidebar-width);
+    min-width: var(--content-width);
+    max-width: var(--content-width);
+
 }
 
 .main {
@@ -205,9 +209,10 @@ a {
 }
 
 .sidebar {
+    position: fixed;
     background: var(--bg-inactive);
     min-width: var(--sidebar-width);
-    min-height: 100%;
+    /* min-height: 100%; */
     padding-left: var(--pad-auto);
     /* font-family: var(--font-mono); */
 }
