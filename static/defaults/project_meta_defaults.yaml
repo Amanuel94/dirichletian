@@ -1,0 +1,4 @@
+from: org
+writer: static/writer/meta_writer.lua 
+standalone: true
+embed-resources: true
