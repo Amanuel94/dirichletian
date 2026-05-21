@@ -1,23 +1,26 @@
 #+title: Notes
 
-* default files with --defaults [[https://pandoc.org/MANUAL.html#defaults-files][defaults doc]]
+* DONE default files with --defaults [[https://pandoc.org/MANUAL.html#defaults-files][defaults doc]]
 - Note taken on [2026-05-14 Thu 18:03] \\
   - YAML: ~verbosity: INFO~
   - JSON: ~{ "verbosity": "INFO" }~
   - ~${USERDATA}~ may be used
   - ~input-file~ / ~input-files~
-* use --sandbox
-* emacs org mode support [[ https://pandoc.org/org.html#export-options][doc]]
-* log with --log
-* standalone template using --template
+* DONE use --sandbox
+* DONE emacs org mode support [[ https://pandoc.org/org.html#export-options][doc]]
+* DONE log with --log
+* DONE standalone template using --template
 - variables are passed in cli or defaults via ~--variable=KEY[=VAL]~
 - styles with ~--css~ variable
-* generate org content
-* generate tex content
-* generate typst content
-* generate meta
-* internal links
-* --shift-heading-level-by -1 for shifting heading
-* --dump-args for npm build compile
+* DONE generate org content
+* DONE generate tex content
+* LOOP generate typst content
+- Note taken on [2026-05-16 Sat 00:25] \\
+  struggles with thirdparty packages
+* DONE generate meta
+* DONE internal links
+* KILL --shift-heading-level-by -1 for shifting heading
+* DONE --dump-args for npm build compile
 * pagination (--split-level=NUMBER) and Chunked HTML
 * --track-changes
+* Inbox

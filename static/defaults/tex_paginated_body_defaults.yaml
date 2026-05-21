@@ -1,0 +1,11 @@
+from: latex+smart
+to: chunkedhtml 
+sandbox: true
+html-math-method:
+  method: mathml
+template: static/templates/project_paginated.html
+standalone: true
+embed-resources: true
+# log-file: static/logs/convert.log
+# [WARNING] Could not fetch resource https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js
+# [WARNING] Could not fetch resource https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css

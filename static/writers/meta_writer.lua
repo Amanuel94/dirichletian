@@ -28,7 +28,7 @@ end
 
 function str(elem)
    if type(elem) == "List" then
-      return "[" .. join(map(stringify, elem), ",") .. "]"
+      return "\n  - " .. join(map(stringify, elem), "\n  -")
    end
    return stringify(elem)
 end

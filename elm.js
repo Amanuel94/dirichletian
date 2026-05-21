@@ -4355,10 +4355,27 @@ function _Browser_load(url)
 		}
 	}));
 }
-var $author$project$Common$ChangedUrl = function (a) {
+
+
+function _Url_percentEncode(string)
+{
+	return encodeURIComponent(string);
+}
+
+function _Url_percentDecode(string)
+{
+	try
+	{
+		return $elm$core$Maybe$Just(decodeURIComponent(string));
+	}
+	catch (e)
+	{
+		return $elm$core$Maybe$Nothing;
+	}
+}var $author$project$Main$ChangedUrl = function (a) {
 	return {$: 'ChangedUrl', a: a};
 };
-var $author$project$Common$ClickedLink = function (a) {
+var $author$project$Main$ClickedLink = function (a) {
 	return {$: 'ClickedLink', a: a};
 };
 var $elm$core$Basics$EQ = {$: 'EQ'};
@@ -5150,28 +5167,1195 @@ var $elm$core$Task$perform = F2(
 				A2($elm$core$Task$map, toMessage, task)));
 	});
 var $elm$browser$Browser$application = _Browser_application;
+var $author$project$Main$Components = F2(
+	function (body, bar) {
+		return {bar: bar, body: body};
+	});
+var $author$project$Main$Home = function (a) {
+	return {$: 'Home', a: a};
+};
+var $author$project$Main$Model = F5(
+	function (components, about, flags, key, page) {
+		return {about: about, components: components, flags: flags, key: key, page: page};
+	});
+var $author$project$Main$NotFound = {$: 'NotFound'};
+var $author$project$Main$Projects = function (a) {
+	return {$: 'Projects', a: a};
+};
+var $author$project$Pages$Home$Common$Model = F2(
+	function (about, recentItems) {
+		return {about: about, recentItems: recentItems};
+	});
+var $author$project$Pages$Home$Home$init = F2(
+	function (about, navKey) {
+		var longtext = 'Suscipit perspiciatis mollitia quis ipsum. Ullam est aliquid sed voluptates';
+		return A2(
+			$author$project$Pages$Home$Common$Model,
+			about,
+			_List_fromArray(
+				[longtext, longtext]));
+	});
+var $author$project$Pages$Projects$Root$Model = F2(
+	function (source, overviews) {
+		return {overviews: overviews, source: source};
+	});
+var $elm$json$Json$Decode$decodeValue = _Json_run;
+var $elm$json$Json$Decode$field = _Json_decodeField;
+var $elm$json$Json$Decode$string = _Json_decodeString;
+var $author$project$Pages$Projects$Root$sourceDecoder = A2($elm$json$Json$Decode$field, 'projects-source', $elm$json$Json$Decode$string);
+var $author$project$Pages$Projects$Root$decodeSource = function (flags) {
+	var resultSource = A2($elm$json$Json$Decode$decodeValue, $author$project$Pages$Projects$Root$sourceDecoder, flags);
+	if (resultSource.$ === 'Ok') {
+		var src = resultSource.a;
+		return src;
+	} else {
+		return '';
+	}
+};
+var $author$project$Pages$Projects$Root$init = function (flags) {
+	var source = $author$project$Pages$Projects$Root$decodeSource(flags);
+	return A2($author$project$Pages$Projects$Root$Model, source, _List_Nil);
+};
 var $elm$core$Platform$Cmd$batch = _Platform_batch;
 var $elm$core$Platform$Cmd$none = $elm$core$Platform$Cmd$batch(_List_Nil);
-var $author$project$Main$init = F3(
-	function (_v0, url, navKey) {
+var $author$project$Main$changeRouteTo = F5(
+	function (maybeRoute, components, about, navKey, flags) {
+		var projectsModel = $author$project$Pages$Projects$Root$init(flags);
+		var model = A4($author$project$Main$Model, components, about, flags, navKey);
+		var homeModel = A2($author$project$Pages$Home$Home$init, about, navKey);
+		_v0$3:
+		while (true) {
+			if (maybeRoute.$ === 'Nothing') {
+				return _Utils_Tuple2(
+					model($author$project$Main$NotFound),
+					$elm$core$Platform$Cmd$none);
+			} else {
+				switch (maybeRoute.a.$) {
+					case 'Home':
+						var _v1 = maybeRoute.a;
+						return _Utils_Tuple2(
+							model(
+								$author$project$Main$Home(homeModel)),
+							$elm$core$Platform$Cmd$none);
+					case 'Projects':
+						if (maybeRoute.a.a.$ === 'Nothing') {
+							var _v2 = maybeRoute.a.a;
+							return _Utils_Tuple2(
+								model(
+									$author$project$Main$Projects(projectsModel)),
+								$elm$core$Platform$Cmd$none);
+						} else {
+							break _v0$3;
+						}
+					default:
+						break _v0$3;
+				}
+			}
+		}
 		return _Utils_Tuple2(
-			{placeholder: 'placeholder'},
+			model($author$project$Main$NotFound),
 			$elm$core$Platform$Cmd$none);
+	});
+var $author$project$Common$About = F4(
+	function (title, subtitle, about, interests) {
+		return {about: about, interests: interests, subtitle: subtitle, title: title};
+	});
+var $elm$json$Json$Decode$list = _Json_decodeList;
+var $elm$json$Json$Decode$map4 = _Json_map4;
+var $author$project$Pages$Home$Home$homeDecoder = A5(
+	$elm$json$Json$Decode$map4,
+	$author$project$Common$About,
+	A2($elm$json$Json$Decode$field, 'title', $elm$json$Json$Decode$string),
+	A2($elm$json$Json$Decode$field, 'subtitle', $elm$json$Json$Decode$string),
+	A2($elm$json$Json$Decode$field, 'about', $elm$json$Json$Decode$string),
+	A2(
+		$elm$json$Json$Decode$field,
+		'interests',
+		$elm$json$Json$Decode$list($elm$json$Json$Decode$string)));
+var $author$project$Pages$Home$Home$rootDecoder = A2($elm$json$Json$Decode$field, 'home', $author$project$Pages$Home$Home$homeDecoder);
+var $author$project$Pages$Home$Home$decodeAbout = function (value) {
+	var res = A2($elm$json$Json$Decode$decodeValue, $author$project$Pages$Home$Home$rootDecoder, value);
+	var fallback = A4($author$project$Common$About, '', '', '', _List_Nil);
+	if (res.$ === 'Ok') {
+		var homeMe = res.a;
+		return homeMe;
+	} else {
+		return fallback;
+	}
+};
+var $elm$url$Url$Parser$State = F5(
+	function (visited, unvisited, params, frag, value) {
+		return {frag: frag, params: params, unvisited: unvisited, value: value, visited: visited};
+	});
+var $elm$url$Url$Parser$getFirstMatch = function (states) {
+	getFirstMatch:
+	while (true) {
+		if (!states.b) {
+			return $elm$core$Maybe$Nothing;
+		} else {
+			var state = states.a;
+			var rest = states.b;
+			var _v1 = state.unvisited;
+			if (!_v1.b) {
+				return $elm$core$Maybe$Just(state.value);
+			} else {
+				if ((_v1.a === '') && (!_v1.b.b)) {
+					return $elm$core$Maybe$Just(state.value);
+				} else {
+					var $temp$states = rest;
+					states = $temp$states;
+					continue getFirstMatch;
+				}
+			}
+		}
+	}
+};
+var $elm$url$Url$Parser$removeFinalEmpty = function (segments) {
+	if (!segments.b) {
+		return _List_Nil;
+	} else {
+		if ((segments.a === '') && (!segments.b.b)) {
+			return _List_Nil;
+		} else {
+			var segment = segments.a;
+			var rest = segments.b;
+			return A2(
+				$elm$core$List$cons,
+				segment,
+				$elm$url$Url$Parser$removeFinalEmpty(rest));
+		}
+	}
+};
+var $elm$url$Url$Parser$preparePath = function (path) {
+	var _v0 = A2($elm$core$String$split, '/', path);
+	if (_v0.b && (_v0.a === '')) {
+		var segments = _v0.b;
+		return $elm$url$Url$Parser$removeFinalEmpty(segments);
+	} else {
+		var segments = _v0;
+		return $elm$url$Url$Parser$removeFinalEmpty(segments);
+	}
+};
+var $elm$url$Url$Parser$addToParametersHelp = F2(
+	function (value, maybeList) {
+		if (maybeList.$ === 'Nothing') {
+			return $elm$core$Maybe$Just(
+				_List_fromArray(
+					[value]));
+		} else {
+			var list = maybeList.a;
+			return $elm$core$Maybe$Just(
+				A2($elm$core$List$cons, value, list));
+		}
+	});
+var $elm$url$Url$percentDecode = _Url_percentDecode;
+var $elm$core$Basics$compare = _Utils_compare;
+var $elm$core$Dict$get = F2(
+	function (targetKey, dict) {
+		get:
+		while (true) {
+			if (dict.$ === 'RBEmpty_elm_builtin') {
+				return $elm$core$Maybe$Nothing;
+			} else {
+				var key = dict.b;
+				var value = dict.c;
+				var left = dict.d;
+				var right = dict.e;
+				var _v1 = A2($elm$core$Basics$compare, targetKey, key);
+				switch (_v1.$) {
+					case 'LT':
+						var $temp$targetKey = targetKey,
+							$temp$dict = left;
+						targetKey = $temp$targetKey;
+						dict = $temp$dict;
+						continue get;
+					case 'EQ':
+						return $elm$core$Maybe$Just(value);
+					default:
+						var $temp$targetKey = targetKey,
+							$temp$dict = right;
+						targetKey = $temp$targetKey;
+						dict = $temp$dict;
+						continue get;
+				}
+			}
+		}
+	});
+var $elm$core$Dict$Black = {$: 'Black'};
+var $elm$core$Dict$RBNode_elm_builtin = F5(
+	function (a, b, c, d, e) {
+		return {$: 'RBNode_elm_builtin', a: a, b: b, c: c, d: d, e: e};
+	});
+var $elm$core$Dict$RBEmpty_elm_builtin = {$: 'RBEmpty_elm_builtin'};
+var $elm$core$Dict$Red = {$: 'Red'};
+var $elm$core$Dict$balance = F5(
+	function (color, key, value, left, right) {
+		if ((right.$ === 'RBNode_elm_builtin') && (right.a.$ === 'Red')) {
+			var _v1 = right.a;
+			var rK = right.b;
+			var rV = right.c;
+			var rLeft = right.d;
+			var rRight = right.e;
+			if ((left.$ === 'RBNode_elm_builtin') && (left.a.$ === 'Red')) {
+				var _v3 = left.a;
+				var lK = left.b;
+				var lV = left.c;
+				var lLeft = left.d;
+				var lRight = left.e;
+				return A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					$elm$core$Dict$Red,
+					key,
+					value,
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Black, lK, lV, lLeft, lRight),
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Black, rK, rV, rLeft, rRight));
+			} else {
+				return A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					color,
+					rK,
+					rV,
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, key, value, left, rLeft),
+					rRight);
+			}
+		} else {
+			if ((((left.$ === 'RBNode_elm_builtin') && (left.a.$ === 'Red')) && (left.d.$ === 'RBNode_elm_builtin')) && (left.d.a.$ === 'Red')) {
+				var _v5 = left.a;
+				var lK = left.b;
+				var lV = left.c;
+				var _v6 = left.d;
+				var _v7 = _v6.a;
+				var llK = _v6.b;
+				var llV = _v6.c;
+				var llLeft = _v6.d;
+				var llRight = _v6.e;
+				var lRight = left.e;
+				return A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					$elm$core$Dict$Red,
+					lK,
+					lV,
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Black, llK, llV, llLeft, llRight),
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Black, key, value, lRight, right));
+			} else {
+				return A5($elm$core$Dict$RBNode_elm_builtin, color, key, value, left, right);
+			}
+		}
+	});
+var $elm$core$Dict$insertHelp = F3(
+	function (key, value, dict) {
+		if (dict.$ === 'RBEmpty_elm_builtin') {
+			return A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, key, value, $elm$core$Dict$RBEmpty_elm_builtin, $elm$core$Dict$RBEmpty_elm_builtin);
+		} else {
+			var nColor = dict.a;
+			var nKey = dict.b;
+			var nValue = dict.c;
+			var nLeft = dict.d;
+			var nRight = dict.e;
+			var _v1 = A2($elm$core$Basics$compare, key, nKey);
+			switch (_v1.$) {
+				case 'LT':
+					return A5(
+						$elm$core$Dict$balance,
+						nColor,
+						nKey,
+						nValue,
+						A3($elm$core$Dict$insertHelp, key, value, nLeft),
+						nRight);
+				case 'EQ':
+					return A5($elm$core$Dict$RBNode_elm_builtin, nColor, nKey, value, nLeft, nRight);
+				default:
+					return A5(
+						$elm$core$Dict$balance,
+						nColor,
+						nKey,
+						nValue,
+						nLeft,
+						A3($elm$core$Dict$insertHelp, key, value, nRight));
+			}
+		}
+	});
+var $elm$core$Dict$insert = F3(
+	function (key, value, dict) {
+		var _v0 = A3($elm$core$Dict$insertHelp, key, value, dict);
+		if ((_v0.$ === 'RBNode_elm_builtin') && (_v0.a.$ === 'Red')) {
+			var _v1 = _v0.a;
+			var k = _v0.b;
+			var v = _v0.c;
+			var l = _v0.d;
+			var r = _v0.e;
+			return A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Black, k, v, l, r);
+		} else {
+			var x = _v0;
+			return x;
+		}
+	});
+var $elm$core$Dict$getMin = function (dict) {
+	getMin:
+	while (true) {
+		if ((dict.$ === 'RBNode_elm_builtin') && (dict.d.$ === 'RBNode_elm_builtin')) {
+			var left = dict.d;
+			var $temp$dict = left;
+			dict = $temp$dict;
+			continue getMin;
+		} else {
+			return dict;
+		}
+	}
+};
+var $elm$core$Dict$moveRedLeft = function (dict) {
+	if (((dict.$ === 'RBNode_elm_builtin') && (dict.d.$ === 'RBNode_elm_builtin')) && (dict.e.$ === 'RBNode_elm_builtin')) {
+		if ((dict.e.d.$ === 'RBNode_elm_builtin') && (dict.e.d.a.$ === 'Red')) {
+			var clr = dict.a;
+			var k = dict.b;
+			var v = dict.c;
+			var _v1 = dict.d;
+			var lClr = _v1.a;
+			var lK = _v1.b;
+			var lV = _v1.c;
+			var lLeft = _v1.d;
+			var lRight = _v1.e;
+			var _v2 = dict.e;
+			var rClr = _v2.a;
+			var rK = _v2.b;
+			var rV = _v2.c;
+			var rLeft = _v2.d;
+			var _v3 = rLeft.a;
+			var rlK = rLeft.b;
+			var rlV = rLeft.c;
+			var rlL = rLeft.d;
+			var rlR = rLeft.e;
+			var rRight = _v2.e;
+			return A5(
+				$elm$core$Dict$RBNode_elm_builtin,
+				$elm$core$Dict$Red,
+				rlK,
+				rlV,
+				A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					$elm$core$Dict$Black,
+					k,
+					v,
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, lK, lV, lLeft, lRight),
+					rlL),
+				A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Black, rK, rV, rlR, rRight));
+		} else {
+			var clr = dict.a;
+			var k = dict.b;
+			var v = dict.c;
+			var _v4 = dict.d;
+			var lClr = _v4.a;
+			var lK = _v4.b;
+			var lV = _v4.c;
+			var lLeft = _v4.d;
+			var lRight = _v4.e;
+			var _v5 = dict.e;
+			var rClr = _v5.a;
+			var rK = _v5.b;
+			var rV = _v5.c;
+			var rLeft = _v5.d;
+			var rRight = _v5.e;
+			if (clr.$ === 'Black') {
+				return A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					$elm$core$Dict$Black,
+					k,
+					v,
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, lK, lV, lLeft, lRight),
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, rK, rV, rLeft, rRight));
+			} else {
+				return A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					$elm$core$Dict$Black,
+					k,
+					v,
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, lK, lV, lLeft, lRight),
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, rK, rV, rLeft, rRight));
+			}
+		}
+	} else {
+		return dict;
+	}
+};
+var $elm$core$Dict$moveRedRight = function (dict) {
+	if (((dict.$ === 'RBNode_elm_builtin') && (dict.d.$ === 'RBNode_elm_builtin')) && (dict.e.$ === 'RBNode_elm_builtin')) {
+		if ((dict.d.d.$ === 'RBNode_elm_builtin') && (dict.d.d.a.$ === 'Red')) {
+			var clr = dict.a;
+			var k = dict.b;
+			var v = dict.c;
+			var _v1 = dict.d;
+			var lClr = _v1.a;
+			var lK = _v1.b;
+			var lV = _v1.c;
+			var _v2 = _v1.d;
+			var _v3 = _v2.a;
+			var llK = _v2.b;
+			var llV = _v2.c;
+			var llLeft = _v2.d;
+			var llRight = _v2.e;
+			var lRight = _v1.e;
+			var _v4 = dict.e;
+			var rClr = _v4.a;
+			var rK = _v4.b;
+			var rV = _v4.c;
+			var rLeft = _v4.d;
+			var rRight = _v4.e;
+			return A5(
+				$elm$core$Dict$RBNode_elm_builtin,
+				$elm$core$Dict$Red,
+				lK,
+				lV,
+				A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Black, llK, llV, llLeft, llRight),
+				A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					$elm$core$Dict$Black,
+					k,
+					v,
+					lRight,
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, rK, rV, rLeft, rRight)));
+		} else {
+			var clr = dict.a;
+			var k = dict.b;
+			var v = dict.c;
+			var _v5 = dict.d;
+			var lClr = _v5.a;
+			var lK = _v5.b;
+			var lV = _v5.c;
+			var lLeft = _v5.d;
+			var lRight = _v5.e;
+			var _v6 = dict.e;
+			var rClr = _v6.a;
+			var rK = _v6.b;
+			var rV = _v6.c;
+			var rLeft = _v6.d;
+			var rRight = _v6.e;
+			if (clr.$ === 'Black') {
+				return A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					$elm$core$Dict$Black,
+					k,
+					v,
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, lK, lV, lLeft, lRight),
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, rK, rV, rLeft, rRight));
+			} else {
+				return A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					$elm$core$Dict$Black,
+					k,
+					v,
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, lK, lV, lLeft, lRight),
+					A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, rK, rV, rLeft, rRight));
+			}
+		}
+	} else {
+		return dict;
+	}
+};
+var $elm$core$Dict$removeHelpPrepEQGT = F7(
+	function (targetKey, dict, color, key, value, left, right) {
+		if ((left.$ === 'RBNode_elm_builtin') && (left.a.$ === 'Red')) {
+			var _v1 = left.a;
+			var lK = left.b;
+			var lV = left.c;
+			var lLeft = left.d;
+			var lRight = left.e;
+			return A5(
+				$elm$core$Dict$RBNode_elm_builtin,
+				color,
+				lK,
+				lV,
+				lLeft,
+				A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Red, key, value, lRight, right));
+		} else {
+			_v2$2:
+			while (true) {
+				if ((right.$ === 'RBNode_elm_builtin') && (right.a.$ === 'Black')) {
+					if (right.d.$ === 'RBNode_elm_builtin') {
+						if (right.d.a.$ === 'Black') {
+							var _v3 = right.a;
+							var _v4 = right.d;
+							var _v5 = _v4.a;
+							return $elm$core$Dict$moveRedRight(dict);
+						} else {
+							break _v2$2;
+						}
+					} else {
+						var _v6 = right.a;
+						var _v7 = right.d;
+						return $elm$core$Dict$moveRedRight(dict);
+					}
+				} else {
+					break _v2$2;
+				}
+			}
+			return dict;
+		}
+	});
+var $elm$core$Dict$removeMin = function (dict) {
+	if ((dict.$ === 'RBNode_elm_builtin') && (dict.d.$ === 'RBNode_elm_builtin')) {
+		var color = dict.a;
+		var key = dict.b;
+		var value = dict.c;
+		var left = dict.d;
+		var lColor = left.a;
+		var lLeft = left.d;
+		var right = dict.e;
+		if (lColor.$ === 'Black') {
+			if ((lLeft.$ === 'RBNode_elm_builtin') && (lLeft.a.$ === 'Red')) {
+				var _v3 = lLeft.a;
+				return A5(
+					$elm$core$Dict$RBNode_elm_builtin,
+					color,
+					key,
+					value,
+					$elm$core$Dict$removeMin(left),
+					right);
+			} else {
+				var _v4 = $elm$core$Dict$moveRedLeft(dict);
+				if (_v4.$ === 'RBNode_elm_builtin') {
+					var nColor = _v4.a;
+					var nKey = _v4.b;
+					var nValue = _v4.c;
+					var nLeft = _v4.d;
+					var nRight = _v4.e;
+					return A5(
+						$elm$core$Dict$balance,
+						nColor,
+						nKey,
+						nValue,
+						$elm$core$Dict$removeMin(nLeft),
+						nRight);
+				} else {
+					return $elm$core$Dict$RBEmpty_elm_builtin;
+				}
+			}
+		} else {
+			return A5(
+				$elm$core$Dict$RBNode_elm_builtin,
+				color,
+				key,
+				value,
+				$elm$core$Dict$removeMin(left),
+				right);
+		}
+	} else {
+		return $elm$core$Dict$RBEmpty_elm_builtin;
+	}
+};
+var $elm$core$Dict$removeHelp = F2(
+	function (targetKey, dict) {
+		if (dict.$ === 'RBEmpty_elm_builtin') {
+			return $elm$core$Dict$RBEmpty_elm_builtin;
+		} else {
+			var color = dict.a;
+			var key = dict.b;
+			var value = dict.c;
+			var left = dict.d;
+			var right = dict.e;
+			if (_Utils_cmp(targetKey, key) < 0) {
+				if ((left.$ === 'RBNode_elm_builtin') && (left.a.$ === 'Black')) {
+					var _v4 = left.a;
+					var lLeft = left.d;
+					if ((lLeft.$ === 'RBNode_elm_builtin') && (lLeft.a.$ === 'Red')) {
+						var _v6 = lLeft.a;
+						return A5(
+							$elm$core$Dict$RBNode_elm_builtin,
+							color,
+							key,
+							value,
+							A2($elm$core$Dict$removeHelp, targetKey, left),
+							right);
+					} else {
+						var _v7 = $elm$core$Dict$moveRedLeft(dict);
+						if (_v7.$ === 'RBNode_elm_builtin') {
+							var nColor = _v7.a;
+							var nKey = _v7.b;
+							var nValue = _v7.c;
+							var nLeft = _v7.d;
+							var nRight = _v7.e;
+							return A5(
+								$elm$core$Dict$balance,
+								nColor,
+								nKey,
+								nValue,
+								A2($elm$core$Dict$removeHelp, targetKey, nLeft),
+								nRight);
+						} else {
+							return $elm$core$Dict$RBEmpty_elm_builtin;
+						}
+					}
+				} else {
+					return A5(
+						$elm$core$Dict$RBNode_elm_builtin,
+						color,
+						key,
+						value,
+						A2($elm$core$Dict$removeHelp, targetKey, left),
+						right);
+				}
+			} else {
+				return A2(
+					$elm$core$Dict$removeHelpEQGT,
+					targetKey,
+					A7($elm$core$Dict$removeHelpPrepEQGT, targetKey, dict, color, key, value, left, right));
+			}
+		}
+	});
+var $elm$core$Dict$removeHelpEQGT = F2(
+	function (targetKey, dict) {
+		if (dict.$ === 'RBNode_elm_builtin') {
+			var color = dict.a;
+			var key = dict.b;
+			var value = dict.c;
+			var left = dict.d;
+			var right = dict.e;
+			if (_Utils_eq(targetKey, key)) {
+				var _v1 = $elm$core$Dict$getMin(right);
+				if (_v1.$ === 'RBNode_elm_builtin') {
+					var minKey = _v1.b;
+					var minValue = _v1.c;
+					return A5(
+						$elm$core$Dict$balance,
+						color,
+						minKey,
+						minValue,
+						left,
+						$elm$core$Dict$removeMin(right));
+				} else {
+					return $elm$core$Dict$RBEmpty_elm_builtin;
+				}
+			} else {
+				return A5(
+					$elm$core$Dict$balance,
+					color,
+					key,
+					value,
+					left,
+					A2($elm$core$Dict$removeHelp, targetKey, right));
+			}
+		} else {
+			return $elm$core$Dict$RBEmpty_elm_builtin;
+		}
+	});
+var $elm$core$Dict$remove = F2(
+	function (key, dict) {
+		var _v0 = A2($elm$core$Dict$removeHelp, key, dict);
+		if ((_v0.$ === 'RBNode_elm_builtin') && (_v0.a.$ === 'Red')) {
+			var _v1 = _v0.a;
+			var k = _v0.b;
+			var v = _v0.c;
+			var l = _v0.d;
+			var r = _v0.e;
+			return A5($elm$core$Dict$RBNode_elm_builtin, $elm$core$Dict$Black, k, v, l, r);
+		} else {
+			var x = _v0;
+			return x;
+		}
+	});
+var $elm$core$Dict$update = F3(
+	function (targetKey, alter, dictionary) {
+		var _v0 = alter(
+			A2($elm$core$Dict$get, targetKey, dictionary));
+		if (_v0.$ === 'Just') {
+			var value = _v0.a;
+			return A3($elm$core$Dict$insert, targetKey, value, dictionary);
+		} else {
+			return A2($elm$core$Dict$remove, targetKey, dictionary);
+		}
+	});
+var $elm$url$Url$Parser$addParam = F2(
+	function (segment, dict) {
+		var _v0 = A2($elm$core$String$split, '=', segment);
+		if ((_v0.b && _v0.b.b) && (!_v0.b.b.b)) {
+			var rawKey = _v0.a;
+			var _v1 = _v0.b;
+			var rawValue = _v1.a;
+			var _v2 = $elm$url$Url$percentDecode(rawKey);
+			if (_v2.$ === 'Nothing') {
+				return dict;
+			} else {
+				var key = _v2.a;
+				var _v3 = $elm$url$Url$percentDecode(rawValue);
+				if (_v3.$ === 'Nothing') {
+					return dict;
+				} else {
+					var value = _v3.a;
+					return A3(
+						$elm$core$Dict$update,
+						key,
+						$elm$url$Url$Parser$addToParametersHelp(value),
+						dict);
+				}
+			}
+		} else {
+			return dict;
+		}
+	});
+var $elm$core$Dict$empty = $elm$core$Dict$RBEmpty_elm_builtin;
+var $elm$url$Url$Parser$prepareQuery = function (maybeQuery) {
+	if (maybeQuery.$ === 'Nothing') {
+		return $elm$core$Dict$empty;
+	} else {
+		var qry = maybeQuery.a;
+		return A3(
+			$elm$core$List$foldr,
+			$elm$url$Url$Parser$addParam,
+			$elm$core$Dict$empty,
+			A2($elm$core$String$split, '&', qry));
+	}
+};
+var $elm$url$Url$Parser$parse = F2(
+	function (_v0, url) {
+		var parser = _v0.a;
+		return $elm$url$Url$Parser$getFirstMatch(
+			parser(
+				A5(
+					$elm$url$Url$Parser$State,
+					_List_Nil,
+					$elm$url$Url$Parser$preparePath(url.path),
+					$elm$url$Url$Parser$prepareQuery(url.query),
+					url.fragment,
+					$elm$core$Basics$identity)));
+	});
+var $author$project$Route$Blog = function (a) {
+	return {$: 'Blog', a: a};
+};
+var $author$project$Route$Home = {$: 'Home'};
+var $author$project$Route$Links = {$: 'Links'};
+var $author$project$Route$Projects = function (a) {
+	return {$: 'Projects', a: a};
+};
+var $elm$url$Url$Parser$Parser = function (a) {
+	return {$: 'Parser', a: a};
+};
+var $elm$url$Url$Parser$mapState = F2(
+	function (func, _v0) {
+		var visited = _v0.visited;
+		var unvisited = _v0.unvisited;
+		var params = _v0.params;
+		var frag = _v0.frag;
+		var value = _v0.value;
+		return A5(
+			$elm$url$Url$Parser$State,
+			visited,
+			unvisited,
+			params,
+			frag,
+			func(value));
+	});
+var $elm$url$Url$Parser$map = F2(
+	function (subValue, _v0) {
+		var parseArg = _v0.a;
+		return $elm$url$Url$Parser$Parser(
+			function (_v1) {
+				var visited = _v1.visited;
+				var unvisited = _v1.unvisited;
+				var params = _v1.params;
+				var frag = _v1.frag;
+				var value = _v1.value;
+				return A2(
+					$elm$core$List$map,
+					$elm$url$Url$Parser$mapState(value),
+					parseArg(
+						A5($elm$url$Url$Parser$State, visited, unvisited, params, frag, subValue)));
+			});
+	});
+var $elm$core$List$append = F2(
+	function (xs, ys) {
+		if (!ys.b) {
+			return xs;
+		} else {
+			return A3($elm$core$List$foldr, $elm$core$List$cons, ys, xs);
+		}
+	});
+var $elm$core$List$concat = function (lists) {
+	return A3($elm$core$List$foldr, $elm$core$List$append, _List_Nil, lists);
+};
+var $elm$core$List$concatMap = F2(
+	function (f, list) {
+		return $elm$core$List$concat(
+			A2($elm$core$List$map, f, list));
+	});
+var $elm$url$Url$Parser$oneOf = function (parsers) {
+	return $elm$url$Url$Parser$Parser(
+		function (state) {
+			return A2(
+				$elm$core$List$concatMap,
+				function (_v0) {
+					var parser = _v0.a;
+					return parser(state);
+				},
+				parsers);
+		});
+};
+var $elm$url$Url$Parser$s = function (str) {
+	return $elm$url$Url$Parser$Parser(
+		function (_v0) {
+			var visited = _v0.visited;
+			var unvisited = _v0.unvisited;
+			var params = _v0.params;
+			var frag = _v0.frag;
+			var value = _v0.value;
+			if (!unvisited.b) {
+				return _List_Nil;
+			} else {
+				var next = unvisited.a;
+				var rest = unvisited.b;
+				return _Utils_eq(next, str) ? _List_fromArray(
+					[
+						A5(
+						$elm$url$Url$Parser$State,
+						A2($elm$core$List$cons, next, visited),
+						rest,
+						params,
+						frag,
+						value)
+					]) : _List_Nil;
+			}
+		});
+};
+var $elm$url$Url$Parser$slash = F2(
+	function (_v0, _v1) {
+		var parseBefore = _v0.a;
+		var parseAfter = _v1.a;
+		return $elm$url$Url$Parser$Parser(
+			function (state) {
+				return A2(
+					$elm$core$List$concatMap,
+					parseAfter,
+					parseBefore(state));
+			});
+	});
+var $elm$url$Url$Parser$custom = F2(
+	function (tipe, stringToSomething) {
+		return $elm$url$Url$Parser$Parser(
+			function (_v0) {
+				var visited = _v0.visited;
+				var unvisited = _v0.unvisited;
+				var params = _v0.params;
+				var frag = _v0.frag;
+				var value = _v0.value;
+				if (!unvisited.b) {
+					return _List_Nil;
+				} else {
+					var next = unvisited.a;
+					var rest = unvisited.b;
+					var _v2 = stringToSomething(next);
+					if (_v2.$ === 'Just') {
+						var nextValue = _v2.a;
+						return _List_fromArray(
+							[
+								A5(
+								$elm$url$Url$Parser$State,
+								A2($elm$core$List$cons, next, visited),
+								rest,
+								params,
+								frag,
+								value(nextValue))
+							]);
+					} else {
+						return _List_Nil;
+					}
+				}
+			});
+	});
+var $elm$url$Url$Parser$string = A2($elm$url$Url$Parser$custom, 'STRING', $elm$core$Maybe$Just);
+var $elm$url$Url$Parser$top = $elm$url$Url$Parser$Parser(
+	function (state) {
+		return _List_fromArray(
+			[state]);
+	});
+var $author$project$Route$parser = $elm$url$Url$Parser$oneOf(
+	_List_fromArray(
+		[
+			A2($elm$url$Url$Parser$map, $author$project$Route$Home, $elm$url$Url$Parser$top),
+			A2(
+			$elm$url$Url$Parser$map,
+			$author$project$Route$Projects($elm$core$Maybe$Nothing),
+			$elm$url$Url$Parser$s('projects')),
+			A2(
+			$elm$url$Url$Parser$map,
+			$author$project$Route$Projects,
+			A2(
+				$elm$url$Url$Parser$map,
+				$elm$core$Maybe$Just,
+				A2(
+					$elm$url$Url$Parser$slash,
+					$elm$url$Url$Parser$s('projects'),
+					$elm$url$Url$Parser$string))),
+			A2(
+			$elm$url$Url$Parser$map,
+			$author$project$Route$Blog($elm$core$Maybe$Nothing),
+			$elm$url$Url$Parser$s('blog')),
+			A2(
+			$elm$url$Url$Parser$map,
+			$author$project$Route$Blog,
+			A2(
+				$elm$url$Url$Parser$map,
+				$elm$core$Maybe$Just,
+				A2(
+					$elm$url$Url$Parser$slash,
+					$elm$url$Url$Parser$s('blog'),
+					$elm$url$Url$Parser$string))),
+			A2(
+			$elm$url$Url$Parser$map,
+			$author$project$Route$Links,
+			$elm$url$Url$Parser$s('resources'))
+		]));
+var $author$project$Route$fromUrl = function (url) {
+	return A2($elm$url$Url$Parser$parse, $author$project$Route$parser, url);
+};
+var $author$project$Components$SocialsList$Model = F4(
+	function (email, telegram, github, linkedin) {
+		return {email: email, github: github, linkedin: linkedin, telegram: telegram};
+	});
+var $author$project$Components$Footer$Model = function (socials) {
+	return {socials: socials};
+};
+var $elm$json$Json$Decode$oneOf = _Json_oneOf;
+var $elm$json$Json$Decode$maybe = function (decoder) {
+	return $elm$json$Json$Decode$oneOf(
+		_List_fromArray(
+			[
+				A2($elm$json$Json$Decode$map, $elm$core$Maybe$Just, decoder),
+				$elm$json$Json$Decode$succeed($elm$core$Maybe$Nothing)
+			]));
+};
+var $author$project$Components$Footer$socialsDecoder = A5(
+	$elm$json$Json$Decode$map4,
+	$author$project$Components$SocialsList$Model,
+	A2(
+		$elm$json$Json$Decode$field,
+		'email',
+		$elm$json$Json$Decode$maybe($elm$json$Json$Decode$string)),
+	A2(
+		$elm$json$Json$Decode$field,
+		'telegram',
+		$elm$json$Json$Decode$maybe($elm$json$Json$Decode$string)),
+	A2(
+		$elm$json$Json$Decode$field,
+		'github',
+		$elm$json$Json$Decode$maybe($elm$json$Json$Decode$string)),
+	A2(
+		$elm$json$Json$Decode$field,
+		'linkedin',
+		$elm$json$Json$Decode$maybe($elm$json$Json$Decode$string)));
+var $author$project$Components$Footer$decodeSocialsField = A2(
+	$elm$json$Json$Decode$map,
+	$author$project$Components$Footer$Model,
+	A2($elm$json$Json$Decode$field, 'socials', $author$project$Components$Footer$socialsDecoder));
+var $author$project$Components$Footer$decodeSocials = function (value) {
+	var decoded = A2($elm$json$Json$Decode$decodeValue, $author$project$Components$Footer$decodeSocialsField, value);
+	if (decoded.$ === 'Ok') {
+		var result = decoded.a;
+		return result.socials;
+	} else {
+		return A4($author$project$Components$SocialsList$Model, $elm$core$Maybe$Nothing, $elm$core$Maybe$Nothing, $elm$core$Maybe$Nothing, $elm$core$Maybe$Nothing);
+	}
+};
+var $author$project$Components$Footer$init = function (flags) {
+	return {
+		socials: $author$project$Components$Footer$decodeSocials(flags)
+	};
+};
+var $author$project$Components$Body$init = function (flags) {
+	var footerInit = $author$project$Components$Footer$init(flags);
+	return {footerModel: footerInit};
+};
+var $author$project$Common$Link = F2(
+	function (link, current) {
+		return {current: current, link: link};
+	});
+var $author$project$Components$Sidebar$listOfLinks = _List_fromArray(
+	[
+		$author$project$Common$Link('/'),
+		$author$project$Common$Link('/projects'),
+		$author$project$Common$Link('/blog'),
+		$author$project$Common$Link('/resources')
+	]);
+var $author$project$Components$Sidebar$init = function (str) {
+	return {
+		links: A2(
+			$elm$core$List$map,
+			function (s) {
+				return s(
+					_Utils_eq(
+						s(false).link,
+						str));
+			},
+			$author$project$Components$Sidebar$listOfLinks)
+	};
+};
+var $author$project$Main$init = F3(
+	function (flags, url, navKey) {
+		var bodyInit = $author$project$Components$Body$init(flags);
+		var barInit = $author$project$Components$Sidebar$init(url.path);
+		var components = A2($author$project$Main$Components, bodyInit, barInit);
+		var aboutInit = $author$project$Pages$Home$Home$decodeAbout(flags);
+		var about = aboutInit;
+		return A5(
+			$author$project$Main$changeRouteTo,
+			$author$project$Route$fromUrl(url),
+			components,
+			about,
+			navKey,
+			flags);
 	});
 var $elm$core$Platform$Sub$batch = _Platform_batch;
 var $elm$core$Platform$Sub$none = $elm$core$Platform$Sub$batch(_List_Nil);
-var $author$project$Main$subscriptions = function (model) {
+var $author$project$Main$subscriptions = function (_v0) {
 	return $elm$core$Platform$Sub$none;
 };
-var $author$project$Main$update = F2(
+var $author$project$Main$GotProjectsMsg = function (a) {
+	return {$: 'GotProjectsMsg', a: a};
+};
+var $author$project$Main$GotSidebarMsg = function (a) {
+	return {$: 'GotSidebarMsg', a: a};
+};
+var $elm$browser$Browser$Navigation$load = _Browser_load;
+var $elm$core$Platform$Cmd$map = _Platform_map;
+var $elm$browser$Browser$Navigation$pushUrl = _Browser_pushUrl;
+var $elm$url$Url$addPort = F2(
+	function (maybePort, starter) {
+		if (maybePort.$ === 'Nothing') {
+			return starter;
+		} else {
+			var port_ = maybePort.a;
+			return starter + (':' + $elm$core$String$fromInt(port_));
+		}
+	});
+var $elm$url$Url$addPrefixed = F3(
+	function (prefix, maybeSegment, starter) {
+		if (maybeSegment.$ === 'Nothing') {
+			return starter;
+		} else {
+			var segment = maybeSegment.a;
+			return _Utils_ap(
+				starter,
+				_Utils_ap(prefix, segment));
+		}
+	});
+var $elm$url$Url$toString = function (url) {
+	var http = function () {
+		var _v0 = url.protocol;
+		if (_v0.$ === 'Http') {
+			return 'http://';
+		} else {
+			return 'https://';
+		}
+	}();
+	return A3(
+		$elm$url$Url$addPrefixed,
+		'#',
+		url.fragment,
+		A3(
+			$elm$url$Url$addPrefixed,
+			'?',
+			url.query,
+			_Utils_ap(
+				A2(
+					$elm$url$Url$addPort,
+					url.port_,
+					_Utils_ap(http, url.host)),
+				url.path)));
+};
+var $author$project$Components$Sidebar$update = F2(
 	function (msg, model) {
-		var _v0 = _Utils_Tuple2(msg, model);
+		var link = msg.a;
 		return _Utils_Tuple2(
 			_Utils_update(
 				model,
-				{placeholder: ''}),
+				{
+					links: A2(
+						$elm$core$List$map,
+						function (s) {
+							return s(
+								_Utils_eq(
+									s(false).link,
+									link));
+						},
+						$author$project$Components$Sidebar$listOfLinks)
+				}),
 			$elm$core$Platform$Cmd$none);
 	});
+var $author$project$Pages$Projects$Root$update = F2(
+	function (msg, model) {
+		return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
+	});
+var $author$project$Main$updateWith = F4(
+	function (model, toModel, gotMsg, subUpdate) {
+		var subModel = subUpdate.a;
+		var subCmd = subUpdate.b;
+		return _Utils_Tuple2(
+			_Utils_update(
+				model,
+				{
+					page: toModel(subModel)
+				}),
+			A2($elm$core$Platform$Cmd$map, gotMsg, subCmd));
+	});
+var $author$project$Main$update = F2(
+	function (msg, model) {
+		var _v0 = _Utils_Tuple2(msg, model.page);
+		switch (_v0.a.$) {
+			case 'ClickedLink':
+				var urlRequest = _v0.a.a;
+				if (urlRequest.$ === 'Internal') {
+					var url = urlRequest.a;
+					return _Utils_Tuple2(
+						model,
+						A2(
+							$elm$browser$Browser$Navigation$pushUrl,
+							model.key,
+							$elm$url$Url$toString(url)));
+				} else {
+					var url = urlRequest.a;
+					return _Utils_Tuple2(
+						model,
+						$elm$browser$Browser$Navigation$load(url));
+				}
+			case 'ChangedUrl':
+				var url = _v0.a.a;
+				return A5(
+					$author$project$Main$changeRouteTo,
+					$author$project$Route$fromUrl(url),
+					model.components,
+					model.about,
+					model.key,
+					model.flags);
+			case 'GotSidebarMsg':
+				var subMsg = _v0.a.a;
+				var components = model.components;
+				var barUpdate = A2($author$project$Components$Sidebar$update, subMsg, components.bar);
+				var bar = barUpdate.a;
+				var cmd = barUpdate.b;
+				return _Utils_Tuple2(
+					_Utils_update(
+						model,
+						{
+							components: _Utils_update(
+								components,
+								{bar: bar})
+						}),
+					A2($elm$core$Platform$Cmd$map, $author$project$Main$GotSidebarMsg, cmd));
+			default:
+				if (_v0.b.$ === 'Projects') {
+					var subMsg = _v0.a.a;
+					var projectsModel = _v0.b.a;
+					return A4(
+						$author$project$Main$updateWith,
+						model,
+						$author$project$Main$Projects,
+						$author$project$Main$GotProjectsMsg,
+						A2($author$project$Pages$Projects$Root$update, subMsg, projectsModel));
+				} else {
+					return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
+				}
+		}
+	});
+var $elm$json$Json$Decode$value = _Json_decodeValue;
+var $elm$virtual_dom$VirtualDom$map = _VirtualDom_map;
+var $elm$html$Html$map = $elm$virtual_dom$VirtualDom$map;
 var $elm$json$Json$Encode$string = _Json_wrap;
 var $elm$html$Html$Attributes$stringProperty = F2(
 	function (key, string) {
@@ -5182,34 +6366,65 @@ var $elm$html$Html$Attributes$stringProperty = F2(
 	});
 var $elm$html$Html$Attributes$class = $elm$html$Html$Attributes$stringProperty('className');
 var $elm$html$Html$div = _VirtualDom_node('div');
+var $elm$html$Html$h1 = _VirtualDom_node('h1');
+var $elm$html$Html$p = _VirtualDom_node('p');
+var $elm$html$Html$span = _VirtualDom_node('span');
 var $elm$virtual_dom$VirtualDom$text = _VirtualDom_text;
 var $elm$html$Html$text = $elm$virtual_dom$VirtualDom$text;
-var $author$project$Components$Sidebar$view = function (comp) {
+var $elm$core$Basics$composeL = F3(
+	function (g, f, x) {
+		return g(
+			f(x));
+	});
+var $elm$html$Html$li = _VirtualDom_node('li');
+var $elm$html$Html$ol = _VirtualDom_node('ol');
+var $elm$core$List$singleton = function (value) {
+	return _List_fromArray(
+		[value]);
+};
+var $elm$html$Html$ul = _VirtualDom_node('ul');
+var $author$project$Components$HtmlList$view = F4(
+	function (ordered, className, def, items) {
+		return A2(
+			$elm$html$Html$div,
+			_List_Nil,
+			_List_fromArray(
+				[
+					A2(
+					ordered ? $elm$html$Html$ol : $elm$html$Html$ul,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$class(className)
+						]),
+					A2(
+						$elm$core$List$map,
+						$elm$html$Html$li(_List_Nil),
+						A2(
+							$elm$core$List$map,
+							A2($elm$core$Basics$composeL, $elm$core$List$singleton, $elm$html$Html$text),
+							items)))
+				]));
+	});
+var $author$project$Pages$Home$RecentItems$view = function (model) {
 	return A2(
 		$elm$html$Html$div,
 		_List_fromArray(
 			[
-				$elm$html$Html$Attributes$class('sidebar')
+				$elm$html$Html$Attributes$class('home_recent')
 			]),
-		_List_fromArray(
-			[comp]));
+		A2(
+			$elm$core$List$map,
+			$elm$html$Html$div(
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('home_recent_item')
+					])),
+			A2(
+				$elm$core$List$map,
+				A2($elm$core$Basics$composeL, $elm$core$List$singleton, $elm$html$Html$text),
+				model.recentItems)));
 };
-var $author$project$Components$Body$view = function (content) {
-	return A2(
-		$elm$html$Html$div,
-		_List_fromArray(
-			[
-				$elm$html$Html$Attributes$class('container')
-			]),
-		_List_fromArray(
-			[
-				$author$project$Components$Sidebar$view(
-				$elm$html$Html$text('sidebar')),
-				content
-			]));
-};
-var $elm$html$Html$h1 = _VirtualDom_node('h1');
-var $author$project$Pages$Home$view = function (_v0) {
+var $author$project$Pages$Home$Home$view = function (model) {
 	return A2(
 		$elm$html$Html$div,
 		_List_fromArray(
@@ -5219,39 +6434,640 @@ var $author$project$Pages$Home$view = function (_v0) {
 		_List_fromArray(
 			[
 				A2(
-				$elm$html$Html$h1,
+				$elm$html$Html$div,
 				_List_fromArray(
 					[
-						$elm$html$Html$Attributes$class('title')
+						$elm$html$Html$Attributes$class('home_me section')
 					]),
 				_List_fromArray(
 					[
-						$elm$html$Html$text('dirichletian')
+						A2(
+						$elm$html$Html$h1,
+						_List_fromArray(
+							[
+								$elm$html$Html$Attributes$class('title')
+							]),
+						_List_fromArray(
+							[
+								A2(
+								$elm$html$Html$span,
+								_List_fromArray(
+									[
+										$elm$html$Html$Attributes$class('logo')
+									]),
+								_List_fromArray(
+									[
+										$elm$html$Html$text('𝔡')
+									])),
+								$elm$html$Html$text(model.about.title)
+							])),
+						A2(
+						$elm$html$Html$div,
+						_List_fromArray(
+							[
+								$elm$html$Html$Attributes$class('subtitle')
+							]),
+						_List_fromArray(
+							[
+								$elm$html$Html$text(model.about.subtitle)
+							]))
 					])),
 				A2(
 				$elm$html$Html$div,
 				_List_fromArray(
 					[
-						$elm$html$Html$Attributes$class('subtitle')
+						$elm$html$Html$Attributes$class('logo-container')
+					]),
+				_List_Nil),
+				A2(
+				$elm$html$Html$div,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('about_me section')
 					]),
 				_List_fromArray(
 					[
-						$elm$html$Html$text('Amanuel Tewodros Getachew')
+						$elm$html$Html$text(model.about.about)
+					])),
+				A2(
+				$elm$html$Html$div,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('section')
+					]),
+				_List_fromArray(
+					[
+						A4($author$project$Components$HtmlList$view, false, 'default_ul_list_style', '', model.about.interests)
+					])),
+				A2(
+				$elm$html$Html$div,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('section home_recent')
+					]),
+				_List_fromArray(
+					[
+						A2(
+						$elm$html$Html$p,
+						_List_Nil,
+						_List_fromArray(
+							[
+								$elm$html$Html$text('Recent Items')
+							])),
+						$author$project$Pages$Home$RecentItems$view(model)
 					]))
+			]));
+};
+var $elm$html$Html$i = _VirtualDom_node('i');
+var $elm$html$Html$Attributes$id = $elm$html$Html$Attributes$stringProperty('id');
+var $elm$html$Html$main_ = _VirtualDom_node('main');
+var $elm$core$Basics$negate = function (n) {
+	return -n;
+};
+var $elm$html$Html$Attributes$tabindex = function (n) {
+	return A2(
+		_VirtualDom_attribute,
+		'tabIndex',
+		$elm$core$String$fromInt(n));
+};
+var $author$project$Pages$NotFound$view = A2(
+	$elm$html$Html$main_,
+	_List_fromArray(
+		[
+			$elm$html$Html$Attributes$id('content'),
+			$elm$html$Html$Attributes$class('container'),
+			$elm$html$Html$Attributes$tabindex(-1)
+		]),
+	_List_fromArray(
+		[
+			A2(
+			$elm$html$Html$h1,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$class('not-found-header')
+				]),
+			_List_fromArray(
+				[
+					A2(
+					$elm$html$Html$i,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$class('fa fa-exclamation-triangle')
+						]),
+					_List_Nil),
+					$elm$html$Html$text(' 404')
+				])),
+			A2(
+			$elm$html$Html$div,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$class('not-found')
+				]),
+			_List_fromArray(
+				[
+					$elm$html$Html$text('ϑhe page you are looking for does not exist (any longer).')
+				]))
+		]));
+var $author$project$Pages$Projects$Root$projectStageToString = function (stage) {
+	if (stage.$ === 'Early') {
+		return 'Early';
+	} else {
+		return 'Mature';
+	}
+};
+var $author$project$Pages$Projects$Root$overviewToCardModel = function (overview) {
+	return {
+		ref: $elm$core$Maybe$Just(overview.link),
+		status: $elm$core$Maybe$Just(
+			$author$project$Pages$Projects$Root$projectStageToString(overview.stage)),
+		subtitle: overview.description,
+		subtitle2: $elm$core$Maybe$Nothing,
+		tags: overview.tags,
+		title: overview.title
+	};
+};
+var $elm$html$Html$a = _VirtualDom_node('a');
+var $elm$html$Html$Attributes$href = function (url) {
+	return A2(
+		$elm$html$Html$Attributes$stringProperty,
+		'href',
+		_VirtualDom_noJavaScriptUri(url));
+};
+var $elm$core$Maybe$map = F2(
+	function (f, maybe) {
+		if (maybe.$ === 'Just') {
+			var value = maybe.a;
+			return $elm$core$Maybe$Just(
+				f(value));
+		} else {
+			return $elm$core$Maybe$Nothing;
+		}
+	});
+var $elm$virtual_dom$VirtualDom$style = _VirtualDom_style;
+var $elm$html$Html$Attributes$style = $elm$virtual_dom$VirtualDom$style;
+var $author$project$Components$EmptyElement$view = A2(
+	$elm$html$Html$div,
+	_List_fromArray(
+		[
+			A2($elm$html$Html$Attributes$style, 'display', 'none')
+		]),
+	_List_Nil);
+var $elm$core$Maybe$withDefault = F2(
+	function (_default, maybe) {
+		if (maybe.$ === 'Just') {
+			var value = maybe.a;
+			return value;
+		} else {
+			return _default;
+		}
+	});
+var $author$project$Components$Card$htmlWithMaybe = F2(
+	function (maybeStr, wrapper) {
+		var maybeHtml = A2($elm$core$Maybe$map, wrapper, maybeStr);
+		return A2($elm$core$Maybe$withDefault, $author$project$Components$EmptyElement$view, maybeHtml);
+	});
+var $author$project$Components$Card$view = function (model) {
+	return A2(
+		$elm$html$Html$div,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('card')
+			]),
+		_List_fromArray(
+			[
+				A2(
+				$elm$html$Html$h1,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('card-title')
+					]),
+				_List_fromArray(
+					[
+						$elm$html$Html$text(model.title)
+					])),
+				A2(
+				$elm$html$Html$div,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('card-subtitle')
+					]),
+				_List_fromArray(
+					[
+						$elm$html$Html$text(model.subtitle)
+					])),
+				A2(
+				$author$project$Components$Card$htmlWithMaybe,
+				model.subtitle2,
+				A2(
+					$elm$core$Basics$composeL,
+					A2(
+						$elm$core$Basics$composeL,
+						$elm$html$Html$div(
+							_List_fromArray(
+								[
+									$elm$html$Html$Attributes$class('card-subtitle2')
+								])),
+						$elm$core$List$singleton),
+					$elm$html$Html$text)),
+				A2(
+				$author$project$Components$Card$htmlWithMaybe,
+				model.ref,
+				A2(
+					$elm$core$Basics$composeL,
+					A2(
+						$elm$core$Basics$composeL,
+						$elm$html$Html$div(
+							_List_fromArray(
+								[
+									$elm$html$Html$Attributes$class('card-link')
+								])),
+						$elm$core$List$singleton),
+					function (s) {
+						return A2(
+							$elm$html$Html$a,
+							_List_fromArray(
+								[
+									$elm$html$Html$Attributes$href(s)
+								]),
+							_List_fromArray(
+								[
+									$elm$html$Html$text('View')
+								]));
+					})),
+				A2(
+				$author$project$Components$Card$htmlWithMaybe,
+				model.status,
+				A2(
+					$elm$core$Basics$composeL,
+					A2(
+						$elm$core$Basics$composeL,
+						$elm$html$Html$div(
+							_List_fromArray(
+								[
+									$elm$html$Html$Attributes$class('card-status')
+								])),
+						$elm$core$List$singleton),
+					$elm$html$Html$text)),
+				A2(
+				$elm$html$Html$ul,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('card-tags')
+					]),
+				A2(
+					$elm$core$List$map,
+					$elm$html$Html$li(
+						_List_fromArray(
+							[
+								$elm$html$Html$Attributes$class('card-tag')
+							])),
+					A2(
+						$elm$core$List$map,
+						$elm$core$List$singleton,
+						A2(
+							$elm$core$List$map,
+							A2(
+								$elm$core$Basics$composeL,
+								$elm$html$Html$text,
+								$elm$core$Basics$append('#')),
+							model.tags))))
+			]));
+};
+var $author$project$Pages$Projects$Root$view = function (model) {
+	return A2(
+		$elm$html$Html$div,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('projects-root')
+			]),
+		_List_fromArray(
+			[
+				A2(
+				$elm$html$Html$p,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('project-sub')
+					]),
+				_List_fromArray(
+					[
+						$elm$html$Html$text('Nunc eleifend leo vitae magna.')
+					])),
+				A2(
+				$elm$html$Html$div,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('project-overviews')
+					]),
+				A2(
+					$elm$core$List$map,
+					A2($elm$core$Basics$composeL, $author$project$Components$Card$view, $author$project$Pages$Projects$Root$overviewToCardModel),
+					model.overviews))
+			]));
+};
+var $author$project$Main$getPageView = function (model) {
+	var _v0 = model.page;
+	switch (_v0.$) {
+		case 'Home':
+			var homeModel = _v0.a;
+			return $author$project$Pages$Home$Home$view(homeModel);
+		case 'Projects':
+			var projectsModel = _v0.a;
+			return A2(
+				$elm$html$Html$map,
+				$author$project$Main$GotProjectsMsg,
+				$author$project$Pages$Projects$Root$view(projectsModel));
+		default:
+			return $author$project$Pages$NotFound$view;
+	}
+};
+var $author$project$Components$SocialsList$getSocialFaIcon = function (social) {
+	switch (social) {
+		case 'email':
+			return A2(
+				$elm$html$Html$i,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('fa-solid fa-envelope socials-icon')
+					]),
+				_List_Nil);
+		case 'telegram':
+			return A2(
+				$elm$html$Html$i,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('fa-brands fa-telegram socials-icon')
+					]),
+				_List_Nil);
+		case 'github':
+			return A2(
+				$elm$html$Html$i,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('fa-brands fa-github socials-icon')
+					]),
+				_List_Nil);
+		case 'linkedin':
+			return A2(
+				$elm$html$Html$i,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('fa-brands fa-linkedin socials-icon')
+					]),
+				_List_Nil);
+		default:
+			return A2(
+				$elm$html$Html$i,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('fa-link')
+					]),
+				_List_Nil);
+	}
+};
+var $author$project$Components$SocialsList$getSocialsLink = F2(
+	function (model, social) {
+		switch (social) {
+			case 'email':
+				return A2($elm$core$Maybe$withDefault, '', model.email);
+			case 'telegram':
+				return A2($elm$core$Maybe$withDefault, '', model.telegram);
+			case 'github':
+				return A2($elm$core$Maybe$withDefault, '', model.github);
+			case 'linkedin':
+				return A2($elm$core$Maybe$withDefault, '', model.linkedin);
+			default:
+				return '';
+		}
+	});
+var $author$project$Components$SocialsList$createLink = F2(
+	function (model, social) {
+		return A2(
+			$elm$html$Html$a,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$href(
+					A2($author$project$Components$SocialsList$getSocialsLink, model, social))
+				]),
+			_List_fromArray(
+				[
+					$author$project$Components$SocialsList$getSocialFaIcon(social)
+				]));
+	});
+var $author$project$Components$SocialsList$view = F2(
+	function (model, socials) {
+		return A2(
+			$elm$html$Html$ul,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$class('footer-socials')
+				]),
+			A2(
+				$elm$core$List$map,
+				A2(
+					$elm$core$Basics$composeL,
+					$elm$html$Html$li(_List_Nil),
+					$elm$core$List$singleton),
+				A2(
+					$elm$core$List$map,
+					$author$project$Components$SocialsList$createLink(model),
+					socials)));
+	});
+var $author$project$Components$Footer$view = function (model) {
+	return A2(
+		$elm$html$Html$div,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('footer')
+			]),
+		_List_fromArray(
+			[
+				A2(
+				$elm$html$Html$p,
+				_List_Nil,
+				_List_fromArray(
+					[
+						$elm$html$Html$text('Copyright 2026 © Amanuel Tewodros Getachew. All rights reserved.')
+					])),
+				A2(
+				$author$project$Components$SocialsList$view,
+				model.socials,
+				_List_fromArray(
+					['email', 'github', 'telegram', 'linkedin']))
+			]));
+};
+var $author$project$Components$Body$view = F2(
+	function (model, content) {
+		return A2(
+			$elm$html$Html$div,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$class('container')
+				]),
+			_List_fromArray(
+				[
+					A2(
+					$elm$html$Html$div,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$class('main')
+						]),
+					_List_fromArray(
+						[content])),
+					$author$project$Components$Footer$view(model.footerModel)
+				]));
+	});
+var $elm$core$List$filter = F2(
+	function (isGood, list) {
+		return A3(
+			$elm$core$List$foldr,
+			F2(
+				function (x, xs) {
+					return isGood(x) ? A2($elm$core$List$cons, x, xs) : xs;
+				}),
+			_List_Nil,
+			list);
+	});
+var $author$project$Utils$isJust = function (ma) {
+	if (ma.$ === 'Just') {
+		return true;
+	} else {
+		return false;
+	}
+};
+var $author$project$Components$Sidebar$ChangeActiveLink = function (a) {
+	return {$: 'ChangeActiveLink', a: a};
+};
+var $author$project$Components$Sidebar$linkToDesc = function (link) {
+	var path = A2($elm$core$String$split, '/', link);
+	_v0$4:
+	while (true) {
+		if (path.b && (path.a === '')) {
+			if (path.b.b && (!path.b.b.b)) {
+				switch (path.b.a) {
+					case '':
+						var _v1 = path.b;
+						return $elm$core$Maybe$Just('about');
+					case 'projects':
+						var _v2 = path.b;
+						return $elm$core$Maybe$Just('projects');
+					case 'blog':
+						var _v3 = path.b;
+						return $elm$core$Maybe$Just('write-ups');
+					case 'resources':
+						var _v4 = path.b;
+						return $elm$core$Maybe$Just('links');
+					default:
+						break _v0$4;
+				}
+			} else {
+				break _v0$4;
+			}
+		} else {
+			return $elm$core$Maybe$Nothing;
+		}
+	}
+	var paths = path.b;
+	return $elm$core$Maybe$Just(
+		'🗏 /' + A2($elm$core$String$join, '/', paths));
+};
+var $elm$virtual_dom$VirtualDom$Normal = function (a) {
+	return {$: 'Normal', a: a};
+};
+var $elm$virtual_dom$VirtualDom$on = _VirtualDom_on;
+var $elm$html$Html$Events$on = F2(
+	function (event, decoder) {
+		return A2(
+			$elm$virtual_dom$VirtualDom$on,
+			event,
+			$elm$virtual_dom$VirtualDom$Normal(decoder));
+	});
+var $elm$html$Html$Events$onClick = function (msg) {
+	return A2(
+		$elm$html$Html$Events$on,
+		'click',
+		$elm$json$Json$Decode$succeed(msg));
+};
+var $author$project$Components$Sidebar$linkToHtml = function (link) {
+	var radius = 2;
+	var listClass = 'sidebar-link-item' + (link.current ? ' current-sidebar-link-item' : '');
+	var toHtml = function (desc) {
+		return A2(
+			$elm$html$Html$li,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$class(listClass)
+				]),
+			_List_fromArray(
+				[
+					A2(
+					$elm$html$Html$a,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$href(link.link),
+							$elm$html$Html$Events$onClick(
+							$author$project$Components$Sidebar$ChangeActiveLink(link.link))
+						]),
+					_List_fromArray(
+						[
+							$elm$html$Html$text(desc)
+						])),
+					A2(
+					$elm$html$Html$i,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$class('fa fa-circle sidebar-node')
+						]),
+					_List_Nil)
+				]));
+	};
+	var center = _Utils_Tuple2(5, 5);
+	return A2(
+		$elm$core$Maybe$map,
+		toHtml,
+		$author$project$Components$Sidebar$linkToDesc(link.link));
+};
+var $author$project$Components$Sidebar$view = function (model) {
+	var listItems = A2(
+		$elm$core$List$map,
+		$elm$core$Maybe$withDefault(
+			$elm$html$Html$text('')),
+		A2(
+			$elm$core$List$filter,
+			$author$project$Utils$isJust,
+			A2($elm$core$List$map, $author$project$Components$Sidebar$linkToHtml, model.links)));
+	return A2(
+		$elm$html$Html$div,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('sidebar')
+			]),
+		_List_fromArray(
+			[
+				A2(
+				$elm$html$Html$ul,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('sidebar-links')
+					]),
+				listItems)
 			]));
 };
 var $author$project$Main$view = function (model) {
 	return {
 		body: _List_fromArray(
 			[
-				$author$project$Components$Body$view(
-				$author$project$Pages$Home$view(
-					{}))
+				A2(
+				$elm$html$Html$map,
+				$author$project$Main$GotSidebarMsg,
+				$author$project$Components$Sidebar$view(model.components.bar)),
+				A2(
+				$author$project$Components$Body$view,
+				model.components.body,
+				$author$project$Main$getPageView(model))
 			]),
-		title: ''
+		title: 'dirichletian'
 	};
 };
 var $author$project$Main$main = $elm$browser$Browser$application(
-	{init: $author$project$Main$init, onUrlChange: $author$project$Common$ChangedUrl, onUrlRequest: $author$project$Common$ClickedLink, subscriptions: $author$project$Main$subscriptions, update: $author$project$Main$update, view: $author$project$Main$view});
-_Platform_export({'Main':{'init':$author$project$Main$main(
-	$elm$json$Json$Decode$succeed(_Utils_Tuple0))(0)}});}(this));
+	{init: $author$project$Main$init, onUrlChange: $author$project$Main$ChangedUrl, onUrlRequest: $author$project$Main$ClickedLink, subscriptions: $author$project$Main$subscriptions, update: $author$project$Main$update, view: $author$project$Main$view});
+_Platform_export({'Main':{'init':$author$project$Main$main($elm$json$Json$Decode$value)(0)}});}(this));

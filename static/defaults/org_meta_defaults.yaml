@@ -1,5 +1,6 @@
 from: org
 writer: static/writers/meta_writer.lua
 sandbox: true
+filters:
+  - static/filters/org_directives_filter.lua
 log-file: static/logs/convert.log
-# dump-args: true
