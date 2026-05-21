@@ -1,0 +1,10 @@
+from: org+smart
+to: html 
+sandbox: true
+html-math-method:
+  method: katex
+template: static/templates/project.html
+standalone: true
+embed-resources: true
+log-file: static/logs/convert.log
+dump-args: true

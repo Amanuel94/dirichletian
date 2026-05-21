@@ -34,9 +34,9 @@ function str(elem)
 end
 
 function parseMeta(meta) 
-   local s = txt ""
+   local s = txt "-"
    for k, v in pairs(meta) do
-      s = s / (txt(str(k)) .. txt(":"))
+      s = s /  " " .. (txt(str(k)) .. txt(":"))
       s = s + txt(str(v))
    end
    return s

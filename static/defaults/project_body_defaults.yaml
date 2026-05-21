@@ -1,7 +1,0 @@
-from: org
-to: html 
-html-math-method:
-  method: katex
-template: static/templates/projects.html
-standalone: true
-embed-resources: true

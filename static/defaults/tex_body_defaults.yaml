@@ -1,0 +1,12 @@
+from: latex+smart
+to: html 
+sandbox: true
+html-math-method:
+  method: mathml
+template: static/templates/project.html
+standalone: true
+embed-resources: true
+log-file: static/logs/convert.log
+dump-args: true
+# [WARNING] Could not fetch resource https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js
+# [WARNING] Could not fetch resource https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css

@@ -1,0 +1,10 @@
+from: typst+smart
+to: html 
+html-math-method:
+  method: mathml
+template: static/templates/project.html
+standalone: true
+embed-resources: true
+log-file: static/logs/convert.log
+verbosity: INFO
+dump-args: true

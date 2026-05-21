@@ -1,0 +1,5 @@
+from: org
+writer: static/writers/meta_writer.lua
+sandbox: true
+log-file: static/logs/convert.log
+# dump-args: true
