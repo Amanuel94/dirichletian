@@ -11,6 +11,7 @@ local CONTENT_SRC_ROOT_DIR = "static/content/"
 local CONTENT_DEST_ROOT_DIR = "public/content/"
 local META_DIR_NAME=  "meta"
 local SUPPORTED_FROM_EXTENSIONS = {"org", "typ", "tex"}
+local LOG_LVLS = {"info", "warn", "error"}
 
 
 function filter(list, cb)
@@ -31,11 +32,22 @@ function map(list, cb)
    return res
 end
 
-
-function getDefaults(filetype, meta, paginated)
-   if 1 ~= #filter(SUPPORTED_FROM_EXTENSIONS, function(x) return filetype == x end) then
+function log(msg, lvl)
+   if #filter(LOG_LVLS, function(x) return x == lvl end) ~= 1 then
       return nil
    end
+   prefix = string.upper(lvl)
+   msg = string.format("[%s] - %s - %s", prefix, os.date(), msg)
+   print(msg)
+end
+
+
+function extisdefined(ext)
+   return #filter(SUPPORTED_FROM_EXTENSIONS, function(x) return x == ext end) == 1
+end
+
+
+function getdefaults(filetype, meta, paginated)
    defaults_dir = path.join(STATIC_FILES_DIR, "defaults")
    defaults_filename = "%s_%s_defaults.yaml"
    prefix = filetype
@@ -67,6 +79,31 @@ function getmetadata(content_path, ext)
    return metadata
 end
 
+function outputname(fullpath, paginate)
+   dir, basename = path.split(fullpath)
+   filename, _ = path.splitext(basename)
+   cwd = path.join(path.currentdir(), CONTENT_SRC_ROOT_DIR)
+   dir_relative = string.sub(dir, #cwd+1)
+   if not paginate then
+      filename = filename .. ".html"
+   end
+   return path.join(CONTENT_DEST_ROOT_DIR, dir_relative, filename)
+end 
+
+function build(fullpath, output_filename, defaults_filename)
+   cmd = ""
+   cmd = cmd .. "pandoc"
+   if defaults_filename then
+      cmd = cmd .. " --defaults " .. defaults_filename
+   end
+
+   cmd = cmd .. " -o " .. output_filename
+   cmd = cmd .. " " .. fullpath
+   log("Running " .. cmd, "info")
+
+   return os.execute(cmd)
+end
+
 function main(args)
    local opts = {
       delay = true;
@@ -74,17 +111,30 @@ function main(args)
       skipdirs = true;
    }
 
+   ok_count = 0
+   not_ok_count = 0
    for fullpath in path.each(CONTENT_SRC_ROOT_DIR, "f", opts) do 
       s = path.extension(fullpath) -- returns `.ext`
-      ext = string.sub(s, 2, #s) --  remove the '.' from `.ext`
+      ext = string.sub(s, 2, #s) --  removes the '.' from `.ext`
+      if extisdefined(ext) then
 
-      metadata = getmetadata(fullpath, ext)
-      defaults_filename = getDefaults(
-         ext,
-         false,
-         metadata and metadata.paginate
-      )
+         metadata = getmetadata(fullpath, ext)
+         defaults_filename = getdefaults(
+            ext,
+            false,
+            metadata and metadata.paginate
+         )
+
+         output_filename = outputname(fullpath, metadata and metadata.paginate)
+         if build(fullpath, output_filename, defaults_filename) then
+            log(string.format("Successfully build content for %s using %s", fullpath, defaults_filename), "info")
+            ok_count = ok_count + 1
+         else
+            log(string.format("Failed to build content for %s", fullpath), "error")
+            not_ok_count = not_ok_count + 1
+         end
+      end
    end
+   log(string.format("Built %s contents", ok_count), "info")
 end
-
 main()
