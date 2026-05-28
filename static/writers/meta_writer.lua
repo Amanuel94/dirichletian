@@ -1,4 +1,4 @@
--- custom writer for pandoc
+-- from type agnostic custom writer for pandoc
 
 local layout = pandoc.layout
 local txt = layout.literal
@@ -26,18 +26,23 @@ function map(func, list)
    return mapped
 end
 
+function strip(str)
+   return string.gsub(str, "^%s*(.-)%s*$", "%1")
+end
+
 function str(elem)
    if type(elem) == "List" then
       return "\n  - " .. join(map(stringify, elem), "\n  -")
    end
-   return stringify(elem)
+
+   return strip(stringify(elem))
 end
 
 function parseMeta(meta) 
    local s = txt "-"
    for k, v in pairs(meta) do
-      s = s /  " " .. (txt(str(k)) .. txt(":"))
-      s = s + txt(str(v))
+      s = s /  " " .. (txt(str(k)) .. txt(": "))
+      s = s .. txt(str(v))
    end
    return s
 end

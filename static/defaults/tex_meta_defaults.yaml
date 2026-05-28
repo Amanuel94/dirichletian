@@ -1,0 +1,3 @@
+from: latex
+writer: static/writers/meta_writer.lua
+log-file: static/logs/convert.log

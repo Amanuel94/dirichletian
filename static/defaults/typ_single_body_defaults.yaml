@@ -7,4 +7,3 @@ standalone: true
 embed-resources: true
 log-file: static/logs/convert.log
 verbosity: INFO
-dump-args: true
