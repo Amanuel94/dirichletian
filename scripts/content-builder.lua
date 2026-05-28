@@ -85,9 +85,9 @@ function outputname(fullpath, paginate)
    cwd = path.join(path.currentdir(), CONTENT_SRC_ROOT_DIR)
    dir_relative = string.sub(dir, #cwd+1)
    if not paginate then
-      filename = filename .. ".html"
+      filename = filename .. ".html" 
    end
-   return path.join(CONTENT_DEST_ROOT_DIR, dir_relative, filename)
+   return path.join(path.currentdir(), CONTENT_DEST_ROOT_DIR, dir_relative, filename)
 end 
 
 function build(fullpath, output_filename, defaults_filename)
@@ -98,10 +98,27 @@ function build(fullpath, output_filename, defaults_filename)
    end
 
    cmd = cmd .. " -o " .. output_filename
-   cmd = cmd .. " " .. fullpath
-   log("Running " .. cmd, "info")
+   cmd = cmd .. " -i " .. fullpath
+   log("Executing " .. cmd, "info")
 
-   return os.execute(cmd)
+   if path.exists(output_filename) and path.isdir(output_filename) then
+      path.each(output_filename .. "/*", function(P, mode)
+         if mode == 'directory' then
+         path.rmdir(P)
+         else
+         path.remove(P)
+         end
+      end,{
+         param = "fm";   
+         delay = true;   
+         recurse = true; 
+         reverse = true; 
+      })
+   end
+   path.rmdir(output_filename)
+
+   res, _ = os.execute(cmd)
+   return res
 end
 
 function main(args)
