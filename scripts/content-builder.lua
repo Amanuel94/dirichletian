@@ -2,6 +2,7 @@
 -- - dependencies
 --       1. lua-path
 --       2. lyaml
+--       3. cffi-lua
 
 local path = require 'path'
 local lyaml = require 'lyaml'
@@ -13,6 +14,84 @@ local META_DIR_NAME=  "meta"
 local INDEX_META_FILENAME = "index_meta.yaml"
 local SUPPORTED_FROM_EXTENSIONS = {"org", "typ", "tex"}
 local LOG_LVLS = {"info", "warn", "error"}
+
+-- https://gist.github.com/max1220/c19ccd4d90ed32d41b879eba727cbcbd
+-- used cffi instead of the original luajit ffi
+-- Implements a basic binding for popen that allows non-blocking reads
+-- returned "file" table only supports :read(with an optional size argument, no mode etc.) and :close
+local function non_blocking_popen(cmd, read_buffer_size)
+	local ffi = require("cffi")
+
+	-- C functions that we need
+	ffi.cdef([[
+		void* popen(const char* cmd, const char* mode);
+		int pclose(void* stream);
+		int fileno(void* stream);
+		int fcntl(int fd, int cmd, int arg);
+		int *__errno_location ();
+		ssize_t read(int fd, void* buf, size_t count);
+	]])
+	
+	-- you can compile a simple C programm to find these values(Or look in the headers)
+	local F_SETFL = 4
+	local O_NONBLOCK = 2048
+	local EAGAIN = 11
+	
+	-- this "array" holds the errno variable
+	local _errno = ffi.C.__errno_location()
+
+	-- the buffer for reading from the process
+	local read_buffer_size = tonumber(read_buffer_size) or 2048
+	local read_buffer = ffi.new('uint8_t[?]',read_buffer_size)
+
+	-- get a FILE* for our command
+	local file = assert(ffi.C.popen(cmd, "r"))
+	
+	-- turn the FILE* to a fd(int) for fcntl
+	local fd = ffi.C.fileno(file)
+	
+	-- set non-blocking mode for read
+	assert(ffi.C.fcntl(fd, F_SETFL, O_NONBLOCK)==0, "fcntl failed")
+
+	-- close the process, prevent reading, allow garbage colletion
+	function file_close(self)
+		ffi.C.pclose(file)
+		self.read_buffer = nil
+		read_buffer = nil
+		self.read = function() return nil, "closed"end
+	end
+
+	-- read up to size bytes from the process. Returns data(string) and number of bytes read if successfull,
+	-- nil, "EAGAIN" if there is no data aviable, and
+	-- nil, "closed" if the process has ended
+	local read = ffi.C.read
+	function file_read(self, size)
+		local _size = math.min(read_buffer_size, size)
+		while true do
+			local nbytes = read(fd,read_buffer,_size)
+			if nbytes > 0 then
+				local data = ffi.string(read_buffer, nbytes)
+				return data, nbytes
+			elseif (nbytes == -1) and (_errno[0] == EAGAIN) then
+				return nil, "EAGAIN"
+			else
+				file_close(self)
+				return nil, "closed"
+			end
+		end
+	end
+
+	return {
+		_fd = fd,
+		_file = file,
+		_read_buffer = read_buffer,
+		_read_buffer_size = read_buffer_size,
+		read = file_read,
+		close = file_close
+	}
+end
+
+
 
 
 function filter(list, cb)
@@ -128,8 +207,8 @@ function build(fullpath, output_filename, defaults_filename)
    end
    path.rmdir(output_filename)
 
-   res, _ = os.execute(cmd)
-   return res
+   handle = non_blocking_popen(cmd)
+   return handle
 end
 
 function reset_index_meta()
@@ -166,8 +245,8 @@ function build_index_meta(fullpath, metafile_path, meta_defaults_filename)
    cmd = string.format(" %s -i %s", cmd, fullpath)
    cmd = string.format(" %s >> %s", cmd, index_file)
 
-   res, err = os.execute(cmd)
-   return res
+   handle = non_blocking_popen(cmd)
+   return handle 
 end
 
 function main(args)
@@ -180,6 +259,7 @@ function main(args)
    ok_count = 0
    not_ok_count = 0
    reset_index_meta()
+   local handles = {}
    for fullpath in path.each(CONTENT_SRC_ROOT_DIR, "f", opts) do 
       s = path.extension(fullpath) -- returns `.ext`
       ext = string.sub(s, 2, #s) --  removes the '.' from `.ext`
@@ -195,7 +275,9 @@ function main(args)
          )
 
          output_filename = outputname(fullpath, metadata and metadata.paginate)
-         if build(fullpath, output_filename, defaults_filename) then
+         res = build(fullpath, output_filename, defaults_filename)
+         table.insert(handles, res)
+         if res then
             log(string.format("Successfully build content for %s using %s", fullpath, defaults_filename), "info")
 
             -- index content using front matter
@@ -205,7 +287,9 @@ function main(args)
                true,
                false
             )
-            if build_index_meta(fullpath, metafile_path, meta_defaults_filename) then
+            meta_res = build_index_meta(fullpath, metafile_path, meta_defaults_filename)
+            table.insert(handles, meta_res)
+            if meta_res then
                log(string.format("Successfully indexed content for %s using %s", metafile_path, meta_defaults_filename), "info")
             else
                log(string.format("Failed to index content for %s", fullpath), "warn")
@@ -218,5 +302,10 @@ function main(args)
       end
    end
    log(string.format("Built %s contents", ok_count), "info")
+   log("Closing handles ...", "info")
+   for _, handle in ipairs(handles) do
+      handle:close()
+   end
+   log("Closed all handles", "info")
 end
 main()
