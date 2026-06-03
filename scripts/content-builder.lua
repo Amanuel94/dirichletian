@@ -14,9 +14,12 @@ local META_DIR_NAME=  "meta"
 local INDEX_META_FILENAME = "index_meta.yaml"
 local SUPPORTED_FROM_EXTENSIONS = {"org", "typ", "tex"}
 local LOG_LVLS = {"info", "warn", "error"}
+local POPEN_READ_BUFFER_SIZE = 256
 
 -- https://gist.github.com/max1220/c19ccd4d90ed32d41b879eba727cbcbd
--- used cffi instead of the original luajit ffi
+-- used cffi instead of the original luajit ffi and made file_close return whatever
+-- the ffi pclose return
+-- ------------------------------------------------------------------------------------------
 -- Implements a basic binding for popen that allows non-blocking reads
 -- returned "file" table only supports :read(with an optional size argument, no mode etc.) and :close
 local function non_blocking_popen(cmd, read_buffer_size)
@@ -55,10 +58,11 @@ local function non_blocking_popen(cmd, read_buffer_size)
 
 	-- close the process, prevent reading, allow garbage colletion
 	function file_close(self)
-		ffi.C.pclose(file)
+		local res = ffi.C.pclose(file)
 		self.read_buffer = nil
 		read_buffer = nil
-		self.read = function() return nil, "closed"end
+		self.read = function() return nil, "closed" end
+      return res
 	end
 
 	-- read up to size bytes from the process. Returns data(string) and number of bytes read if successfull,
@@ -90,6 +94,7 @@ local function non_blocking_popen(cmd, read_buffer_size)
 		close = file_close
 	}
 end
+-- ------------------------------------------------------------------------------------------ 
 
 
 
@@ -207,7 +212,7 @@ function build(fullpath, output_filename, defaults_filename)
    end
    path.rmdir(output_filename)
 
-   handle = non_blocking_popen(cmd)
+   handle = non_blocking_popen(cmd, POPEN_READ_BUFFER_SIZE)
    return handle
 end
 
@@ -245,7 +250,7 @@ function build_index_meta(fullpath, metafile_path, meta_defaults_filename)
    cmd = string.format(" %s -i %s", cmd, fullpath)
    cmd = string.format(" %s >> %s", cmd, index_file)
 
-   handle = non_blocking_popen(cmd)
+   handle = non_blocking_popen(cmd, POPEN_READ_BUFFER_SIZE)
    return handle 
 end
 
@@ -259,7 +264,8 @@ function main(args)
    ok_count = 0
    not_ok_count = 0
    reset_index_meta()
-   local handles = {}
+   local content_handles = {}
+   local meta_handles = {} 
    for fullpath in path.each(CONTENT_SRC_ROOT_DIR, "f", opts) do 
       s = path.extension(fullpath) -- returns `.ext`
       ext = string.sub(s, 2, #s) --  removes the '.' from `.ext`
@@ -276,36 +282,40 @@ function main(args)
 
          output_filename = outputname(fullpath, metadata and metadata.paginate)
          res = build(fullpath, output_filename, defaults_filename)
-         table.insert(handles, res)
-         if res then
-            log(string.format("Successfully build content for %s using %s", fullpath, defaults_filename), "info")
-
-            -- index content using front matter
-            log("Indexing meta for " .. fullpath, "info")
-            meta_defaults_filename = getdefaults(
-               ext,
-               true,
-               false
-            )
-            meta_res = build_index_meta(fullpath, metafile_path, meta_defaults_filename)
-            table.insert(handles, meta_res)
-            if meta_res then
-               log(string.format("Successfully indexed content for %s using %s", metafile_path, meta_defaults_filename), "info")
-            else
-               log(string.format("Failed to index content for %s", fullpath), "warn")
-            end
-            ok_count = ok_count + 1
-         else
-            log(string.format("Failed to build content for %s", fullpath), "error")
-            not_ok_count = not_ok_count + 1
-         end
+         table.insert(content_handles, {res, fullpath, defaults_filename, metafile_path, ext})
       end
    end
-   log(string.format("Built %s contents", ok_count), "info")
-   log("Closing handles ...", "info")
-   for _, handle in ipairs(handles) do
-      handle:close()
+   for _, v in ipairs(content_handles) do
+      handle, fullpath, defaults_filename, metafile_path, ext = table.unpack(v)
+      local res = handle:close()
+      if res == 0 then
+         log(string.format("Successfully build content for %s using %s", fullpath, defaults_filename), "info")
+
+         -- index content using front matter
+         log("Indexing meta for " .. fullpath, "info")
+         meta_defaults_filename = getdefaults(
+            ext,
+            true,
+            false
+         )
+         meta_res = build_index_meta(fullpath, metafile_path, meta_defaults_filename)
+         table.insert(meta_handles, {meta_res, fullpath, metafile_path, meta_defaults_filename})
+         ok_count = ok_count + 1
+      else
+         log(string.format("Failed to build content for %s", fullpath), "error")
+         not_ok_count = not_ok_count + 1
+      end
+   end
+   for _, v in ipairs(meta_handles) do
+      handle, fullpath, metafile_path, meta_defaults_filename = table.unpack(v)
+      meta_res = handle:close()
+      if meta_res == 0 then
+         log(string.format("Successfully indexed content for %s using %s", metafile_path, meta_defaults_filename), "info")
+      else
+         log(string.format("Failed to index content for %s", fullpath), "warn")
+      end
    end
    log("Closed all handles", "info")
+   log(string.format("Built %s contents", ok_count), "info")
 end
 main()
