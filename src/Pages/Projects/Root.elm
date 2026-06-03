@@ -8,7 +8,7 @@ import Html.Attributes exposing (class, href)
 
 import Common
 import Components.Card as Card
-
+import Content
 -- to display a list of cards for
 -- projects I want to link via link
 
@@ -26,11 +26,11 @@ type alias ProjectOverview =
 type alias Model =
     { source : String -- where articles are fetched from  
     , overviews : List ProjectOverview
+    , contentModel : Content.Model
     }
 
 type Msg
-    = FetchOverviews Int Int
-    | FetchDetails Int
+    = GotContentMsg Content.Msg
 
 pageHeading : Html Msg
 pageHeading = text "Completed and Ongoing Projects"
@@ -44,22 +44,17 @@ pageDescription = div [ ]
                   , text " if you want to contribute"
                   ]
       
-po : ProjectOverview
-po =
-    { title = "Praesent fermentum"
-    , description = "Mauris mollis tincidunt felis. Donec pretium posuere tellus. Nullam tristique diam non turpis."
-    , stage = Early
-    , link = "https=//example.com"
-    , tags = [ "Fusce", "Donec" ]
-    }
-
 -- INIT 
-init : Value -> Model
+init : Value -> ( Model, Cmd Msg )
 init flags =
     let
         source = decodeSource flags
+        contentInit = Content.init source
+        contentModel = Tuple.first contentInit 
+        contentCmd = Tuple.second contentInit
+        model = Model source [] contentModel 
     in
-        Model source (List.repeat 15 po)
+        ( model, Cmd.map GotContentMsg contentCmd )
 
 sourceDecoder : Decoder String
 sourceDecoder =
@@ -77,7 +72,23 @@ decodeSource flags =
 
 update : Msg -> Model -> (Model, Cmd Msg) 
 update msg model =
-    (model, Cmd.none)
+    case msg of
+        GotContentMsg contentMsg
+            -> let
+                  contentModel = Tuple.first (Content.update contentMsg model.contentModel)        
+                  metas = case contentModel of
+                             Content.Response data
+                                 -> Maybe.withDefault [] data.meta
+                             Content.Loading data
+                                 -> []
+                in
+                    ( { model
+                      | contentModel = contentModel
+                      , overviews = metas
+                           |> List.map metaToOverview
+                      }
+                    , Cmd.none
+                    )
 
 
 view : Model -> Html Msg
@@ -105,6 +116,7 @@ overviewToCardModel overview =
     , subtitle = overview.description
     , subtitle2 = Nothing
     , status = Just (projectStageToString overview.stage)
+
     , ref = Just overview.link 
     , tags = overview.tags
     }
@@ -116,3 +128,18 @@ projectStageToString stage =
             "Early Stage"
         Mature ->
             "Relatively Mature"
+
+metaToOverview : Content.Meta -> ProjectOverview
+metaToOverview meta =
+     let
+        projectStage = if String.toLower meta.status == "early" then
+                           Early
+                        else
+                           Mature
+     in 
+      { title = meta.title
+      , description = meta.description 
+      , stage = projectStage
+      , link = meta.link
+      , tags = meta.tags
+      }

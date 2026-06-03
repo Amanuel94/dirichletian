@@ -1,4 +1,4 @@
-module Content exposing (..)
+port module Content exposing (..)
 
 import Http
 import Html exposing (Html, text, div)
@@ -34,21 +34,17 @@ init url =
 
 type Msg
     = GotContent (Result Http.Error String)
-    | GotMeta (Result Http.Error String)
+    | GotMeta String
     | ChangeShowing Int
 
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg_ model =
   case msg_ of
-        GotMeta res
-            -> case res of
-                    Ok str
-                        -> let
-                            data = Data (Just (parseMeta str)) Nothing Nothing
-                        in
-                            (Response data, Cmd.none)
-                    Err _
-                        -> fallback 
+        GotMeta str
+            -> let
+                data = Data (Just (parseMeta str)) Nothing Nothing
+               in
+                (Response data, Cmd.none)
         GotContent res
             -> case res of
                     Ok str
@@ -85,15 +81,8 @@ fetch url =
                 |> List.reverse
                 |> List.head
                 |> Maybe.withDefault "html"
-        got = if typ == "html" then
-                  GotContent
-              else
-                  GotMeta
     in 
-        Http.get
-            { url = url
-            , expect = Http.expectString got    
-            }
+        requestResource(url)
 
 parseContent : String -> Html msg
 parseContent content =
@@ -112,9 +101,9 @@ decodeMeta =
         (field "title" string)
         (field "date" string)
         (field "description" string)
-        (field "link" string)
-        (field "tags" (list string))
         (field "resname" string)
+        (field "tags" (list string))
+        (field "status" string)
 
 decodeMetas : Decoder (List Meta)
 decodeMetas = (list decodeMeta)
@@ -131,3 +120,9 @@ parseMeta ymlStr =
             Err _
                 -> []
     
+subscriptions : Model -> Sub Msg
+subscriptions _ =
+    Sub.none
+
+port requestResource : String -> Cmd msg
+port readResource : (String -> msg) -> Sub msg

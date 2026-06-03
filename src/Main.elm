@@ -15,6 +15,7 @@ import Pages.Home.Home as Home exposing (decodeAbout)
 import Pages.Projects.Root as Projects
 import Pages.NotFound as NotFound
 import Route exposing (Route)
+import Content
 
 type alias Components  =
     { body : Body.Model
@@ -55,8 +56,9 @@ changeRouteTo maybeRoute components about navKey flags =
         partial = Model components about flags navKey
 
         homeModel = Home.init about navKey
-        projectsModel = Projects.init flags 
-
+        projectsInit = Projects.init flags 
+        projectsModel = Tuple.first projectsInit
+        projectsCmd = Tuple.second projectsInit
         model = case maybeRoute of
                     Nothing ->
                         partial NotFound
@@ -70,10 +72,12 @@ changeRouteTo maybeRoute components about navKey flags =
                         partial NotFound
         in
             ( model
-            , maybeRoute
-                |> Maybe.withDefault Route.Home
-                |> Route.routeToTask
-                |> Task.perform ChangedPage
+            , Cmd.batch [ maybeRoute
+                            |> Maybe.withDefault Route.Home
+                            |> Route.routeToTask
+                            |> Task.perform ChangedPage
+                       , Cmd.map GotProjectsMsg projectsCmd
+                       ]
             )
                  
         
@@ -146,7 +150,10 @@ updateWith model toModel gotMsg subUpdate =
                         
 subscriptions : Model -> Sub Msg
 subscriptions _ =
-    Sub.none
+    Content.readResource ( GotProjectsMsg
+                      << Projects.GotContentMsg
+                      << Content.GotMeta
+                 )
 
 view : Model -> Document Msg
 view model =
