@@ -21,6 +21,7 @@ type alias ProjectOverview =
     , stage : ProjectStage
     , link : String
     , tags : List String
+    , slug : String
     }
 
 type alias Model =
@@ -75,11 +76,13 @@ update msg model =
     case msg of
         GotContentMsg contentMsg
             -> let
-                  contentModel = Tuple.first (Content.update contentMsg model.contentModel)        
-                  metas = case contentModel of
-                             Content.Response data
-                                 -> Maybe.withDefault [] data.meta
-                             Content.Loading data
+                  contentUpdate = Content.update contentMsg model.contentModel        
+                  contentModel = Tuple.first contentUpdate 
+                  contentCmd = Tuple.second contentUpdate
+                  metas = case contentModel.state of
+                              Content.Ready
+                                 -> Maybe.withDefault [] contentModel.data.meta
+                              _
                                  -> []
                 in
                     ( { model
@@ -87,7 +90,7 @@ update msg model =
                       , overviews = metas
                            |> List.map metaToOverview
                       }
-                    , Cmd.none
+                    , Cmd.map GotContentMsg contentCmd
                     )
 
 
@@ -97,19 +100,14 @@ view model =
                                   , p [ class "projects-sub" ] [ pageDescription ] 
                                   , div [ class "projects-overviews" ]
                                       ( model.overviews
-                                              |> List.map (Card.view << overviewToCardModel)
+                                              |> List.map (Card.view (GotContentMsg << Content.FetchContent )
+                                                               << overviewToCardModel)
                                       )
+                                  , Maybe.withDefault ( div [] [text "No Content"] )
+                                      <| ( Maybe.map Content.parseContent (model.contentModel.data.raw) )
                                   ]
 
 
--- Card.Model
---     { title : String
---     , subtitle : String
---     , subtitle2 : Maybe String
---     , status : Maybe String
---     , ref : Maybe String
---     , tags : List String
---     }
 overviewToCardModel : ProjectOverview -> Card.Model
 overviewToCardModel overview =
     { title = overview.title 
@@ -119,6 +117,7 @@ overviewToCardModel overview =
 
     , ref = Just overview.link 
     , tags = overview.tags
+    , slug = overview.slug
     }
 
 projectStageToString : ProjectStage -> String
@@ -142,4 +141,5 @@ metaToOverview meta =
       , stage = projectStage
       , link = meta.link
       , tags = meta.tags
+      , slug = meta.slug
       }

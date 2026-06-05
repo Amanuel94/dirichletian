@@ -14,17 +14,18 @@ async function startElm() {
         flags: flags
     });
 
-    console.log(app)
-    app.ports.requestResource.subscribe(async function(path) {
-        const res = await fetch(path)
-            .then(res => res.text())
-            .catch(e => {
-                console.error(e);
-                return null;
-            });
-        app.ports.readResource.send(res)
-    });
+    // app.ports.requestResource.subscribe(async function(path) {
+    //     console.log(path)
+    //     const res = await fetch(path)
+    //         .then(res => res.text())
+    //         .catch(e => {
+    //             console.error(e);
+    //             return null;
+    //         });
 
+    //     console.log(res)
+    //     app.ports.readResource.send(res)
+    // });
 }
 
 startElm();

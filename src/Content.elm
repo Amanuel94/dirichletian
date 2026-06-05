@@ -1,10 +1,10 @@
-port module Content exposing (..)
+module Content exposing (..)
 
 import Http
 import Html exposing (Html, text, div)
 import Html.Parser as HtmlParser
 import Html.Parser.Util exposing(toVirtualDom)
-import Yaml.Decode exposing (Decoder, list, field, map6, string, fromString)
+import Yaml.Decode exposing (Decoder, list, field, map7, string, fromString)
 
 
 type alias Meta =
@@ -14,6 +14,7 @@ type alias Meta =
     , link: String
     , tags: List String
     , status: String
+    , slug : String
     }
     
 type alias Data =
@@ -24,65 +25,65 @@ type alias Data =
     , raw : Maybe String
     }
 
-type Model
-    = Loading Data
-    | Response Data 
+type LoadingState  = LoadingContent | LoadingMeta | Ready
+type alias Model =
+    { state : LoadingState
+    , data : Data
+    }
 
 init : String -> (Model, Cmd Msg)
 init url =
-    (noContent Loading, fetch url)
+    (noContent LoadingMeta, fetch GotMeta url)
 
 type Msg
-    = GotContent (Result Http.Error String)
+    = GotContent String
     | GotMeta String
     | ChangeShowing Int
+    | FetchContent String
 
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg_ model =
   case msg_ of
         GotMeta str
             -> let
-                data = Data (Just (parseMeta str)) Nothing Nothing
+                    data = Data (Just (parseMeta str)) Nothing Nothing
                in
-                (Response data, Cmd.none)
-        GotContent res
-            -> case res of
-                    Ok str
-                        -> case model of
-                            (Response data)
-                                -> ( Response { data | raw = Just str }, Cmd.none )
-                            (Loading data)
-                                -> ( Response { data | raw = Just str }, Cmd.none )
-                    Err _
-                        -> fallback
+                    ( { state = Ready, data = data }, Cmd.none)
+        GotContent str
+            -> let data = model.data in
+               ( { model | state = Ready
+                 , data = { data | raw = Just str }
+                 }
+               , Cmd.none
+               )
         ChangeShowing index
-            -> case model of
-                Response data
-                    -> ( Response { data | showing = Just index }, Cmd.none)
-                Loading data
-                    -> ( Response { data | showing = Just index }, Cmd.none)
+            -> let data = model.data in
+               ( { model | state = Ready
+                 , data = { data | showing = Just index }
+                 }
+               , Cmd.none
+               )
+        FetchContent slug
+            -> let
+                data = model.data
+               in
+                ( { state = LoadingContent, data = data }
+                , fetch GotContent <| ("/content/projects/" ++ slug ++ ".html")
+                )
                 
 
-noContent : (Data -> Model) -> Model 
+noContent : LoadingState -> Model 
 noContent t =
-    t (Data Nothing Nothing Nothing )
-
-fallback : (Model, Cmd Msg)
-fallback = ( noContent Response
-           , Cmd.none
-            )
+    Model t (Data Nothing Nothing Nothing )
 
 -- fetchs HTML/YAML content from specified url
-fetch : String -> Cmd Msg
-fetch url = 
-    let
-        typ = url
-                |> String.split "."
-                |> List.reverse
-                |> List.head
-                |> Maybe.withDefault "html"
-    in 
-        requestResource(url)
+fetch : (String -> Msg) -> String -> Cmd Msg
+fetch t url = 
+    -- requestResource(url)
+    Http.get
+        { url = url
+        , expect = Http.expectString (t << Result.withDefault "<div>hello</div>")    
+        } 
 
 parseContent : String -> Html msg
 parseContent content =
@@ -97,13 +98,14 @@ parseContent content =
 
 decodeMeta : Decoder Meta
 decodeMeta =
-    map6 Meta
+    map7 Meta
         (field "title" string)
         (field "date" string)
         (field "description" string)
         (field "resname" string)
         (field "tags" (list string))
         (field "status" string)
+        (field "slug" string)
 
 decodeMetas : Decoder (List Meta)
 decodeMetas = (list decodeMeta)
@@ -124,5 +126,5 @@ subscriptions : Model -> Sub Msg
 subscriptions _ =
     Sub.none
 
-port requestResource : String -> Cmd msg
-port readResource : (String -> msg) -> Sub msg
+-- port requestResource : String -> Cmd msg
+-- port readResource : (String -> msg) -> Sub msg

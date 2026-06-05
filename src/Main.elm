@@ -147,13 +147,27 @@ updateWith model toModel gotMsg subUpdate =
                )
     
                         
-                        
 subscriptions : Model -> Sub Msg
-subscriptions _ =
-    Content.readResource ( GotProjectsMsg
-                      << Projects.GotContentMsg
-                      << Content.GotMeta
-                 )
+subscriptions model =
+    Sub.none
+                        
+-- subscriptions : Model -> Sub Msg
+-- subscriptions model =
+--     case model.page of
+--         Projects projectModel
+--             -> let
+--                  contentModel = projectModel.contentModel
+--                  wrapper = GotProjectsMsg << Projects.GotContentMsg
+--                in
+--                    case contentModel.state of
+--                         Content.LoadingMeta
+--                             -> Content.readResource (wrapper << Content.GotMeta)
+--                         Content.LoadingContent
+--                             -> Content.readResource (wrapper << Content.GotContent)
+--                         _
+--                             -> Sub.none
+--         _
+--             -> Sub.none
 
 view : Model -> Document Msg
 view model =

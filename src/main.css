@@ -136,8 +136,9 @@
 
 }
 
-pre {
+pre, code {
     font-family: var(--font-mono);
+    font-size: .8rem;
 }
 
 html, body {
@@ -406,3 +407,111 @@ a {
     margin-bottom:0;
 
 }
+
+/* /\* tango *\/ */
+/* code span.al { color: #ef2929; }  */
+/* code span.an { color: #8f5902; font-weight: bold; font-style: italic; }  */
+/* code span.at { color: #204a87; }  */
+/* code span.bn { color: #0000cf; }  */
+/* code span.cf { color: #204a87; font-weight: bold; }  */
+/* code span.ch { color: #4e9a06; }  */
+/* code span.cn { color: #8f5902; }  */
+/* code span.co { color: #8f5902; font-style: italic; }  */
+/* code span.cv { color: #8f5902; font-weight: bold; font-style: italic; }  */
+/* code span.do { color: #8f5902; font-weight: bold; font-style: italic; }  */
+/* code span.dt { color: #204a87; }  */
+/* code span.dv { color: #0000cf; }  */
+/* code span.er { color: #a40000; font-weight: bold; }  */
+/* code span.ex { }  */
+/* code span.fl { color: #0000cf; }  */
+/* code span.fu { color: #204a87; font-weight: bold; }  */
+/* code span.im { }  */
+/* code span.in { color: #8f5902; font-weight: bold; font-style: italic; }  */
+/* code span.kw { color: #204a87; font-weight: bold; }  */
+/* code span.op { color: #ce5c00; font-weight: bold; }  */
+
+/* /\* espresso *\/ */
+/* code span.al { color: #ffff00; } */
+/* code span.an { color: #0066ff; font-weight: bold; font-style: italic; } */
+/* code span.at { } */
+/* code span.bn { color: #44aa43; } */
+/* code span.bu { } */
+/* code span.cf { color: #43a8ed; font-weight: bold; } */
+/* code span.ch { color: #049b0a; } */
+/* code span.cn { } */
+/* code span.co { color: #0066ff; font-weight: bold; font-style: italic; } */
+/* code span.do { color: #0066ff; font-style: italic; } */
+/* code span.dt { text-decoration: underline; } */
+/* code span.dv { color: #44aa43; } */
+/* code span.er { color: #ffff00; font-weight: bold; } */
+/* code span.ex { } */
+/* code span.fl { color: #44aa43; } */
+/* code span.fu { color: #ff9358; font-weight: bold; } */
+/* code span.im { } */
+/* code span.in { color: #0066ff; font-weight: bold; font-style: italic; } */
+/* code span.kw { color: #43a8ed; font-weight: bold; } */
+/* code span.op { } */
+/* code span.pp { font-weight: bold; } */
+/* code span.sc { color: #049b0a; } */
+/* code span.ss { color: #049b0a; } */
+/* code span.st { color: #049b0a; } */
+/* code span.va { } */
+/* code span.vs { color: #049b0a; } */
+/* code span.wa { color: #ffff00; font-weight: bold; } */
+
+/* /\* zenburn *\/ */
+/* code span.al { color: #ffcfaf; }  */
+/* code span.an { color: #7f9f7f; font-weight: bold; }  */
+/* code span.at { }  */
+/* code span.bn { color: #dca3a3; }  */
+/* code span.bu { }  */
+/* code span.cf { color: #f0dfaf; }  */
+/* code span.ch { color: #dca3a3; }  */
+/* code span.cn { color: #dca3a3; font-weight: bold; }  */
+/* code span.co { color: #7f9f7f; }  */
+/* code span.cv { color: #7f9f7f; font-weight: bold; }  */
+/* code span.do { color: #7f9f7f; }  */
+/* code span.dt { color: #dfdfbf; }  */
+/* code span.dv { color: #dcdccc; }  */
+/* code span.er { color: #c3bf9f; }  */
+/* code span.ex { }  */
+/* code span.fl { color: #c0bed1; }  */
+/* code span.fu { color: #efef8f; }  */
+/* code span.im { }  */
+/* code span.in { color: #7f9f7f; font-weight: bold; }  */
+/* code span.kw { color: #f0dfaf; }  */
+/* code span.op { color: #f0efd0; }  */
+/* code span.ot { color: #efef8f; }  */
+/* code span.pp { color: #ffcfaf; font-weight: bold; }  */
+/* code span.sc { color: #dca3a3; }  */
+/* code span.ss { color: #cc9393; }  */
+/* code span.st { color: #cc9393; }  */
+/* code span.va { }  */
+/* code span.vs { color: #cc9393; }  */
+/* code span.wa { color: #7f9f7f; font-weight: bold; }  */
+
+/* haddock */
+code span.al { color: #ff0000; }
+code span.an { color: #008000; }
+code span.at { }
+code span.bu { }
+code span.cf { color: #0000ff; }
+code span.ch { color: #008080; }
+code span.cn { }
+code span.co { color: #008000; }
+code span.cv { color: #008000; }
+code span.do { color: #008000; }
+code span.er { color: #ff0000; font-weight: bold; }
+code span.ex { }
+code span.im { }
+code span.in { color: #008000; }
+code span.kw { color: #0000ff; }
+code span.op { }
+code span.ot { color: #ff4000; }
+code span.pp { color: #ff4000; }
+code span.sc { color: #008080; }
+code span.ss { color: #008080; }
+code span.st { color: #008080; }
+code span.va { }
+code span.vs { color: #008080; }
+code span.wa { color: #008000; font-weight: bold; }

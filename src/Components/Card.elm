@@ -2,6 +2,7 @@ module Components.Card exposing (..)
 
 import Html exposing (Html, div, ul, li, i, h2, text, a, p)
 import Html.Attributes exposing (class, href)
+import Html.Events exposing (onClick)
 
 import Common exposing (..)
 import Components.EmptyElement as EmptyElement
@@ -13,12 +14,13 @@ type alias Model =
     , status : Maybe String
     , ref : Maybe String
     , tags : List String
+    , slug : String
     }
 
 
-view : Model -> Html msg
-view model =
-    div [ class "card" ]
+view : (String -> msg) -> Model -> Html msg
+view e model =
+    div [ class "card", onClick (e model.slug) ]
         [ h2 [ class "card-title" ] [ text model.title ]
         , div [ class "card-subtitle" ] [ text model.subtitle ]
         , div [ class "card-subtitle2" ] << List.singleton << text
