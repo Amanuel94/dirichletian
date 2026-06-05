@@ -3,7 +3,6 @@ module Content exposing (..)
 import Http
 import Html exposing (Html, text, div)
 import Html.Parser as HtmlParser
-import Html.Parser.Util exposing(toVirtualDom)
 import Yaml.Decode exposing (Decoder, list, field, map7, string, fromString)
 
 
@@ -88,13 +87,14 @@ fetch t url =
 parseContent : String -> Html msg
 parseContent content =
     let
-       nodes =  HtmlParser.run content
+       res =  content
+                    |> HtmlParser.run HtmlParser.allCharRefs
     in
-        case nodes of
-            Ok res
-                -> div [ ] (toVirtualDom res)
-            Err _
-                -> div [ ] [ text "Couldn't load content" ]
+        case res of
+            Ok nodes
+                -> div [ ] (HtmlParser.nodesToHtml nodes)
+            Err err
+                -> div [ ] [ text "Couldn't parse content" ]
 
 decodeMeta : Decoder Meta
 decodeMeta =

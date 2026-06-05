@@ -1,8 +1,12 @@
 from: org+smart
-to: html 
+to: html5 
 html-math-method:
-  method: katex
+  method: webtex
+  url: https://latex.codecogs.com/svg.latex?
 template: static/templates/project.html
+filters:
+  - static/filters/math_mode.lua
+syntax-highlighting: haddock
 standalone: true
 embed-resources: true
 log-file: static/logs/convert.log
