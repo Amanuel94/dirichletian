@@ -1,7 +1,10 @@
 from: typst+smart
 to: html 
 html-math-method:
-  method: mathml
+  method: webtex
+  url: https://latex.codecogs.com/svg.latex?
+filters:
+  - static/filters/math_mode.lua
 template: static/templates/project.html
 standalone: true
 embed-resources: true

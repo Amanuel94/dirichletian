@@ -31,10 +31,11 @@ import Route
 
 type alias Model = Pages.Home.Common.Model
 
-init : About -> Nav.Key -> Model
-init about navKey =
+init : Value -> Model
+init flags =
     let
         longtext = "Suscipit perspiciatis mollitia quis ipsum. Ullam est aliquid sed voluptates"
+        about = decodeAbout flags  
     in
         Model
              about

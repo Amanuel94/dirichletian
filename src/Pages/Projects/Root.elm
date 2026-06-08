@@ -8,25 +8,15 @@ import Html.Attributes exposing (class, href)
 
 import Common
 import Components.Card as Card
+import Components.EmptyElement as EmptyElement
 import Content
--- to display a list of cards for
--- projects I want to link via link
-
--- MODEL
-
-type ProjectStage = Early | Mature 
-type alias ProjectOverview =
-    { title : String
-    , description : String
-    , stage : ProjectStage
-    , link : String
-    , tags : List String
-    , slug : String
-    }
+import Pages.Projects.Detail as Detail exposing (..)
 
 type alias Model =
     { source : String -- where articles are fetched from  
     , overviews : List ProjectOverview
+    , detail : Maybe (Detail.Model Msg)
+    , detailView : Bool
     , contentModel : Content.Model
     }
 
@@ -46,16 +36,22 @@ pageDescription = div [ ]
                   ]
       
 -- INIT 
-init : Value -> ( Model, Cmd Msg )
-init flags =
+init : Value -> String -> ( Model, Cmd Msg )
+init flags slug =
     let
         source = decodeSource flags
-        contentInit = Content.init source
-        contentModel = Tuple.first contentInit 
-        contentCmd = Tuple.second contentInit
-        model = Model source [] contentModel 
+        contentInit = Content.init source slug
+        partial = Model
+                    source
+                    []
+                    Nothing
+                    False 
     in
-        ( model, Cmd.map GotContentMsg contentCmd )
+        case contentInit of
+            ( contentModel, contentCmd )
+                -> ( partial contentModel
+                   , Cmd.map GotContentMsg contentCmd
+                   )
 
 sourceDecoder : Decoder String
 sourceDecoder =
@@ -77,35 +73,63 @@ update msg model =
         GotContentMsg contentMsg
             -> let
                   contentUpdate = Content.update contentMsg model.contentModel        
-                  contentModel = Tuple.first contentUpdate 
-                  contentCmd = Tuple.second contentUpdate
-                  metas = case contentModel.state of
+                  ( contentModel, contentCmd ) = case contentUpdate of
+                                                    (a, b)
+                                                        -> (a, b)
+                  ( meta, maybeContent ) = case contentModel.state of
                               Content.Ready
-                                 -> Maybe.withDefault [] contentModel.data.meta
+                                 -> ( Maybe.withDefault [] contentModel.meta
+                                    , Maybe.map Content.parseContent contentModel.raw
+                                    )
                               _
-                                 -> []
+                                 -> ( [], Nothing )
+                  overviews = List.map metaToOverview meta
+                  maybeOverview = selectOverview model.contentModel.slug  overviews
+                  ( detail, detailView ) = case ( maybeOverview, maybeContent) of
+                                               ( Just overview, Just content )
+                                                   -> ( Just { meta = overview, content = content }
+                                                      , True
+                                                      )
+                                                
+                                               ( _, _ )
+                                                   -> ( Nothing, False ) 
                 in
                     ( { model
                       | contentModel = contentModel
-                      , overviews = metas
-                           |> List.map metaToOverview
+                      , overviews = overviews
+                      , detail = detail
+                      , detailView = detailView 
                       }
                     , Cmd.map GotContentMsg contentCmd
                     )
 
 
+selectOverview : String -> List ProjectOverview -> Maybe ProjectOverview
+selectOverview key metas
+    = metas
+      |> List.filter (\x -> x.slug == key)
+      |> List.head
+                           
+            
+
+
 view : Model -> Html Msg
-view model =
-    div [ class "projects-root" ] [ h1 [ class "project-heading" ] [ pageHeading ]
-                                  , p [ class "projects-sub" ] [ pageDescription ] 
-                                  , div [ class "projects-overviews" ]
-                                      ( model.overviews
-                                              |> List.map (Card.view (GotContentMsg << Content.FetchContent )
-                                                               << overviewToCardModel)
-                                      )
-                                  , Maybe.withDefault ( div [] [text "No Content"] )
-                                      <| ( Maybe.map Content.parseContent (model.contentModel.data.raw) )
-                                  ]
+view model = 
+    div [ class "projects-root" ] <|
+        if model.detailView == False then
+            [ h1 [ class "project-heading" ] [ pageHeading ]
+            , p [ class "projects-sub" ] [ pageDescription ] 
+            , div [ class "projects-overviews" ]
+                ( model.overviews
+                        |> List.map (Card.view (GotContentMsg << Content.FetchContent )
+                                        << overviewToCardModel)
+                )
+            ]
+        else
+            [ model.detail
+                  |> Maybe.map Detail.view
+                  |> Maybe.withDefault EmptyElement.view
+            ]
 
 
 overviewToCardModel : ProjectOverview -> Card.Model
@@ -142,4 +166,5 @@ metaToOverview meta =
       , link = meta.link
       , tags = meta.tags
       , slug = meta.slug
+      , date = meta.date
       }

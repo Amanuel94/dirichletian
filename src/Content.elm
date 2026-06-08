@@ -16,28 +16,31 @@ type alias Meta =
     , slug : String
     }
     
-type alias Data =
-    { meta : Maybe (List Meta)    -- list of meta data of the content
-                                  -- in the current dir, i.e., project, blog etc.
-    , showing : Maybe Int -- the index of the opened content, Nothing if
-                          -- no content is opened
-    , raw : Maybe String
-    }
-
 type LoadingState  = LoadingContent | LoadingMeta | Ready
 type alias Model =
     { state : LoadingState
-    , data : Data
+    , meta : Maybe (List Meta)
+    , source : String
+    , slug : String
+    , raw : Maybe String
     }
 
-init : String -> (Model, Cmd Msg)
-init url =
-    (noContent LoadingMeta, fetch GotMeta url)
+metaFilename : String
+metaFilename = "index_meta.yaml"
+
+init : String -> String -> (Model, Cmd Msg)
+init path filename =
+    ( Model
+         LoadingMeta
+         Nothing
+         path
+         filename
+         Nothing
+    , fetch GotMeta (path ++ metaFilename))
 
 type Msg
     = GotContent String
     | GotMeta String
-    | ChangeShowing Int
     | FetchContent String
 
 update : Msg -> Model -> (Model, Cmd Msg)
@@ -45,35 +48,29 @@ update msg_ model =
   case msg_ of
         GotMeta str
             -> let
-                    data = Data (Just (parseMeta str)) Nothing Nothing
+                meta = Just (parseMeta str)
+                (loadingState, fetchCmd) = case model.slug of
+                                               "" ->
+                                                   ( Ready
+                                                   , Cmd.none
+                                                   )
+                                               s ->
+                                                    ( LoadingContent
+                                                    , fetch (GotContent) (model.source ++ model.slug ++ ".html")
+                                                    )
+                
                in
-                    ( { state = Ready, data = data }, Cmd.none)
+                    ( { model | state = loadingState, meta = meta, raw = Nothing}
+                    , fetchCmd
+                    )
         GotContent str
-            -> let data = model.data in
-               ( { model | state = Ready
-                 , data = { data | raw = Just str }
-                 }
-               , Cmd.none
-               )
-        ChangeShowing index
-            -> let data = model.data in
-               ( { model | state = Ready
-                 , data = { data | showing = Just index }
-                 }
+            -> ( { model | state = Ready, raw = Just str }
                , Cmd.none
                )
         FetchContent slug
-            -> let
-                data = model.data
-               in
-                ( { state = LoadingContent, data = data }
-                , fetch GotContent <| ("/content/projects/" ++ slug ++ ".html")
+            -> ( { model | state = LoadingContent }
+                , fetch GotContent (model.source ++ slug ++ ".html")
                 )
-                
-
-noContent : LoadingState -> Model 
-noContent t =
-    Model t (Data Nothing Nothing Nothing )
 
 -- fetchs HTML/YAML content from specified url
 fetch : (String -> Msg) -> String -> Cmd Msg
@@ -81,7 +78,7 @@ fetch t url =
     -- requestResource(url)
     Http.get
         { url = url
-        , expect = Http.expectString (t << Result.withDefault "<div>hello</div>")    
+        , expect = Http.expectString (t << Result.withDefault "")    
         } 
 
 parseContent : String -> Html msg

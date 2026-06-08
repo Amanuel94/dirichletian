@@ -29,7 +29,6 @@ type Page
 
 type alias Model =
     { components : Components
-    , about: About
     , flags: Value
     , key : Nav.Key
     , page : Page
@@ -39,46 +38,41 @@ init : Value -> Url -> Nav.Key -> (Model, Cmd Msg)
 init flags url navKey =
     let
 
-        aboutInit = decodeAbout flags
         barInit = Sidebar.init (url.path)
         bodyInit = Body.init flags
-
         components = Components bodyInit barInit
-        about = aboutInit
 
     in
-    changeRouteTo (Route.fromUrl url) components about navKey flags 
+    changeRouteTo (Route.fromUrl url) components navKey flags 
     
 
-changeRouteTo : Maybe Route -> Components -> About -> Nav.Key -> Value -> (Model, Cmd Msg)
-changeRouteTo maybeRoute components about navKey flags =
+changeRouteTo : Maybe Route -> Components -> Nav.Key -> Value -> (Model, Cmd Msg)
+changeRouteTo maybeRoute components navKey flags =
     let
-        partial = Model components about flags navKey
-
-        homeModel = Home.init about navKey
-        projectsInit = Projects.init flags 
-        projectsModel = Tuple.first projectsInit
-        projectsCmd = Tuple.second projectsInit
-        model = case maybeRoute of
-                    Nothing ->
-                        partial NotFound
-                    Just Route.Home ->
-                        partial (Home homeModel)
-                    Just (Route.Projects Nothing) ->
-                        partial (Projects projectsModel)
-                    Just (Route.Socials) ->
-                        partial NotFound
-                    Just _ ->
-                        partial NotFound
+        partial = Model components flags navKey
+        cmd = maybeRoute
+                |> Maybe.withDefault Route.Home
+                |> Route.routeToTask
+                |> Task.perform ChangedPage
         in
-            ( model
-            , Cmd.batch [ maybeRoute
-                            |> Maybe.withDefault Route.Home
-                            |> Route.routeToTask
-                            |> Task.perform ChangedPage
-                       , Cmd.map GotProjectsMsg projectsCmd
-                       ]
-            )
+            case maybeRoute of
+                Nothing
+                    -> ( partial NotFound, cmd )
+                Just Route.Home
+                    -> ( partial (Home (Home.init flags)), Cmd.none )
+                Just (Route.Projects maybeSlug)
+                    -> let
+                        slug = Maybe.withDefault "" maybeSlug
+                       in
+                           case Projects.init flags slug of
+                                ( subModel, subCmd )
+                                    -> (  partial (Projects subModel)
+                                        , Cmd.batch [ Cmd.map GotProjectsMsg subCmd
+                                                    , cmd
+                                                    ]
+                                        )
+                _
+                    -> (partial NotFound, cmd)
                  
         
 type Msg
@@ -103,7 +97,7 @@ update msg model =
                     , Nav.load url
                     )
         ( ChangedUrl url, _ ) ->
-            changeRouteTo (Route.fromUrl url) model.components model.about model.key model.flags
+            changeRouteTo (Route.fromUrl url) model.components model.key model.flags
 
         ( ChangedPage internalLink, _ ) ->
             let
@@ -151,24 +145,6 @@ subscriptions : Model -> Sub Msg
 subscriptions model =
     Sub.none
                         
--- subscriptions : Model -> Sub Msg
--- subscriptions model =
---     case model.page of
---         Projects projectModel
---             -> let
---                  contentModel = projectModel.contentModel
---                  wrapper = GotProjectsMsg << Projects.GotContentMsg
---                in
---                    case contentModel.state of
---                         Content.LoadingMeta
---                             -> Content.readResource (wrapper << Content.GotMeta)
---                         Content.LoadingContent
---                             -> Content.readResource (wrapper << Content.GotContent)
---                         _
---                             -> Sub.none
---         _
---             -> Sub.none
-
 view : Model -> Document Msg
 view model =
     { title = "dirichletian"
