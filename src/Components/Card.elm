@@ -1,8 +1,7 @@
 module Components.Card exposing (..)
 
-import Html exposing (Html, div, ul, li, i, h2, text, a, p)
+import Html exposing (Html, div, ul, li, i, h2, text, a, p, span)
 import Html.Attributes exposing (class, href)
-import Html.Events exposing (onClick)
 
 import Common exposing (..)
 import Components.EmptyElement as EmptyElement
@@ -18,10 +17,10 @@ type alias Model =
     }
 
 
-view : (String -> msg) -> Model -> Html msg
-view e model =
-    div [ class "card", onClick (e model.slug) ]
-        [ h2 [ class "card-title" ] [ text model.title ]
+view : String -> Model -> Html msg
+view base model =
+    div [ class "card"]
+        [ h2 [ class "card-title" ] [ a [ href (base ++ model.slug) ][text model.title ] ]
         , div [ class "card-subtitle" ] [ text model.subtitle ]
         , div [ class "card-subtitle2" ] << List.singleton << text
               |> htmlWithMaybe model.subtitle2
@@ -40,7 +39,7 @@ view e model =
                                          |>  List.map (text << (++) "#")
                                          |>  List.map List.singleton 
                                          |>  List.map (li [ class "card-tag" ])
-                                   )
+                                   ) 
         ]
 
 htmlWithMaybe : Maybe String -> (String -> Html msg) -> Html msg

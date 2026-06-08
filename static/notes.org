@@ -21,6 +21,6 @@
 * DONE internal links
 * KILL --shift-heading-level-by -1 for shifting heading
 * DONE --dump-args for npm build compile
-* pagination (--split-level=NUMBER) and Chunked HTML
-* --track-changes
+* DONE pagination (--split-level=NUMBER) and Chunked HTML
+* DONE --track-changes
 * Inbox

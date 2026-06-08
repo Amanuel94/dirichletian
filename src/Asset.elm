@@ -19,7 +19,7 @@ error =
 
 loading : Image
 loading =
-    image "infinie-spinner.svg"
+    image "infinite-spinner.svg"
 
 
 decoration : String -> Image

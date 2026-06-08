@@ -3,9 +3,10 @@ module Pages.Projects.Root exposing (..)
 import Json.Decode exposing (Decoder, Value, field,  string, decodeValue)
 import Browser exposing (..)
 import Browser.Navigation as Nav
-import Html exposing (Html, div, p, text, h1, a)
+import Html exposing (Html, div, p, text, h1, a, img)
 import Html.Attributes exposing (class, href)
 
+import Asset
 import Common
 import Components.Card as Card
 import Components.EmptyElement as EmptyElement
@@ -116,12 +117,14 @@ selectOverview key metas
 view : Model -> Html Msg
 view model = 
     div [ class "projects-root" ] <|
-        if model.detailView == False then
+        if model.contentModel.state /= Content.Ready then
+            [ img [ Asset.src Asset.loading ] [  ] ]
+        else if model.detailView == False then
             [ h1 [ class "project-heading" ] [ pageHeading ]
             , p [ class "projects-sub" ] [ pageDescription ] 
             , div [ class "projects-overviews" ]
                 ( model.overviews
-                        |> List.map (Card.view (GotContentMsg << Content.FetchContent )
+                        |> List.map (Card.view ("/projects/")
                                         << overviewToCardModel)
                 )
             ]
