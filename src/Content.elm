@@ -4,6 +4,10 @@ import Http
 import Html exposing (Html, text, div)
 import Html.Parser as HtmlParser
 import Yaml.Decode exposing (Decoder, list, field, map7, string, fromString)
+import Task
+import Browser.Dom as Dom
+
+import Components.EmptyElement as EmptyElement
 
 
 type alias Meta =
@@ -23,25 +27,32 @@ type alias Model =
     , source : String
     , slug : String
     , raw : Maybe String
+    , dom : Html Msg
+    , fragment : String
     }
 
 metaFilename : String
 metaFilename = "index_meta.yaml"
 
-init : String -> String -> (Model, Cmd Msg)
-init path filename =
+init : String -> String -> String -> (Model, Cmd Msg)
+init  path filename fragment =
     ( Model
          LoadingMeta
          Nothing
          path
          filename
          Nothing
+         EmptyElement.view
+         fragment
+         
     , fetch GotMeta (path ++ metaFilename))
 
 type Msg
     = GotContent String
     | GotMeta String
     | FetchContent String
+    | ParsedContent (Html Msg)
+    | NoOp String
 
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg_ model =
@@ -49,6 +60,7 @@ update msg_ model =
         GotMeta str
             -> let
                 meta = Just (parseMeta str)
+
                 (loadingState, fetchCmd) = case model.slug of
                                                "" ->
                                                    ( Ready
@@ -64,14 +76,40 @@ update msg_ model =
                     , fetchCmd
                     )
         GotContent str
-            -> ( { model | state = Ready, raw = Just str }
-               , Cmd.none
+            -> ( { model |  raw = Just str }
+               , parseContent str
                )
         FetchContent slug
             -> ( { model | state = LoadingContent }
                 , fetch GotContent (model.source ++ slug ++ ".html")
                 )
+        ParsedContent dom
+               -> let
+                    partialCmd = toHeadingViewport ( \a -> case a of
+                                                                Ok _ -> NoOp "Ok"
+                                                                Err (Dom.NotFound s) -> NoOp s
+                                                   )
+                    in
+                        ( { model | state =  Ready, dom = dom}
+                        , case model.fragment of
+                              "" ->
+                                  Cmd.none
+                              f ->
+                                  partialCmd f 
+                        )
 
+        _
+            -> ( model, Cmd.none )
+
+
+toHeadingViewport : (Result Dom.Error () -> msg) -> String -> Cmd msg
+toHeadingViewport f fragment =
+    -- change the browser viewport to the viewport of the heading
+    -- with the id fragment using Browser.Dom
+    Dom.getElement fragment
+        |> Task.andThen (\el -> Dom.setViewport 0 el.element.y)
+        |> Task.attempt f
+            
 -- fetchs HTML/YAML content from specified url
 fetch : (String -> Msg) -> String -> Cmd Msg
 fetch t url = 
@@ -81,7 +119,7 @@ fetch t url =
         , expect = Http.expectString (t << Result.withDefault "")    
         } 
 
-parseContent : String -> Html msg
+parseContent : String -> Cmd Msg
 parseContent content =
     let
        res =  content
@@ -90,8 +128,12 @@ parseContent content =
         case res of
             Ok nodes
                 -> div [ ] (HtmlParser.nodesToHtml nodes)
+                    |> Task.succeed
+                    |> Task.perform ParsedContent
             Err err
                 -> div [ ] [ text "Couldn't parse content" ]
+                    |> Task.succeed
+                    |> Task.perform ParsedContent
 
 decodeMeta : Decoder Meta
 decodeMeta =
@@ -119,9 +161,5 @@ parseMeta ymlStr =
             Err _
                 -> []
     
-subscriptions : Model -> Sub Msg
-subscriptions _ =
-    Sub.none
-
 -- port requestResource : String -> Cmd msg
 -- port readResource : (String -> msg) -> Sub msg

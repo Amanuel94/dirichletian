@@ -37,11 +37,11 @@ pageDescription = div [ ]
                   ]
       
 -- INIT 
-init : Value -> String -> ( Model, Cmd Msg )
-init flags slug =
+init : Value -> String -> String -> ( Model, Cmd Msg )
+init flags slug fragment =
     let
         source = decodeSource flags
-        contentInit = Content.init source slug
+        contentInit = Content.init source slug fragment
         partial = Model
                     source
                     []
@@ -80,7 +80,7 @@ update msg model =
                   ( meta, maybeContent ) = case contentModel.state of
                               Content.Ready
                                  -> ( Maybe.withDefault [] contentModel.meta
-                                    , Maybe.map Content.parseContent contentModel.raw
+                                    , Just contentModel.dom
                                     )
                               _
                                  -> ( [], Nothing )
@@ -88,7 +88,7 @@ update msg model =
                   maybeOverview = selectOverview model.contentModel.slug  overviews
                   ( detail, detailView ) = case ( maybeOverview, maybeContent) of
                                                ( Just overview, Just content )
-                                                   -> ( Just { meta = overview, content = content }
+                                                   -> ( Just { meta = overview, content = Html.map GotContentMsg content }
                                                       , True
                                                       )
                                                 

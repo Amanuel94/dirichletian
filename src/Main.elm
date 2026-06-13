@@ -3,6 +3,7 @@ module Main exposing (main)
 -- import Pages.Home as Home exposing (..)
 import Browser exposing (..)
 import Browser.Navigation as Nav
+import Browser.Dom as Dom
 import Url exposing (Url)
 import Html exposing (..)
 import Json.Decode exposing (Value)
@@ -43,17 +44,20 @@ init flags url navKey =
         components = Components bodyInit barInit
 
     in
-    changeRouteTo (Route.fromUrl url) components navKey flags 
+    changeRouteTo (Route.fromUrl url) components navKey flags (Maybe.withDefault "" url.fragment) 
     
 
-changeRouteTo : Maybe Route -> Components -> Nav.Key -> Value -> (Model, Cmd Msg)
-changeRouteTo maybeRoute components navKey flags =
+changeRouteTo : Maybe Route -> Components -> Nav.Key -> Value -> String -> (Model, Cmd Msg)
+changeRouteTo maybeRoute components navKey flags fragment =
     let
         partial = Model components flags navKey
         cmd = maybeRoute
                 |> Maybe.withDefault Route.Home
                 |> Route.routeToTask
                 |> Task.perform ChangedPage
+        internalLink = maybeRoute
+                |> Maybe.withDefault Route.Home
+                |> Route.root
         in
             case maybeRoute of
                 Nothing
@@ -64,23 +68,24 @@ changeRouteTo maybeRoute components navKey flags =
                     -> let
                         slug = Maybe.withDefault "" maybeSlug
                        in
-                           case Projects.init flags slug of
+                           case Projects.init flags slug fragment of
                                 ( subModel, subCmd )
                                     -> (  partial (Projects subModel)
-                                        , Cmd.batch [ Cmd.map GotProjectsMsg subCmd
-                                                    , cmd
-                                                    ]
-                                        )
+                                        ,  Cmd.batch [ Cmd.map GotProjectsMsg subCmd
+                                                     , cmd
+                                                     ]
+                                       )
                 _
                     -> (partial NotFound, cmd)
-                 
-        
+
+
 type Msg
     = ChangedUrl Url
     | ClickedLink Browser.UrlRequest
     | ChangedPage String
     | GotSidebarMsg Sidebar.Msg
     | GotProjectsMsg Projects.Msg
+    | NoOp
 
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg model = 
@@ -97,7 +102,7 @@ update msg model =
                     , Nav.load url
                     )
         ( ChangedUrl url, _ ) ->
-            changeRouteTo (Route.fromUrl url) model.components model.key model.flags
+            changeRouteTo (Route.fromUrl url) model.components model.key model.flags (Maybe.withDefault ""  url.fragment)
 
         ( ChangedPage internalLink, _ ) ->
             let
@@ -164,7 +169,7 @@ getPageView model =
                  |> Html.map GotProjectsMsg
         NotFound
             -> NotFound.view     
-
+-- 
 
 main : Program Value Model Msg
 main =

@@ -1,4 +1,4 @@
-module Route exposing (Route(..) , fromUrl, href, replaceUrl, routeToTask)
+module Route exposing (Route(..) , fromUrl, href, replaceUrl, routeToTask, root)
 
 import Browser.Navigation as Nav
 import Html exposing (Attribute)
@@ -47,21 +47,26 @@ replaceUrl key route =
 
 fromUrl : Url -> Maybe Route
 fromUrl url =
-        Parser.parse parser url
+      url
+        |> Parser.parse parser
 
-routeToTask : Route -> Task.Task Never String
-routeToTask route =
-    -- returns Task.Task Never "/path" where
-    -- path is the top-level path only, e.g,
-    -- /blog for /blog/slug
+root : Route -> String
+root route =
     route
         |> routeToPieces
         |> List.take 1
         |> List.head
         |> Maybe.withDefault "notfound"
         |> (++) "/"
+
+routeToTask : Route -> Task.Task Never String
+routeToTask route =
+    -- returns Task.Task Never "/path" where
+    -- path is the top-level path only, e.g,
+    -- /blog for /blog/slug
+    root route
         |> Task.succeed
-    
+
 -- -- INTERNAL
 
 
