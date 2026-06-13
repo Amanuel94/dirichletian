@@ -417,6 +417,26 @@ a {
     text-align: center;
 }
 
+.projects-root {
+    max-width: 70%;    
+    margin: auto;
+}
+
+.project-detail-meta {
+    text-align: center;
+    max-width: 30%;
+    margin: auto;
+}
+
+.project-detail-meta > h1 {
+    margin-bottom: 0;
+}
+
+.project-detail-date{
+    font-size: 10px;
+    margin-top: 0;
+}
+
 /* /\* tango *\/ */
 /* code span.al { color: #ef2929; }  */
 /* code span.an { color: #8f5902; font-weight: bold; font-style: italic; }  */
