@@ -2,8 +2,10 @@ module Content exposing (..)
 
 import Http
 import Html exposing (Html, text, div)
+import Html.Attributes
 import Html.Parser as HtmlParser
 import Yaml.Decode exposing (Decoder, list, field, map7, string, fromString)
+import Json.Encode as Encode 
 import Task
 import Process
 import Browser.Dom as Dom
@@ -21,7 +23,7 @@ type alias Meta =
     , slug : String
     }
     
-type LoadingState  = LoadingContent | LoadingMeta | ParsingContent | Ready
+type LoadingState  = LoadingContent | LoadingMeta | PrepareContent | Ready
 type alias Model =
     { state : LoadingState
     , meta : Maybe (List Meta)
@@ -52,58 +54,76 @@ type Msg
     = GotContent String
     | GotMeta String
     | FetchContent String
-    | DoParse String
-    | ParsedContent (Html Msg)
+    | DoEmbed String
+    | DoScroll (Html Msg)
     | NoOp String
 
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg_ model =
-  case msg_ of
-        GotMeta str
-            -> let
+    case msg_ of
+        GotMeta str ->
+            let
                 meta = Just (parseMeta str)
 
-                (loadingState, fetchCmd) = case model.slug of
-                                               "" ->
-                                                   ( Ready
-                                                   , Cmd.none
-                                                   )
-                                               s ->
-                                                    ( LoadingContent
-                                                    , fetch (GotContent) (model.source ++ model.slug ++ ".html")
-                                                    )
-                
-               in
-                    ( { model | state = loadingState, meta = meta, raw = Nothing}
-                    , fetchCmd
-                    )
-        GotContent str
-            -> ( { model |  raw = Just str, state = ParsingContent  }
-               , (Process.sleep 50 |> Task.perform (\_ -> DoParse str))
-               )
-        DoParse str
-            -> ( model, parseContent str )
-        FetchContent slug
-            -> ( { model | state = LoadingContent }
-                , fetch GotContent (model.source ++ slug ++ ".html")
-                )
-        ParsedContent dom
-               -> let
-                    partialCmd = toHeadingViewport ( \a -> case a of
-                                                                Ok _ -> NoOp "Ok"
-                                                                Err (Dom.NotFound s) -> NoOp s
-                                                   )
-                    in
-                        ( { model | state =  Ready, dom = dom}
-                        , case model.fragment of
-                              "" ->
-                                  Cmd.none
-                              f ->
-                                  partialCmd f 
-                        )
+                ( loadingState, fetchCmd ) =
+                    case model.slug of
+                        "" ->
+                            ( Ready, Cmd.none )
 
-        _
-            -> ( model, Cmd.none )
+                        slug ->
+                            ( LoadingContent
+                            , fetch GotContent (model.source ++ slug ++ ".html")
+                            )
+            in
+            ( { model | state = loadingState, meta = meta, raw = Nothing }
+            , fetchCmd
+            )
+
+        GotContent str ->
+            ( { model | raw = Just str, state = PrepareContent }
+            , Task.perform DoEmbed (Task.succeed str)
+            )
+
+        DoEmbed str ->
+            let
+                dom = (Html.node "raw-html"
+                                [ Html.Attributes.property "content" (Encode.string str) ]
+                                []
+                      )
+            in
+                ( model
+                , Task.perform DoScroll (Task.succeed dom)
+                )
+
+        FetchContent slug ->
+            ( { model | state = LoadingContent }
+            , fetch GotContent (model.source ++ slug ++ ".html")
+            )
+
+        DoScroll dom ->
+            let
+                handleScroll result =
+                    case result of
+                        Ok _ ->
+                            NoOp "Ok"
+
+                        Err (Dom.NotFound s) ->
+                            NoOp s
+
+                scrollCmd =
+                    case model.fragment of
+                        "" ->
+                            Cmd.none
+
+                        f ->
+                            toHeadingViewport handleScroll f
+            in
+            ( { model | state = Ready, dom = dom }
+            , scrollCmd
+            )
+
+        _ ->
+            ( model, Cmd.none )
 
 
 toHeadingViewport : (Result Dom.Error () -> msg) -> String -> Cmd msg
@@ -122,19 +142,6 @@ fetch t url =
         { url = url
         , expect = Http.expectString (t << Result.withDefault "")    
         }
-
-parseContent : String -> Cmd Msg
-parseContent content =
-    Process.sleep 0
-        |> Task.map
-            (\_ ->
-                content
-                    |> HtmlParser.run HtmlParser.allCharRefs
-                    |> Result.withDefault [ HtmlParser.Element "div" [] [ HtmlParser.Text "Couldn't parse content" ] ]
-                    |> HtmlParser.nodesToHtml
-                    |> div []
-            )
-        |> Task.perform ParsedContent
 
 decodeMeta : Decoder Meta
 decodeMeta =

@@ -122,7 +122,7 @@ view model =
                                  -> "Fetching front-matter..."
                              Content.LoadingContent
                                  -> "Fetching content..."
-                             Content.ParsingContent
+                             Content.PrepareContent
                                  -> "Preparing content"
                              _
                                  -> ""

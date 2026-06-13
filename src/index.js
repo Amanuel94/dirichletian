@@ -2,6 +2,13 @@ import './main.css';
 import { Elm } from './Main.elm';
 
 async function startElm() {
+
+    customElements.define('raw-html', class extends HTMLElement {
+        set content(html) {
+            this.insertAdjacentHTML('beforeend', html);
+        }
+    });
+
     const flags = await fetch("/data.json")
         .then(res => res.json())
         .catch(e => {
@@ -14,5 +21,4 @@ async function startElm() {
         flags: flags
     });
 }
-
 startElm();
