@@ -5,6 +5,7 @@ import Html exposing (Html, text, div)
 import Html.Parser as HtmlParser
 import Yaml.Decode exposing (Decoder, list, field, map7, string, fromString)
 import Task
+import Process
 import Browser.Dom as Dom
 
 import Components.EmptyElement as EmptyElement
@@ -20,7 +21,7 @@ type alias Meta =
     , slug : String
     }
     
-type LoadingState  = LoadingContent | LoadingMeta | Ready
+type LoadingState  = LoadingContent | LoadingMeta | ParsingContent | Ready
 type alias Model =
     { state : LoadingState
     , meta : Maybe (List Meta)
@@ -51,6 +52,7 @@ type Msg
     = GotContent String
     | GotMeta String
     | FetchContent String
+    | DoParse String
     | ParsedContent (Html Msg)
     | NoOp String
 
@@ -76,9 +78,11 @@ update msg_ model =
                     , fetchCmd
                     )
         GotContent str
-            -> ( { model |  raw = Just str }
-               , parseContent str
+            -> ( { model |  raw = Just str, state = ParsingContent  }
+               , (Process.sleep 50 |> Task.perform (\_ -> DoParse str))
                )
+        DoParse str
+            -> ( model, parseContent str )
         FetchContent slug
             -> ( { model | state = LoadingContent }
                 , fetch GotContent (model.source ++ slug ++ ".html")
@@ -117,23 +121,20 @@ fetch t url =
     Http.get
         { url = url
         , expect = Http.expectString (t << Result.withDefault "")    
-        } 
+        }
 
 parseContent : String -> Cmd Msg
 parseContent content =
-    let
-       res =  content
+    Process.sleep 0
+        |> Task.map
+            (\_ ->
+                content
                     |> HtmlParser.run HtmlParser.allCharRefs
-    in
-        case res of
-            Ok nodes
-                -> div [ ] (HtmlParser.nodesToHtml nodes)
-                    |> Task.succeed
-                    |> Task.perform ParsedContent
-            Err err
-                -> div [ ] [ text "Couldn't parse content" ]
-                    |> Task.succeed
-                    |> Task.perform ParsedContent
+                    |> Result.withDefault [ HtmlParser.Element "div" [] [ HtmlParser.Text "Couldn't parse content" ] ]
+                    |> HtmlParser.nodesToHtml
+                    |> div []
+            )
+        |> Task.perform ParsedContent
 
 decodeMeta : Decoder Meta
 decodeMeta =
@@ -161,5 +162,4 @@ parseMeta ymlStr =
             Err _
                 -> []
     
--- port requestResource : String -> Cmd msg
--- port readResource : (String -> msg) -> Sub msg
+-- port requestResource : String -> Cmd msg port readResource : (String -> msg) -> Sub msg

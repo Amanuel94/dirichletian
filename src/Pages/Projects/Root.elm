@@ -115,24 +115,38 @@ selectOverview key metas
 
 
 view : Model -> Html Msg
-view model = 
-    div [ class "projects-root" ] <|
-        if model.contentModel.state /= Content.Ready then
-            [ img [ Asset.src Asset.loading ] [  ] ]
-        else if model.detailView == False then
-            [ h1 [ class "project-heading" ] [ pageHeading ]
-            , p [ class "projects-sub" ] [ pageDescription ] 
-            , div [ class "projects-overviews" ]
-                ( model.overviews
-                        |> List.map (Card.view ("/projects/")
-                                        << overviewToCardModel)
-                )
-            ]
-        else
-            [ model.detail
-                  |> Maybe.map Detail.view
-                  |> Maybe.withDefault EmptyElement.view
-            ]
+view model =
+    let
+        loadingMessage = case model.contentModel.state of
+                             Content.LoadingMeta
+                                 -> "Fetching front-matter..."
+                             Content.LoadingContent
+                                 -> "Fetching content..."
+                             Content.ParsingContent
+                                 -> "Preparing content"
+                             _
+                                 -> ""
+    in
+        div [ class "projects-root" ] <|
+            if model.contentModel.state /= Content.Ready then
+                [ div [ class "infinite-spinner"] [ img [ Asset.src Asset.loading, class "infinite-spinner"][]
+                                                  , div [  ] [ text loadingMessage ]
+                                                  ]
+                ]
+            else if model.detailView == False then
+                [ h1 [ class "project-heading" ] [ pageHeading ]
+                , p [ class "projects-sub" ] [ pageDescription ] 
+                , div [ class "projects-overviews" ]
+                    ( model.overviews
+                            |> List.map (Card.view ("/projects/")
+                                            << overviewToCardModel)
+                    )
+                ]
+            else
+                [ model.detail
+                    |> Maybe.map Detail.view
+                    |> Maybe.withDefault EmptyElement.view
+                ]
 
 
 overviewToCardModel : ProjectOverview -> Card.Model

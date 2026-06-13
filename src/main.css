@@ -408,6 +408,15 @@ a {
 
 }
 
+.infinite-spinner {
+    position: absolute;
+    width: 20%;
+    height: 20%;
+    top: 40%;
+    left: 40%;
+    text-align: center;
+}
+
 /* /\* tango *\/ */
 /* code span.al { color: #ef2929; }  */
 /* code span.an { color: #8f5902; font-weight: bold; font-style: italic; }  */
