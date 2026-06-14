@@ -66,11 +66,13 @@ changeRouteTo maybeRoute components navKey flags fragment maybeContentModel =
                     -> ( partial NotFound, cmd )
                 Just Route.Home
                     -> ( partial (Home (Home.init flags)), Cmd.none )
-                Just (Route.Projects maybeSlug)
+                Just (Route.Projects maybeSlug maybeQuery)
                     -> let
                         slug = Maybe.withDefault "" maybeSlug
+                        query = Maybe.withDefault "" maybeQuery
+
                        in
-                           case Projects.init flags slug fragment maybeContentModel of
+                           case Projects.init flags slug query fragment maybeContentModel of
                                 ( subModel, subCmd )
                                     -> (  partial (Projects subModel)
                                         ,  Cmd.batch [ Cmd.map GotProjectsMsg subCmd

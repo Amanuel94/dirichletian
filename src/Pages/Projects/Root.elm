@@ -24,6 +24,7 @@ type alias Model =
 
 type Msg
     = GotContentMsg Content.Msg
+    | NoOp String
 
 pageHeading : Html Msg
 pageHeading = text "Completed and Ongoing Projects"
@@ -38,11 +39,11 @@ pageDescription = div [ ]
                   ]
       
 -- INIT 
-init : Value -> String -> String -> Maybe Content.Model -> ( Model, Cmd Msg )
-init flags slug fragment maybeContentModel =
+init : Value -> String -> String -> String -> Maybe Content.Model -> ( Model, Cmd Msg )
+init flags slug query fragment maybeContentModel =
     let
         source = decodeSource flags
-        (a, b) = Content.init source slug fragment Content.Projects
+        (a, b) = Content.init source slug query fragment Content.Projects
         ( contentModel, contentCmd ) = case maybeContentModel of
                                             Nothing
                                                 -> (a, b)
@@ -107,6 +108,8 @@ update msg model =
                       }
                     , Cmd.map GotContentMsg contentCmd
                     )
+        _
+            -> ( model, Cmd.none )
 
 
 selectOverview : String -> List ProjectOverview -> Maybe ProjectOverview
@@ -141,9 +144,11 @@ view model =
                 [ h1 [ class "project-heading" ] [ pageHeading ]
                 , p [ class "projects-sub" ] [ pageDescription ] 
                 , div [ class "projects-overviews" ]
-                    ( model.overviews
-                            |> List.map (Card.view ("/projects/")
-                                            << overviewToCardModel)
+                    ( ( if model.contentModel.query /= "" then p [ class "filter-info" ] [text ("Showing results tagged " ++ model.contentModel.query )] else EmptyElement.view ) ::
+                        ( model.overviews
+                                |> List.map (Card.view ("/projects/")
+                                                << overviewToCardModel)
+                        )
                     )
                 ]
             else

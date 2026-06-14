@@ -31,6 +31,7 @@ type alias Model =
     , meta : Maybe (List Meta)
     , source : String
     , slug : String
+    , query : String
     , raw : Maybe String
     , dom : Html Msg
     , fragment : String
@@ -40,13 +41,14 @@ type alias Model =
 metaFilename : String
 metaFilename = "index_meta.yaml"
 
-init : String -> String -> String -> Page -> (Model, Cmd Msg)
-init  path filename fragment page =
+init : String -> String -> String -> String -> Page -> (Model, Cmd Msg)
+init  path filename query fragment page =
     ( Model
          LoadingMeta
          Nothing
          path
          filename
+         query
          Nothing
          EmptyElement.view
          fragment
@@ -68,7 +70,7 @@ update msg_ model =
     case msg_ of
         GotMeta str ->
             let
-                meta = Just (parseMeta str)
+                meta = (parseMeta str)
 
                 ( loadingState, fetchCmd ) =
                     case model.slug of
@@ -80,7 +82,17 @@ update msg_ model =
                             , Task.perform FetchContent (Task.succeed slug) 
                             )
             in
-            ( { model | state = loadingState, meta = meta, raw = Nothing }
+            ( { model | state = loadingState, meta = meta
+                                                        |> List.filter (\r -> case model.query of
+                                                                                  ""
+                                                                                    -> True
+                                                                                  q
+                                                                                    -> List.member q r.tags
+                                                                            
+                                                                        )
+                                                        |> Just
+              , raw = Nothing
+              }
             , fetchCmd
             )
 
@@ -102,14 +114,10 @@ update msg_ model =
 
         FetchContent slug ->
             ( { model | state = LoadingContent, slug = slug }
-            , if model.slug == slug  && model.raw /= Nothing then
-                Cmd.batch [ Task.perform GotContent (Task.succeed <| Maybe.withDefault "" model.raw)
-                          , Task.perform NoOp (Task.succeed "Cached")
-                          ]
+            , if slug == "" || model.slug == slug  && model.raw /= Nothing then
+                Task.perform GotContent (Task.succeed <| Maybe.withDefault "" model.raw)
               else
-                Cmd.batch [ fetch GotContent (model.source ++ slug ++ ".html")
-                          , Task.perform NoOp (Task.succeed "Remote")
-                          ] 
+                fetch GotContent (model.source ++ slug ++ ".html")
             )
 
         DoScroll dom ->

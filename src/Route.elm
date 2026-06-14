@@ -4,7 +4,8 @@ import Browser.Navigation as Nav
 import Html exposing (Attribute)
 import Html.Attributes as Attr
 import Url exposing (Url)
-import Url.Parser as Parser exposing ((</>), Parser, oneOf, s, string)
+import Url.Parser as Parser exposing ((</>), (<?>), Parser, oneOf, s, string)
+import Url.Parser.Query as Query
 import Task
 
 -- ROUTING
@@ -12,7 +13,7 @@ import Task
 
 type Route
     = Home
-    | Projects (Maybe String)
+    | Projects (Maybe String) (Maybe String)
     | Blog (Maybe String)
     | Links
     | Socials
@@ -22,8 +23,8 @@ parser : Parser (Route -> a) a
 parser =
     oneOf
         [ Parser.map Home Parser.top
-        , Parser.map (Projects Nothing) (s "projects")
-        , Parser.map Projects (Parser.map Just (s "projects" </> string))
+        , Parser.map (Projects Nothing) (s "projects" <?> Query.string "q" )
+        , Parser.map (\p -> Projects p Nothing) (Parser.map Just (s "projects" </> string ))
         , Parser.map (Blog Nothing) (s "blog")
         , Parser.map Blog <| Parser.map Just (s "blog" </> string)
         , Parser.map Links (s "resources")
@@ -80,7 +81,7 @@ routeToPieces page =
     case page of
         Home ->
             []
-        Projects maybeStr ->
+        Projects maybeStr _ ->
             case maybeStr of
                 Just str -> [ "projects", str ]
                 Nothing -> [ "projects" ]
