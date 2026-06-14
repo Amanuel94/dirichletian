@@ -135,8 +135,13 @@ update msg model =
             let
                 ( model_, cmd) = Projects.update subMsg projectsModel
                                     |> updateWith model Projects GotProjectsMsg
+                updatedContentModel = case model_.page of
+                                           Projects updatedProjectsModel
+                                               -> updatedProjectsModel.contentModel
+                                           _
+                                               -> projectsModel.contentModel
             in
-                ( { model_ | contentModel = Just projectsModel.contentModel  }
+                ( { model_ | contentModel = Just updatedContentModel  }
                 , cmd
                 )
 

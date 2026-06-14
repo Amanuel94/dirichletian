@@ -47,7 +47,6 @@ init flags slug fragment maybeContentModel =
                                             Nothing
                                                 -> (a, b)
                                             Just cmodel
-
                                                 -> case cmodel.page of
                                                         Content.Projects
                                                             -> Content.update ( Content.FetchContent slug ) { cmodel | fragment = fragment }
@@ -88,7 +87,7 @@ update msg model =
                                     , Just contentModel.dom
                                     )
                               _
-                                 -> ( [], Nothing )
+                                 -> ( Maybe.withDefault [] contentModel.meta, Nothing )
                   overviews = List.map metaToOverview meta
                   maybeOverview = selectOverview model.contentModel.slug  overviews
                   ( detail, detailView ) = case ( maybeOverview, maybeContent) of
