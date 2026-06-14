@@ -11,6 +11,7 @@ import Process
 import Browser.Dom as Dom
 
 import Components.EmptyElement as EmptyElement
+import Api exposing (fetch)
 
 
 type alias Meta =
@@ -48,7 +49,8 @@ init  path filename fragment =
          EmptyElement.view
          fragment
          
-    , fetch GotMeta (path ++ metaFilename))
+    , fetch GotMeta (path ++ metaFilename)
+    )
 
 type Msg
     = GotContent String
@@ -72,7 +74,7 @@ update msg_ model =
 
                         slug ->
                             ( LoadingContent
-                            , fetch GotContent (model.source ++ slug ++ ".html")
+                            , Task.perform FetchContent (Task.succeed slug) 
                             )
             in
             ( { model | state = loadingState, meta = meta, raw = Nothing }
@@ -96,8 +98,15 @@ update msg_ model =
                 )
 
         FetchContent slug ->
-            ( { model | state = LoadingContent }
-            , fetch GotContent (model.source ++ slug ++ ".html")
+            ( { model | state = LoadingContent, slug = slug }
+            , if model.slug == slug  && model.raw /= Nothing then
+                Cmd.batch [ Task.perform GotContent (Task.succeed <| Maybe.withDefault "" model.raw)
+                          , Task.perform NoOp (Task.succeed "Cached")
+                          ]
+              else
+                Cmd.batch [ fetch GotContent (model.source ++ slug ++ ".html")
+                          , Task.perform NoOp (Task.succeed "Remote")
+                          ] 
             )
 
         DoScroll dom ->
@@ -134,15 +143,6 @@ toHeadingViewport f fragment =
         |> Task.andThen (\el -> Dom.setViewport 0 el.element.y)
         |> Task.attempt f
             
--- fetchs HTML/YAML content from specified url
-fetch : (String -> Msg) -> String -> Cmd Msg
-fetch t url = 
-    -- requestResource(url)
-    Http.get
-        { url = url
-        , expect = Http.expectString (t << Result.withDefault "")    
-        }
-
 decodeMeta : Decoder Meta
 decodeMeta =
     map7 Meta

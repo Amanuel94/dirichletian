@@ -2,7 +2,7 @@ module Pages.Projects.Detail exposing (..)
 
 import Html exposing (Html, h1, div, text)
 import Html.Attributes exposing (class)
-import DateUtils exposing (formatYmd)
+import Utils.DateUtils exposing (formatYmd)
 
 type ProjectStage = Early | Mature 
 type alias ProjectOverview =
