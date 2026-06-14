@@ -11,6 +11,7 @@ import Common
 import Components.Card as Card
 import Components.EmptyElement as EmptyElement
 import Content
+import Content exposing (Page(..))
 import Pages.Projects.Detail as Detail exposing (..)
 
 type alias Model =
@@ -37,22 +38,29 @@ pageDescription = div [ ]
                   ]
       
 -- INIT 
-init : Value -> String -> String -> ( Model, Cmd Msg )
-init flags slug fragment =
+init : Value -> String -> String -> Maybe Content.Model -> ( Model, Cmd Msg )
+init flags slug fragment maybeContentModel =
     let
         source = decodeSource flags
-        contentInit = Content.init source slug fragment
+        (a, b) = Content.init source slug fragment Content.Projects
+        ( contentModel, contentCmd ) = case maybeContentModel of
+                                            Nothing
+                                                -> (a, b)
+                                            Just cmodel
+
+                                                -> case cmodel.page of
+                                                        Content.Projects
+                                                            -> Content.update ( Content.FetchContent slug ) { cmodel | fragment = fragment }
+                                                        _
+                                                            -> ( a, b )
+                                        
         partial = Model
                     source
                     []
                     Nothing
                     False 
     in
-        case contentInit of
-            ( contentModel, contentCmd )
-                -> ( partial contentModel
-                   , Cmd.map GotContentMsg contentCmd
-                   )
+       ( partial contentModel , Cmd.map GotContentMsg contentCmd)
 
 sourceDecoder : Decoder String
 sourceDecoder =
@@ -73,10 +81,7 @@ update msg model =
     case msg of
         GotContentMsg contentMsg
             -> let
-                  contentUpdate = Content.update contentMsg model.contentModel        
-                  ( contentModel, contentCmd ) = case contentUpdate of
-                                                    (a, b)
-                                                        -> (a, b)
+                  ( contentModel, contentCmd ) = Content.update contentMsg model.contentModel        
                   ( meta, maybeContent ) = case contentModel.state of
                               Content.Ready
                                  -> ( Maybe.withDefault [] contentModel.meta

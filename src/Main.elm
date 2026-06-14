@@ -32,6 +32,7 @@ type alias Model =
     { components : Components
     , flags: Value
     , key : Nav.Key
+    , contentModel : Maybe Content.Model
     , page : Page
     }
 
@@ -42,15 +43,16 @@ init flags url navKey =
         barInit = Sidebar.init (url.path)
         bodyInit = Body.init flags
         components = Components bodyInit barInit
+        contentModel = Nothing
 
     in
-    changeRouteTo (Route.fromUrl url) components navKey flags (Maybe.withDefault "" url.fragment) 
+    changeRouteTo (Route.fromUrl url) components navKey flags (Maybe.withDefault "" url.fragment) contentModel 
     
 
-changeRouteTo : Maybe Route -> Components -> Nav.Key -> Value -> String -> (Model, Cmd Msg)
-changeRouteTo maybeRoute components navKey flags fragment =
+changeRouteTo : Maybe Route -> Components -> Nav.Key -> Value -> String -> Maybe Content.Model -> (Model, Cmd Msg)
+changeRouteTo maybeRoute components navKey flags fragment maybeContentModel =
     let
-        partial = Model components flags navKey
+        partial = Model components flags navKey maybeContentModel
         cmd = maybeRoute
                 |> Maybe.withDefault Route.Home
                 |> Route.routeToTask
@@ -68,7 +70,7 @@ changeRouteTo maybeRoute components navKey flags fragment =
                     -> let
                         slug = Maybe.withDefault "" maybeSlug
                        in
-                           case Projects.init flags slug fragment of
+                           case Projects.init flags slug fragment maybeContentModel of
                                 ( subModel, subCmd )
                                     -> (  partial (Projects subModel)
                                         ,  Cmd.batch [ Cmd.map GotProjectsMsg subCmd
@@ -102,7 +104,7 @@ update msg model =
                     , Nav.load url
                     )
         ( ChangedUrl url, _ ) ->
-            changeRouteTo (Route.fromUrl url) model.components model.key model.flags (Maybe.withDefault ""  url.fragment)
+            changeRouteTo (Route.fromUrl url) model.components model.key model.flags (Maybe.withDefault ""  url.fragment) model.contentModel
 
         ( ChangedPage internalLink, _ ) ->
             let
@@ -130,8 +132,13 @@ update msg model =
                         )
 
         ( GotProjectsMsg subMsg, Projects projectsModel ) ->
-                Projects.update subMsg projectsModel
-                    |> updateWith model Projects GotProjectsMsg
+            let
+                ( model_, cmd) = Projects.update subMsg projectsModel
+                                    |> updateWith model Projects GotProjectsMsg
+            in
+                ( { model_ | contentModel = Just projectsModel.contentModel  }
+                , cmd
+                )
 
         ( _, _ ) ->
             (model, Cmd.none) 

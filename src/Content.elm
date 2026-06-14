@@ -25,6 +25,7 @@ type alias Meta =
     }
     
 type LoadingState  = LoadingContent | LoadingMeta | PrepareContent | Ready
+type Page = Projects | Blog | Other
 type alias Model =
     { state : LoadingState
     , meta : Maybe (List Meta)
@@ -33,13 +34,14 @@ type alias Model =
     , raw : Maybe String
     , dom : Html Msg
     , fragment : String
+    , page : Page
     }
 
 metaFilename : String
 metaFilename = "index_meta.yaml"
 
-init : String -> String -> String -> (Model, Cmd Msg)
-init  path filename fragment =
+init : String -> String -> String -> Page -> (Model, Cmd Msg)
+init  path filename fragment page =
     ( Model
          LoadingMeta
          Nothing
@@ -48,6 +50,7 @@ init  path filename fragment =
          Nothing
          EmptyElement.view
          fragment
+         page
          
     , fetch GotMeta (path ++ metaFilename)
     )
