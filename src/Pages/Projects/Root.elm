@@ -203,4 +203,5 @@ metaToOverview meta =
       , tags = meta.tags
       , slug = meta.slug
       , date = meta.date
+      , paginate = Maybe.withDefault False meta.paginate
       }

@@ -4,7 +4,7 @@ import Http
 import Html exposing (Html, text, div)
 import Html.Attributes
 import Html.Parser as HtmlParser
-import Yaml.Decode exposing (Decoder, list, field, map7, string, fromString)
+import Yaml.Decode exposing (Decoder, list, field, map8, string, fromString, bool, maybe)
 import Json.Encode as Encode 
 import Task
 import Process
@@ -22,6 +22,7 @@ type alias Meta =
     , tags: List String
     , status: String
     , slug : String
+    , paginate: Maybe Bool
     }
     
 type LoadingState  = LoadingContent | LoadingMeta | PrepareContent | Ready
@@ -36,6 +37,7 @@ type alias Model =
     , dom : Html Msg
     , fragment : String
     , page : Page
+    , paginate : Bool
     }
 
 metaFilename : String
@@ -53,6 +55,7 @@ init  path filename query fragment page =
          EmptyElement.view
          fragment
          page
+         False
          
     , fetch GotMeta (path ++ metaFilename)
     )
@@ -117,7 +120,13 @@ update msg_ model =
             , if slug == "" || model.slug == slug  && model.raw /= Nothing then
                 Task.perform GotContent (Task.succeed <| Maybe.withDefault "" model.raw)
               else
-                fetch GotContent (model.source ++ slug ++ ".html")
+                  let
+                      contentMeta = selectMeta slug (Maybe.withDefault [] model.meta)
+                      paginate = (Maybe.map (\r -> Maybe.withDefault False r.paginate) contentMeta)
+                                    |> Maybe.withDefault False
+                      suffix = if paginate then "" else ".html"
+                  in
+                        fetch GotContent (model.source ++ slug ++ suffix)
             )
 
         DoScroll dom ->
@@ -146,6 +155,12 @@ update msg_ model =
             ( model, Cmd.none )
 
 
+selectMeta : String -> List Meta -> Maybe Meta
+selectMeta key metas
+    = metas
+      |> List.filter (\x -> x.slug == key)
+      |> List.head
+
 toHeadingViewport : (Result Dom.Error () -> msg) -> String -> Cmd msg
 toHeadingViewport f fragment =
     -- change the browser viewport to the viewport of the heading
@@ -156,7 +171,7 @@ toHeadingViewport f fragment =
             
 decodeMeta : Decoder Meta
 decodeMeta =
-    map7 Meta
+    map8 Meta
         (field "title" string)
         (field "date" string)
         (field "description" string)
@@ -164,6 +179,7 @@ decodeMeta =
         (field "tags" (list string))
         (field "status" string)
         (field "slug" string)
+        (maybe (field "paginate" bool))
 
 decodeMetas : Decoder (List Meta)
 decodeMetas = (list decodeMeta)

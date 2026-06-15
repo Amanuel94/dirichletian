@@ -13,6 +13,7 @@ type alias ProjectOverview =
     , tags : List String
     , date : String
     , slug : String
+    , paginate : Bool
     }
 
 type alias Model msg =

@@ -8,6 +8,7 @@ local path = require 'path'
 local lyaml = require 'lyaml'
 
 local STATIC_FILES_DIR = "static/"
+local IGNORE_DIR = "ignore"
 local CONTENT_SRC_ROOT_DIR = "static/content/"
 local CONTENT_DEST_ROOT_DIR = "public/content/"
 local META_DIR_NAME=  "meta"
@@ -265,40 +266,39 @@ function main(args)
    not_ok_count = 0
    reset_index_meta()
    local content_handles = {}
-   local meta_handles = {} 
-   for fullpath in path.each(CONTENT_SRC_ROOT_DIR, "f", opts) do 
-      s = path.extension(fullpath) -- returns `.ext`
-      ext = string.sub(s, 2, #s) --  removes the '.' from `.ext`
-      if extisdefined(ext) then
+   local meta_handles = {}
 
-         -- build content from 
-         metafile_path = getmetafilepath(fullpath, ext) 
-         metadata = getmetadata(metafile_path)
-         defaults_filename = getdefaults(
-            ext,
-            false,
-            metadata and metadata.paginate
-         )
-
-         output_filename = outputname(fullpath, metadata and metadata.paginate)
-         res = build(fullpath, output_filename, defaults_filename)
-         table.insert(content_handles, {res, fullpath, defaults_filename, metafile_path, ext})
+   -- Pass 1: launch all build processes
+   for fullpath in path.each(CONTENT_SRC_ROOT_DIR, "f", opts) do
+      dirname = path.dirname(fullpath)
+      _, parent = path.split(dirname)
+      if parent ~= IGNORE_DIR then
+         local s = path.extension(fullpath)
+         local ext = string.sub(s, 2, #s)
+         if extisdefined(ext) then
+            local metafile_path = getmetafilepath(fullpath, ext)
+            local metadata = getmetadata(metafile_path)
+            local defaults_filename = getdefaults(
+               ext,
+               false,
+               metadata and metadata.paginate
+            )
+            local output_filename = outputname(fullpath, metadata and metadata.paginate)
+            local res = build(fullpath, output_filename, defaults_filename)
+            table.insert(content_handles, {res, fullpath, defaults_filename, metafile_path, ext})
+         end
       end
    end
+
+   -- Pass 2: collect build results and launch indexing processes
    for _, v in ipairs(content_handles) do
-      handle, fullpath, defaults_filename, metafile_path, ext = table.unpack(v)
+      local handle, fullpath, defaults_filename, metafile_path, ext = table.unpack(v)
       local res = handle:close()
       if res == 0 then
-         log(string.format("Successfully build content for %s using %s", fullpath, defaults_filename), "info")
-
-         -- index content using front matter
+         log(string.format("Successfully built content for %s using %s", fullpath, defaults_filename), "info")
          log("Indexing meta for " .. fullpath, "info")
-         meta_defaults_filename = getdefaults(
-            ext,
-            true,
-            false
-         )
-         meta_res = build_index_meta(fullpath, metafile_path, meta_defaults_filename)
+         local meta_defaults_filename = getdefaults(ext, true, false)
+         local meta_res = build_index_meta(fullpath, metafile_path, meta_defaults_filename)
          table.insert(meta_handles, {meta_res, fullpath, metafile_path, meta_defaults_filename})
          ok_count = ok_count + 1
       else
@@ -306,15 +306,18 @@ function main(args)
          not_ok_count = not_ok_count + 1
       end
    end
+
+   -- Pass 3: collect indexing results
    for _, v in ipairs(meta_handles) do
-      handle, fullpath, metafile_path, meta_defaults_filename = table.unpack(v)
-      meta_res = handle:close()
+      local handle, fullpath, metafile_path, meta_defaults_filename = table.unpack(v)
+      local meta_res = handle:close()
       if meta_res == 0 then
          log(string.format("Successfully indexed content for %s using %s", metafile_path, meta_defaults_filename), "info")
       else
          log(string.format("Failed to index content for %s", fullpath), "warn")
       end
    end
+
    log("Closed all handles", "info")
    log(string.format("Built %s contents", ok_count), "info")
 end
