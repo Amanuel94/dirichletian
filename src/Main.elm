@@ -52,7 +52,7 @@ init flags url navKey =
 changeRouteTo : Maybe Route -> Components -> Nav.Key -> Value -> String -> Maybe Content.Model -> (Model, Cmd Msg)
 changeRouteTo maybeRoute components navKey flags fragment maybeContentModel =
     let
-        partial = Model components flags navKey maybeContentModel
+        partial = Model components flags navKey
         cmd = maybeRoute
                 |> Maybe.withDefault Route.Home
                 |> Route.routeToTask
@@ -63,9 +63,9 @@ changeRouteTo maybeRoute components navKey flags fragment maybeContentModel =
         in
             case maybeRoute of
                 Nothing
-                    -> ( partial NotFound, cmd )
+                    -> ( partial Nothing NotFound, cmd )
                 Just Route.Home
-                    -> ( partial (Home (Home.init flags)), Cmd.none )
+                    -> ( partial Nothing (Home (Home.init flags)), Cmd.none )
                 Just (Route.Projects maybeSlug maybeQuery)
                     -> let
                         slug = Maybe.withDefault "" maybeSlug
@@ -74,13 +74,13 @@ changeRouteTo maybeRoute components navKey flags fragment maybeContentModel =
                        in
                            case Projects.init flags slug query fragment maybeContentModel of
                                 ( subModel, subCmd )
-                                    -> (  partial (Projects subModel)
+                                    -> (  partial maybeContentModel (Projects subModel)
                                         ,  Cmd.batch [ Cmd.map GotProjectsMsg subCmd
                                                      , cmd
                                                      ]
                                        )
                 _
-                    -> (partial NotFound, cmd)
+                    -> (partial Nothing NotFound, cmd)
 
 
 type Msg
@@ -89,7 +89,7 @@ type Msg
     | ChangedPage String
     | GotSidebarMsg Sidebar.Msg
     | GotProjectsMsg Projects.Msg
-    | NoOp
+    | NoOp String
 
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg model = 

@@ -36,7 +36,7 @@ view base model =
             ]
 
         , ul [ class "card-tags" ] ( model.tags
-                                         |>  List.map (text << (++) "#")
+                                         |>  List.map (\tag -> a [ href (base ++ "?q=" ++ tag) ][ text ("#" ++ tag)])
                                          |>  List.map List.singleton 
                                          |>  List.map (li [ class "card-tag" ])
                                    ) 

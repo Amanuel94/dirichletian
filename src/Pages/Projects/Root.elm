@@ -50,9 +50,19 @@ init flags slug query fragment maybeContentModel =
                                             Just cmodel
                                                 -> case cmodel.page of
                                                         Content.Projects
-                                                            -> Content.update ( Content.FetchContent slug ) { cmodel | fragment = fragment }
+                                                            -> Content.update ( Content.FetchContent slug ) { cmodel
+                                                                                                            | fragment = fragment
+                                                                                                            , query = query
+                                                                                                            , meta = case query of
+                                                                                                                         ""
+                                                                                                                             -> cmodel.meta
+                                                                                                                         q ->
+                                                                                                                            cmodel.meta
+                                                                                                                                |> Maybe.map (List.filter ((List.member q) << (.tags)))
+                                                                                                            }
                                                         _
                                                             -> ( a, b )
+
                                         
         partial = Model
                     source
@@ -144,7 +154,7 @@ view model =
                 [ h1 [ class "project-heading" ] [ pageHeading ]
                 , p [ class "projects-sub" ] [ pageDescription ] 
                 , div [ class "projects-overviews" ]
-                    ( ( if model.contentModel.query /= "" then p [ class "filter-info" ] [text ("Showing results tagged " ++ model.contentModel.query )] else EmptyElement.view ) ::
+                    ( ( if model.contentModel.query /= "" then p [ class "filter-info" ] [text ("Showing results tagged '" ++ model.contentModel.query ++ "'" )] else EmptyElement.view ) ::
                         ( model.overviews
                                 |> List.map (Card.view ("/projects/")
                                                 << overviewToCardModel)
