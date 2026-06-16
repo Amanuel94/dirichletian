@@ -1,0 +1,12 @@
+from: typst+smart
+to: chunkedhtml 
+html-math-method:
+  method: mathml
+template: static/templates/project_paginated.html
+standalone: true
+embed-resources: true
+sandbox: false
+split-level: 2
+toc: true
+resource-path:
+  - public/img
