@@ -24,7 +24,8 @@ parser =
     oneOf
         [ Parser.map Home Parser.top
         , Parser.map (Projects Nothing) (s "projects" <?> Query.string "q" )
-        , Parser.map (\p -> Projects p Nothing) (Parser.map Just (s "projects" </> string ))
+        , Parser.map (\r-> Projects (Just r) Nothing ) (s "projects" </> string)
+        , Parser.map (\r p -> Projects (Just r) (if p == "" then Nothing else (Just p))) (s "projects" </> string </> string )
         , Parser.map (Blog Nothing) (s "blog")
         , Parser.map Blog <| Parser.map Just (s "blog" </> string)
         , Parser.map Links (s "resources")

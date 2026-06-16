@@ -1,7 +1,4 @@
-module Pages.Home.Home exposing (..)
-import Url exposing (..)
-import Browser exposing (..)
-import Browser.Navigation as Nav
+module Pages.Home.Init exposing (..)
 import Html exposing ( h1
                      , div
                      , text
@@ -25,12 +22,23 @@ import Json.Decode exposing (Decoder
 import Common exposing (..)
 import Components.HtmlList as HtmlList
 import Pages.Home.RecentItems as RecentItems
-import Pages.Home.Common exposing (..)
 import Html.Attributes exposing (default)
 import Route
 
-type alias Model = Pages.Home.Common.Model
+-- model
+type alias About =
+    { title : String
+    , subtitle : String
+    , about : String
+    , interests : List String
+    } 
 
+type alias Model =
+    { about : About
+    , recentItems : List String
+    }
+
+-- init
 init : Value -> Model
 init flags =
     let
@@ -41,12 +49,15 @@ init flags =
              about
              [longtext, longtext]
 
+-- update
 update : String -> Model -> (Model, Cmd msg)
 update msg model =
     case (msg, model) of
         (_, m) ->
             (m, Cmd.none)
     
+
+-- view
 view : Model -> Html msg
 view model =
     div [class "homepage"] [ div [ class "home_me section"] [ h1 [class "title"] [ span [ class "logo" ][text "𝔡"], text model.about.title ]
@@ -56,11 +67,10 @@ view model =
                            , div [ class "about_me section" ] [ text model.about.about ] 
                            , div [ class "section" ] [ HtmlList.view False "default_ul_list_style" "" model.about.interests]
                            , div [ class "section home_recent" ] [ p [][text "Recent Items"]
-                                                                , (RecentItems.view model)
-                                                                ]
+                                                                 , (RecentItems.view model.recentItems)
+                                                                 ]
                             
                            ]
-
 rootDecoder : Decoder About
 rootDecoder =
     (field "home" homeDecoder)

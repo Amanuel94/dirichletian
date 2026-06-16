@@ -13,7 +13,6 @@ type alias ProjectOverview =
     , tags : List String
     , date : String
     , slug : String
-    , paginate : Bool
     }
 
 type alias Model msg =
@@ -24,11 +23,10 @@ type alias Model msg =
 
 view : (Model msg) -> Html msg
 view model
-    = div [ class "project-detail-container" ] [ div [ class "project-detail-meta" ] [ h1 [] [ text model.meta.title ]
-                                                                                     , div [ class "project-detail-date" ] [ text ( model.meta.date
-                                                                                                                                        |> formatYmd
-                                                                                                                                  )
-                                                                                                                           ]
-                                                                                     ]
-                                               , div [ class "project-detail-content" ] [ model.content ]
-                                               ]
+    = div [ class "project-detail-container" ]
+      [ div [ class "project-detail-meta" ]
+            [ h1 [] [ text model.meta.title ]
+            , div [ class "project-detail-date" ] [ text (formatYmd model.meta.date)]
+            ]
+     ,  div [ class "project-detail-content" ] [ model.content ]
+     ]

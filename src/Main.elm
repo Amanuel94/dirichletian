@@ -1,6 +1,5 @@
 module Main exposing (main)
 
--- import Pages.Home as Home exposing (..)
 import Browser exposing (..)
 import Browser.Navigation as Nav
 import Browser.Dom as Dom
@@ -9,18 +8,20 @@ import Html exposing (..)
 import Json.Decode exposing (Value)
 import Task
 
-import Common exposing (About)
 import Components.Body as Body 
 import Components.Sidebar as Sidebar exposing (..)
-import Pages.Home.Home as Home exposing (decodeAbout)
-import Pages.Projects.Root as Projects
+import Pages.Home.Init as Home
+import Pages.Projects.Init as Projects
 import Pages.NotFound as NotFound
 import Route exposing (Route)
 import Content
 
+-- model
+
+-- visual components
 type alias Components  =
     { body : Body.Model
-    , bar : Sidebar.Model -- because it is to be extended
+    , bar : Sidebar.Model
     }
 
 type Page
@@ -32,10 +33,15 @@ type alias Model =
     { components : Components
     , flags: Value
     , key : Nav.Key
+    -- some pages dont require a dedicated content model thus thes contentModel
+    -- is typed Maybe in the main application
     , contentModel : Maybe Content.Model
     , page : Page
     }
 
+-- init
+-- initializes the application with components and routes to the appropriate page
+-- depending on browser url and fragments
 init : Value -> Url -> Nav.Key -> (Model, Cmd Msg) 
 init flags url navKey =
     let
@@ -46,41 +52,49 @@ init flags url navKey =
         contentModel = Nothing
 
     in
-    changeRouteTo (Route.fromUrl url) components navKey flags (Maybe.withDefault "" url.fragment) contentModel 
+        changeRouteTo
+            (Route.fromUrl url)
+            components
+            navKey
+            flags
+            (Maybe.withDefault "" url.fragment)
+            contentModel 
     
 
 changeRouteTo : Maybe Route -> Components -> Nav.Key -> Value -> String -> Maybe Content.Model -> (Model, Cmd Msg)
 changeRouteTo maybeRoute components navKey flags fragment maybeContentModel =
     let
         partial = Model components flags navKey
-        cmd = maybeRoute
+        -- ChangedPage serves as hook to perform actions when the use navigates throughout
+        -- the application
+        hook = maybeRoute
                 |> Maybe.withDefault Route.Home
                 |> Route.routeToTask
                 |> Task.perform ChangedPage
-        internalLink = maybeRoute
-                |> Maybe.withDefault Route.Home
-                |> Route.root
-        in
-            case maybeRoute of
-                Nothing
-                    -> ( partial Nothing NotFound, cmd )
-                Just Route.Home
-                    -> ( partial Nothing (Home (Home.init flags)), Cmd.none )
-                Just (Route.Projects maybeSlug maybeQuery)
-                    -> let
+
+        homeModel = Home.init flags
+    in
+        case maybeRoute of
+            Nothing
+                -> ( partial Nothing NotFound, hook )
+            Just Route.Home
+                -> ( partial Nothing (Home homeModel), Cmd.none )
+            Just (Route.Projects maybeSlug maybeQuery)
+                -> let
                         slug = Maybe.withDefault "" maybeSlug
                         query = Maybe.withDefault "" maybeQuery
+                        ( projectsModel, projectsCmd ) = Projects.init flags
+                                                                       slug query fragment
+                                                                       maybeContentModel
 
-                       in
-                           case Projects.init flags slug query fragment maybeContentModel of
-                                ( subModel, subCmd )
-                                    -> (  partial maybeContentModel (Projects subModel)
-                                        ,  Cmd.batch [ Cmd.map GotProjectsMsg subCmd
-                                                     , cmd
-                                                     ]
-                                       )
-                _
-                    -> (partial Nothing NotFound, cmd)
+                   in
+                    ( partial maybeContentModel (Projects projectsModel)
+                    , Cmd.batch [ Cmd.map GotProjectsMsg projectsCmd
+                                , hook
+                                ]
+                    )
+            _
+                -> (partial Nothing NotFound, hook)
 
 
 type Msg
@@ -112,9 +126,7 @@ update msg model =
             let
 
                 components = model.components
-                barUpdate = Sidebar.update
-                            (Sidebar.ChangeActiveLink internalLink) 
-                            components.bar
+                barUpdate = Sidebar.updateActiveLink internalLink
             in
             case barUpdate of
                 (bar, cmd) ->

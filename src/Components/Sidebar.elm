@@ -1,4 +1,4 @@
-module Components.Sidebar exposing (..) 
+module Components.Sidebar exposing (Model, Msg, init, update, updateActiveLink, view) 
 
 import Html exposing ( Html
                      , div
@@ -21,30 +21,31 @@ type alias Model =
     }
 
 
-listOfLinks : List (Bool -> Link) 
-listOfLinks = [ Link "/" 
-              , Link "/projects"
-              , Link "/blog" 
-              , Link "/resources"
-              , Link "/socials" 
-              ]
+linksPartial : List (Bool -> Link) 
+linksPartial = [ Link "/" 
+               , Link "/projects"
+               , Link "/blog" 
+               , Link "/resources"
+               , Link "/socials" 
+               ]
     
-    
+-- init 
 init : String -> Model
 init str =
-    { links = (List.map (\s -> s ((s False).link == str)) listOfLinks)
-    }
+    { links = (List.map (\partial -> partial ((partial False).link == str)) linksPartial )}
 
+-- update
 type Msg = ChangeActiveLink String
 
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg model =
     case msg of
         ChangeActiveLink link ->
-            ( { model | links = (List.map (\s -> s ((s False).link == link)) listOfLinks) }
+            ( { model | links = (List.map (\partial -> partial ((partial False).link == link)) linksPartial) }
             , Cmd.none
             )
 
+-- view
 view : Model -> Html Msg
 view model =
     let
@@ -56,6 +57,13 @@ view model =
     in 
     div [ Html.Attributes.class "sidebar"] [ ul [ Html.Attributes.class "sidebar-links" ] listItems ]   
 
+
+-- public helpers
+updateActiveLink : String -> (Model, Cmd Msg)
+updateActiveLink link
+    = update (ChangeActiveLink link) { links = [] }
+
+-- internal
 linkToHtml : Link -> Maybe (Html Msg)
 linkToHtml link =
     let

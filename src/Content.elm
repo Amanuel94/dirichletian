@@ -29,7 +29,7 @@ type LoadingState  = LoadingContent | LoadingMeta | PrepareContent | Ready
 type Page = Projects | Blog | Other
 type alias Model =
     { state : LoadingState
-    , meta : Maybe (List Meta)
+    , meta : List Meta
     , source : String
     , slug : String
     , query : String
@@ -47,7 +47,7 @@ init : String -> String -> String -> String -> Page -> (Model, Cmd Msg)
 init  path filename query fragment page =
     ( Model
          LoadingMeta
-         Nothing
+         []
          path
          filename
          query
@@ -63,7 +63,7 @@ init  path filename query fragment page =
 type Msg
     = GotContent String
     | GotMeta String
-    | FetchContent String
+    | FetchContent String String
     | DoEmbed String
     | DoScroll (Html Msg)
     | NoOp String
@@ -82,18 +82,19 @@ update msg_ model =
 
                         slug ->
                             ( LoadingContent
-                            , Task.perform FetchContent (Task.succeed slug) 
+                            , Task.perform (\(r, s) -> FetchContent r s) (Task.succeed (slug, model.query))
                             )
             in
             ( { model | state = loadingState, meta = meta
-                                                        |> List.filter (\r -> case model.query of
-                                                                                  ""
+                                                        |> List.filter (\r -> case (model.slug, model.query) of
+                                                                                  ("", "")
                                                                                     -> True
-                                                                                  q
+                                                                                  ("", q)
                                                                                     -> List.member q r.tags
+                                                                                  (_, _)
+                                                                                    -> True
                                                                             
                                                                         )
-                                                        |> Just
               , raw = Nothing
               }
             , fetchCmd
@@ -115,19 +116,22 @@ update msg_ model =
                 , Task.perform DoScroll (Task.succeed dom)
                 )
 
-        FetchContent slug ->
-            ( { model | state = LoadingContent, slug = slug }
-            , if slug == "" || model.slug == slug  && model.raw /= Nothing then
-                Task.perform GotContent (Task.succeed <| Maybe.withDefault "" model.raw)
-              else
-                  let
-                      contentMeta = selectMeta slug (Maybe.withDefault [] model.meta)
-                      paginate = (Maybe.map (\r -> Maybe.withDefault False r.paginate) contentMeta)
-                                    |> Maybe.withDefault False
-                      suffix = if paginate then "" else ".html"
-                  in
-                        fetch GotContent (model.source ++ slug ++ suffix)
-            )
+        FetchContent slug query ->
+            let
+                contentMeta = selectMeta slug model.meta
+                paginate = (Maybe.map (\r -> Maybe.withDefault False r.paginate) contentMeta)
+                            |> Maybe.withDefault False
+            in
+                if List.length model.meta == 0 then
+                    ( { model | slug = slug, query = query },  fetch GotMeta (model.source ++ metaFilename))
+                else
+                    ( { model | state = LoadingContent, slug = slug, query = query, paginate = paginate }
+                    , if slug == "" || model.slug == slug && model.query == query && model.raw /= Nothing then
+                        Task.perform GotContent (Task.succeed <| Maybe.withDefault "" model.raw)
+                    else
+                        Cmd.batch [ fetch GotContent (model.source ++ slug ++ (if query /= "" then "/" ++ query else "" ) ++ ".html")
+                                ]
+                    )
 
         DoScroll dom ->
             let
@@ -154,6 +158,35 @@ update msg_ model =
         _ ->
             ( model, Cmd.none )
 
+getOrCreate : String -> String -> String -> String -> Page -> Maybe Model -> (Model, Cmd Msg)
+getOrCreate source slug query fragment page maybeModel =
+    let
+        ( model, cmd ) = init source slug query fragment page 
+    in
+        case maybeModel of
+            Nothing
+                -> ( model, cmd )
+            Just oldModel
+                -> if oldModel.page == page then
+                       update (FetchContent slug query)
+                              { oldModel | slug = slug, query = query, fragment = fragment
+                              , meta = computeMetas slug query oldModel
+                              }
+                   else
+                       ( model, cmd )
+                   
+    
+
+computeMetas : String -> String -> Model -> List Meta
+computeMetas slug query model
+    = case ( slug, query ) of
+          ( _, "" )
+              -> model.meta
+          ( "", q )
+              -> model.meta
+                    |> List.filter (List.member q << .tags)
+          _
+              -> model.meta
 
 selectMeta : String -> List Meta -> Maybe Meta
 selectMeta key metas

@@ -215,7 +215,8 @@ a {
     min-width: var(--sidebar-width);
     /* min-height: 100%; */
     padding-left: var(--pad-auto);
-    /* font-family: var(--font-mono); */
+    font-family: var(--font-mono);
+    font-size: 12px;
 }
 
 .sidebar-links {
