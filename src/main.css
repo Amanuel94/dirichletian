@@ -443,6 +443,12 @@ a {
     margin-top: 0;
 }
 
+embed-matter img {
+    display: block;
+    align-self:  center;
+    margin: auto;
+}
+
 /* /\* tango *\/ */
 /* code span.al { color: #ef2929; }  */
 /* code span.an { color: #8f5902; font-weight: bold; font-style: italic; }  */

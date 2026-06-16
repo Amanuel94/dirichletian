@@ -45,7 +45,7 @@ init flags slug query fragment maybeContentModel =
                                             source slug query fragment
                                             Content.Projects maybeContentModel
         model = Model
-                    (List.map metaToOverview contentModel.meta)
+                    (List.map metaToOverview contentModel.metas)
                     Nothing
                     contentModel
     in
@@ -59,12 +59,12 @@ update msg model =
         GotContentMsg contentMsg
             -> let
                   ( contentModel, contentCmd ) = Content.update contentMsg model.contentModel        
-                  ( indices, content ) = ( contentModel.meta, contentModel.dom )
+                  ( indices, content ) = ( contentModel.metas, contentModel.dom )
                   key = if model.contentModel.query /= "" then
                             model.contentModel.slug ++ "/index"
                         else
                             model.contentModel.slug
-                  contentIndex = Content.selectMeta key model.contentModel.meta
+                  contentIndex = Content.selectMeta key model.contentModel.metas
                   detail = Maybe.map metaToOverview contentIndex
                             |> Maybe.map (\overview -> { meta = overview
                                                        , content = Html.map GotContentMsg content

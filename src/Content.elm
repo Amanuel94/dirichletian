@@ -29,7 +29,7 @@ type LoadingState  = LoadingContent | LoadingMeta | PrepareContent | Ready
 type Page = Projects | Blog | Other
 type alias Model =
     { state : LoadingState
-    , meta : List Meta
+    , metas : List Meta
     , source : String
     , slug : String
     , query : String
@@ -43,6 +43,9 @@ type alias Model =
 metaFilename : String
 metaFilename = "index_meta.yaml"
 
+-- init
+-- On initalization fetches metadata and loads content if
+-- slug and query are obtained from the url
 init : String -> String -> String -> String -> Page -> (Model, Cmd Msg)
 init  path filename query fragment page =
     ( Model
@@ -56,45 +59,35 @@ init  path filename query fragment page =
          fragment
          page
          False
-         
-    , fetch GotMeta (path ++ metaFilename)
+    , fetch GotMetas (path ++ metaFilename)
     )
 
 type Msg
     = GotContent String
-    | GotMeta String
+    | GotMetas String
     | FetchContent String String
     | DoEmbed String
     | DoScroll (Html Msg)
     | NoOp String
 
 update : Msg -> Model -> (Model, Cmd Msg)
-update msg_ model =
-    case msg_ of
-        GotMeta str ->
+update msg model =
+    case msg of
+        GotMetas str ->
             let
-                meta = (parseMeta str)
-
-                ( loadingState, fetchCmd ) =
-                    case model.slug of
-                        "" ->
-                            ( Ready, Cmd.none )
-
-                        slug ->
-                            ( LoadingContent
-                            , Task.perform (\(r, s) -> FetchContent r s) (Task.succeed (slug, model.query))
-                            )
+                metas = parseMeta str
+                ( loadingState, fetchCmd ) = case model.slug of
+                                                "" ->
+                                                    ( Ready, Cmd.none )
+                                                slug ->
+                                                    ( LoadingContent
+                                                    , Task.perform
+                                                        (\(r, s) -> FetchContent r s)
+                                                        (Task.succeed (slug, model.query))
+                                                    )
             in
-            ( { model | state = loadingState, meta = meta
-                                                        |> List.filter (\r -> case (model.slug, model.query) of
-                                                                                  ("", "")
-                                                                                    -> True
-                                                                                  ("", q)
-                                                                                    -> List.member q r.tags
-                                                                                  (_, _)
-                                                                                    -> True
-                                                                            
-                                                                        )
+            ( { model | state = loadingState
+              , metas = computeMetas model.slug model.query metas
               , raw = Nothing
               }
             , fetchCmd
@@ -107,10 +100,9 @@ update msg_ model =
 
         DoEmbed str ->
             let
-                dom = (Html.node "raw-html"
+                dom = Html.node "embed-matter"
                                 [ Html.Attributes.property "content" (Encode.string str) ]
                                 []
-                      )
             in
                 ( model
                 , Task.perform DoScroll (Task.succeed dom)
@@ -118,19 +110,24 @@ update msg_ model =
 
         FetchContent slug query ->
             let
-                contentMeta = selectMeta slug model.meta
-                paginate = (Maybe.map (\r -> Maybe.withDefault False r.paginate) contentMeta)
-                            |> Maybe.withDefault False
+                -- get 'slug's meta data
+                contentMeta = selectMeta slug model.metas
+                -- if query contains file extension dont add one
+                hasExt = String.split "." query
+                         |> List.length
+                         |> (<) 1
             in
-                if List.length model.meta == 0 then
-                    ( { model | slug = slug, query = query },  fetch GotMeta (model.source ++ metaFilename))
+                
+                -- at times the app refreshes when trying to fetch remote content thus we need to check
+                -- the metas are not lost or fetch them if so
+                if List.length model.metas == 0 then
+                    ( { model | slug = slug, query = query },  fetch GotMetas (model.source ++ metaFilename))
                 else
-                    ( { model | state = LoadingContent, slug = slug, query = query, paginate = paginate }
-                    , if slug == "" || model.slug == slug && model.query == query && model.raw /= Nothing then
+                    ( { model | state = LoadingContent, slug = slug, query = query }
+                    , if slug == "" || (model.slug == slug && model.query == query && model.raw /= Nothing) then
                         Task.perform GotContent (Task.succeed <| Maybe.withDefault "" model.raw)
                     else
-                        Cmd.batch [ fetch GotContent (model.source ++ slug ++ (if query /= "" then "/" ++ query else "" ) ++ ".html")
-                                ]
+                        fetch GotContent (model.source ++ slug ++ (if query /= "" then "/" ++ query else "" ) ++ if hasExt then "" else ".html")
                     )
 
         DoScroll dom ->
@@ -169,24 +166,24 @@ getOrCreate source slug query fragment page maybeModel =
             Just oldModel
                 -> if oldModel.page == page then
                        update (FetchContent slug query)
-                              { oldModel | slug = slug, query = query, fragment = fragment
-                              , meta = computeMetas slug query oldModel
+                              { oldModel | fragment = fragment
+                              , metas = computeMetas slug query oldModel.metas
                               }
                    else
                        ( model, cmd )
                    
     
 
-computeMetas : String -> String -> Model -> List Meta
-computeMetas slug query model
+computeMetas : String -> String -> List Meta -> List Meta
+computeMetas slug query metas
     = case ( slug, query ) of
           ( _, "" )
-              -> model.meta
+              -> metas
           ( "", q )
-              -> model.meta
+              -> metas
                     |> List.filter (List.member q << .tags)
           _
-              -> model.meta
+              -> metas
 
 selectMeta : String -> List Meta -> Maybe Meta
 selectMeta key metas

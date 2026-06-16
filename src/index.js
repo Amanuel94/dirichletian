@@ -3,7 +3,7 @@ import { Elm } from './Main.elm';
 
 async function startElm() {
 
-    customElements.define('raw-html', class extends HTMLElement {
+    customElements.define('embed-matter', class extends HTMLElement {
         set content(html) {
             this.insertAdjacentHTML('beforeend', html);
         }
