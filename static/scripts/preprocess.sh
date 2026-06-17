@@ -3,9 +3,9 @@
 # lua preprocess_typst.lua doc.typ doc_out.typ public/img /img public/img
 
 CONTENT_PATH="static/content/projects/";
-SCRIPT_PATH=$CONTENT_PATH"preprocessor-typst.lua";
-INPUT_PATH=$CONTENT_PATH"ignore/hilbert-wu-notes-raw.typ";
-OUTPUT_NAME="hilbert-wu-notes.typ";
+SCRIPT_PATH="static/scripts/preprocessor-tex.lua";
+INPUT_PATH=$CONTENT_PATH"ignore/serg-lang-algebra-notes.tex";
+OUTPUT_NAME="serg-lang-iii-solns.tex";
 OUTPUT_PATH=$CONTENT_PATH$OUTPUT_NAME;
 SAVE_DIR="public/img";
 REF_PRFIX="/img"

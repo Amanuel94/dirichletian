@@ -12,6 +12,7 @@ local IGNORE_DIR = "ignore"
 local CONTENT_SRC_ROOT_DIR = "static/content/"
 local CONTENT_DEST_ROOT_DIR = "public/content/"
 local META_DIR_NAME=  "meta"
+local OPTS_DIR_NAME=  "options"
 local INDEX_META_FILENAME = "index_meta.yaml"
 local SUPPORTED_FROM_EXTENSIONS = {"org", "typ", "tex"}
 local LOG_LVLS = {"info", "warn", "error"}
@@ -159,6 +160,14 @@ function getmetafilepath(content_path, ext)
    return metafile_path
 end
 
+
+function getoptsfilepath(content_path, ext)
+   dir, basename = path.splitpath(content_path)
+   filename, _ = path.splitext(basename) 
+   optsfile_path = path.join(dir, OPTS_DIR_NAME, filename .. ".yaml")
+   return optsfile_path
+end
+
 function getmetadata(metafile_path)
    if not metafile_path or not path.isfile(metafile_path) then
       return nil
@@ -186,11 +195,14 @@ function outputname(fullpath, paginate)
 end
 
 
-function build(fullpath, output_filename, defaults_filename)
+function build(fullpath, output_filename, defaults_filename, opts_filepath)
    cmd = ""
    cmd = cmd .. "pandoc"
    if defaults_filename then
       cmd = cmd .. " --defaults " .. defaults_filename
+   end
+   if path.exists(opts_filepath) then
+      cmd = cmd .. " --defaults " .. opts_filepath
    end
 
    cmd = cmd .. " -o " .. output_filename
@@ -277,6 +289,7 @@ function main(args)
          local ext = string.sub(s, 2, #s)
          if extisdefined(ext) then
             local metafile_path = getmetafilepath(fullpath, ext)
+            local optsfile_path = getoptsfilepath(fullpath, ext)
             local metadata = getmetadata(metafile_path)
             local defaults_filename = getdefaults(
                ext,
@@ -284,7 +297,7 @@ function main(args)
                metadata and metadata.paginate
             )
             local output_filename = outputname(fullpath, metadata and metadata.paginate)
-            local res = build(fullpath, output_filename, defaults_filename)
+            local res = build(fullpath, output_filename, defaults_filename, optsfile_path)
             table.insert(content_handles, {res, fullpath, defaults_filename, metafile_path, ext})
          end
       end
