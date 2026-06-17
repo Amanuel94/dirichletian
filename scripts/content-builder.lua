@@ -280,7 +280,6 @@ function main(args)
    local content_handles = {}
    local meta_handles = {}
 
-   -- Pass 1: launch all build processes
    for fullpath in path.each(CONTENT_SRC_ROOT_DIR, "f", opts) do
       dirname = path.dirname(fullpath)
       _, parent = path.split(dirname)
@@ -303,7 +302,6 @@ function main(args)
       end
    end
 
-   -- Pass 2: collect build results and launch indexing processes
    for _, v in ipairs(content_handles) do
       local handle, fullpath, defaults_filename, metafile_path, ext = table.unpack(v)
       local res = handle:close()
@@ -320,7 +318,6 @@ function main(args)
       end
    end
 
-   -- Pass 3: collect indexing results
    for _, v in ipairs(meta_handles) do
       local handle, fullpath, metafile_path, meta_defaults_filename = table.unpack(v)
       local meta_res = handle:close()

@@ -8,3 +8,7 @@ type alias Link =
     { link : String
     , current : Bool
     }
+
+
+metaFilename : String
+metaFilename = "index_meta.yaml"

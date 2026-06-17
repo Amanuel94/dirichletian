@@ -11,6 +11,7 @@ import Browser.Dom as Dom
 
 import Components.EmptyElement as EmptyElement
 import Api exposing (fetch)
+import Common exposing (metaFilename)
 
 
 type alias Meta =
@@ -38,9 +39,6 @@ type alias Model =
     , page : Page
     , paginate : Bool
     }
-
-metaFilename : String
-metaFilename = "index_meta.yaml"
 
 -- init
 -- On initalization fetches metadata and loads content if

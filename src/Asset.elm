@@ -1,4 +1,4 @@
-module Asset exposing (Image, loading, decoration, src)
+module Asset exposing (Image, loading, decoration, src, homeDecoration)
 
 import Html exposing (Attribute, Html)
 import Html.Attributes as Attr
@@ -20,6 +20,10 @@ error =
 loading : Image
 loading =
     image "infinite-spinner.svg"
+
+homeDecoration : Image
+homeDecoration =
+    image "dirichlet-contour.png"
 
 
 decoration : String -> Image

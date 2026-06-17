@@ -1,10 +1,10 @@
 module Components.Body exposing (init, Model, view) 
 
-import Html exposing (Html,div, text, p)
+import Html exposing (Html,div, text, img, p)
 import Html.Attributes exposing (class)
 
 import Components.SocialsList as SocialsList
-
+import Asset
 import Json.Decode exposing (Value, Decoder, field, string, map, map4, decodeValue, maybe)
 
 type alias Model = { socials : SocialsList.Model }
@@ -21,7 +21,7 @@ init flags =
 
 view : Model -> (Html msg) -> Html msg
 view model content =
-    div[ class "container"] [ div [ class "main" ] [ content ]
+    div[ class "container"] [ div [ class "main" ] [ content]
                             , div [ class "footer" ][ p[][ text "Copyright 2026 © Amanuel Tewodros Getachew. All rights reserved." ]
                                                     , SocialsList.view model.socials  [ "email"
                                                                                       , "github"

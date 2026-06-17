@@ -6,6 +6,7 @@ import Html exposing ( h1
                      , p
                      , span
                      , iframe
+                     , img
                      )
 
 import Html.Attributes exposing ( class
@@ -21,9 +22,9 @@ import Json.Decode exposing (Decoder
 
 import Common exposing (..)
 import Components.HtmlList as HtmlList
-import Pages.Home.RecentItems as RecentItems
 import Html.Attributes exposing (default)
 import Route
+import Asset
 
 -- model
 type alias About =
@@ -35,19 +36,16 @@ type alias About =
 
 type alias Model =
     { about : About
-    , recentItems : List String
     }
 
 -- init
 init : Value -> Model
 init flags =
     let
-        longtext = "Suscipit perspiciatis mollitia quis ipsum. Ullam est aliquid sed voluptates"
         about = decodeAbout flags  
     in
         Model
              about
-             [longtext, longtext]
 
 -- update
 update : String -> Model -> (Model, Cmd msg)
@@ -62,14 +60,12 @@ view : Model -> Html msg
 view model =
     div [class "homepage"] [ div [ class "home_me section"] [ h1 [class "title"] [ span [ class "logo" ][text "𝔡"], text model.about.title ]
                                     , div [ class "subtitle" ] [ text model.about.subtitle ]
+                                    , img [ Asset.src Asset.homeDecoration, class "home-decoration" ][]
                                     ]
+                            
                            , div [ class "logo-container" ] [ ] 
                            , div [ class "about_me section" ] [ text model.about.about ] 
                            , div [ class "section" ] [ HtmlList.view False "default_ul_list_style" "" model.about.interests]
-                           , div [ class "section home_recent" ] [ p [][text "Recent Items"]
-                                                                 , (RecentItems.view model.recentItems)
-                                                                 ]
-                            
                            ]
 rootDecoder : Decoder About
 rootDecoder =
