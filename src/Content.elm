@@ -3,7 +3,6 @@ module Content exposing (..)
 import Http
 import Html exposing (Html, text, div)
 import Html.Attributes
-import Html.Parser as HtmlParser
 import Yaml.Decode exposing (Decoder, list, field, map8, string, fromString, bool, maybe)
 import Json.Encode as Encode 
 import Task
@@ -87,7 +86,7 @@ update msg model =
                                                     )
             in
             ( { model | state = loadingState
-              , metas = computeMetas model.slug model.query metas
+              , metas = metas
               , raw = Nothing
               }
             , fetchCmd
@@ -167,7 +166,7 @@ getOrCreate source slug query fragment page maybeModel =
                 -> if oldModel.page == page then
                        update (FetchContent slug query)
                               { oldModel | fragment = fragment
-                              , metas = computeMetas slug query oldModel.metas
+                              , metas = oldModel.metas
                               }
                    else
                        ( model, cmd )

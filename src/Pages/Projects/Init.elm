@@ -111,6 +111,12 @@ view model =
                                     else
                                         EmptyElement.view ) ::
                                     ( model.overviews
+                                            |> List.filter ( \r -> case model.contentModel.query of
+                                                                       ""
+                                                                         -> True
+                                                                       q
+                                                                         -> List.member q r.tags 
+                                                           )
                                             |> List.map (Card.view ("/projects/")
                                                             << overviewToCardModel)
                                     )
