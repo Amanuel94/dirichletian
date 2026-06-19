@@ -3,7 +3,7 @@ module Pages.Projects.Init exposing (..)
 import Json.Decode exposing (Decoder, Value, field,  string, decodeValue)
 import Browser exposing (..)
 import Browser.Navigation as Nav
-import Html exposing (Html, div, p, text, h1, a, img)
+import Html exposing (Html, div, p, text, h1, a, img, ul, li, nav)
 import Html.Attributes exposing (class, href)
 
 import Asset
@@ -72,7 +72,10 @@ update msg model =
                 in
                     ( { model
                       | contentModel = contentModel
-                      , overviews = List.map metaToOverview indices
+                      , overviews =  indices
+                                        |> List.map metaToOverview
+                                        |> List.sortBy (.date) 
+                                        |> List.reverse
                       , detail = detail
                       }
                     , Cmd.map GotContentMsg contentCmd
@@ -103,29 +106,39 @@ view model =
             else
                 case model.detail of
                     Nothing
-                        -> [ h1 [ class "project-heading" ] [ pageHeading ]
-                            , p [ class "projects-sub" ] [ pageDescription ] 
-                            , div [ class "projects-overviews" ]
-                                ( ( if model.contentModel.query /= "" && model.contentModel.slug == "" then
-                                        p [ class "filter-info" ] [text ("Showing results tagged '" ++ model.contentModel.query ++ "'" )]
-                                    else
-                                        EmptyElement.view ) ::
-                                    ( model.overviews
-                                            |> List.filter ( \r -> case model.contentModel.query of
-                                                                       ""
-                                                                         -> True
-                                                                       q
-                                                                         -> List.member q r.tags 
-                                                           )
-                                            |> List.map (Card.view ("/projects/")
-                                                            << overviewToCardModel)
-                                    )
-                                )
+                        -> [ div [ ] [ h1 [ class "project-heading" ] [ pageHeading ]
+                                     , p [ class "projects-sub" ] [ pageDescription ]
+                                     , div [ class "projects-overviews" ]
+                                         ( ( if model.contentModel.query /= "" && model.contentModel.slug == "" then
+                                                 p [ class "filter-info" ] [text ("Showing results tagged '" ++ model.contentModel.query ++ "'" )]
+                                             else
+                                                 EmptyElement.view ) ::
+                                                        ( model.overviews
+                                                                |> applyQuery model.contentModel.query
+                                                                |> List.map (Card.view ("/projects/")
+                                                                                 << overviewToCardModel)
+                                                        )
+                                         )
+                                     ]
+                            , nav [ class "projects-nav" ] [ ul [ class "projects-nav-ul" ] (List.map ( \x -> li [][ a [ href ("#" ++ x.slug) ] [ text (x.title) ] ]
+                                                                    ) (applyQuery model.contentModel.query model.overviews)
+                                                          )
+                                      ]
                             ]
                     Just detail
                         -> [Detail.view detail]
 
 -- helpers
+
+applyQuery : String -> List ProjectOverview -> List ProjectOverview
+applyQuery query metas =
+    metas
+        |> List.filter ( \r -> case query of
+                                    ""
+                                      -> True
+                                    q
+                                      -> List.member q r.tags
+                                                                               )
 
 sourceDecoder : Decoder String
 sourceDecoder =

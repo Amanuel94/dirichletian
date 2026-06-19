@@ -1,7 +1,7 @@
 module Components.Card exposing (..)
 
 import Html exposing (Html, div, ul, li, i, h2, text, a, p, span)
-import Html.Attributes exposing (class, href)
+import Html.Attributes exposing (class, href, id)
 
 import Common exposing (..)
 import Components.EmptyElement as EmptyElement
@@ -19,7 +19,7 @@ type alias Model =
 
 view : String -> Model -> Html msg
 view base model =
-    div [ class "card"]
+    div [ class "card", id model.slug]
         [ h2 [ class "card-title" ] [ a [ href (base ++ model.slug) ][text model.title ] ]
         , div [ class "card-subtitle" ] [ text model.subtitle ]
         , div [ class "card-subtitle2" ] << List.singleton << text
