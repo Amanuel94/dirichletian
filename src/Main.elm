@@ -15,6 +15,7 @@ import Pages.Projects.Init as Projects
 import Pages.NotFound as NotFound
 import Route exposing (Route)
 import Content
+import Ports exposing (scrollEventListener)
 
 -- model
 
@@ -103,6 +104,7 @@ type Msg
     | ChangedPage String
     | GotSidebarMsg Sidebar.Msg
     | GotProjectsMsg Projects.Msg
+    | GotScroll
     | NoOp String
 
 update : Msg -> Model -> (Model, Cmd Msg)
@@ -174,7 +176,8 @@ updateWith model toModel gotMsg subUpdate =
                         
 subscriptions : Model -> Sub Msg
 subscriptions model =
-    Sub.none
+     -- scrollEventListener (\_ -> GotScroll)
+     Sub.none
                         
 view : Model -> Document Msg
 view model =

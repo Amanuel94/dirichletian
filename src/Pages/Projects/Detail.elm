@@ -1,6 +1,6 @@
 module Pages.Projects.Detail exposing (..)
 
-import Html exposing (Html, h1, div, text)
+import Html exposing (Html, h1, hr, div, text)
 import Html.Attributes exposing (class)
 import Utils.DateUtils exposing (formatYmd)
 
@@ -27,6 +27,7 @@ view model
       [ div [ class "project-detail-meta" ]
             [ h1 [] [ text model.meta.title ]
             , div [ class "project-detail-date" ] [ text (formatYmd model.meta.date)]
+            , hr [][] 
             ]
      ,  div [ class "project-detail-content" ] [ model.content ]
      ]

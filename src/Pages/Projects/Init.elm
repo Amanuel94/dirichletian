@@ -3,8 +3,10 @@ module Pages.Projects.Init exposing (..)
 import Json.Decode exposing (Decoder, Value, field,  string, decodeValue)
 import Browser exposing (..)
 import Browser.Navigation as Nav
+import Browser.Dom as Dom
 import Html exposing (Html, div, p, text, h1, a, img, ul, li, nav)
-import Html.Attributes exposing (class, href)
+import Html.Attributes exposing (class, href, id)
+import Task
 
 import Asset
 import Common
@@ -22,6 +24,7 @@ type alias Model =
 
 type Msg
     = GotContentMsg Content.Msg
+    | RepositionNav
     | NoOp String
 
 pageHeading : Html Msg
@@ -80,6 +83,15 @@ update msg model =
                       }
                     , Cmd.map GotContentMsg contentCmd
                     )
+        RepositionNav
+            -> if model.detail /= Nothing then
+                   ( model, Cmd.none )
+               else
+                   ( model
+                   , Dom.getViewportOf "projects-nav-ul"
+                       |> Task.andThen (\vp -> Dom.setViewportOf "projects-nav-ul" 0 0)
+                       |> Task.attempt (\_ -> NoOp "Reposition Done")
+                   )
         _
             -> ( model, Cmd.none )
 
@@ -120,9 +132,10 @@ view model =
                                                         )
                                          )
                                      ]
-                            , nav [ class "projects-nav" ] [ ul [ class "projects-nav-ul" ] (List.map ( \x -> li [][ a [ href ("#" ++ x.slug) ] [ text (x.title) ] ]
+                            , nav [ class "projects-nav" ] [ ul [ class "projects-nav-ul", id "projects-nav-ul"]
+                                                           ( List.map ( \x -> li [][ a [ href ("#" ++ x.slug) ] [ text (x.title) ] ]
                                                                     ) (applyQuery model.contentModel.query model.overviews)
-                                                          )
+                                                           )
                                       ]
                             ]
                     Just detail
