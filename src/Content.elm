@@ -22,7 +22,7 @@ type alias Meta =
     , tags: List String
     , status: String
     , slug : String
-    , paginate: Maybe Bool
+    , toc: Maybe Bool
     }
     
 type LoadingState  = LoadingContent | LoadingMeta | PrepareContent | Ready
@@ -37,7 +37,7 @@ type alias Model =
     , dom : Html Msg
     , fragment : String
     , page : Page
-    , paginate : Bool
+    , toc : Maybe (Html Msg)
     }
 
 -- init
@@ -55,12 +55,13 @@ init  path filename query fragment page =
          EmptyElement.view
          fragment
          page
-         False
+         Nothing
     , fetch GotMetas (path ++ metaFilename)
     )
 
 type Msg
     = GotContent String
+    | GotToc String String
     | GotMetas String
     | FetchContent String String
     | DoEmbed String
@@ -94,6 +95,16 @@ update msg model =
             ( { model | raw = Just str, state = PrepareContent }
             , Task.perform DoEmbed (Task.succeed str)
             )
+        GotToc slug tocRaw
+            -> if model.slug /= slug then
+                   ( { model | toc = Nothing }, Cmd.none )
+               else
+                   ( { model | toc = Just ( Html.node "embed-matter"
+                                                [ Html.Attributes.property "content" (Encode.string tocRaw) ] []
+                                          )
+                     }
+                   , Cmd.none
+                   )
 
         DoEmbed str ->
             let
@@ -113,6 +124,7 @@ update msg model =
                 hasExt = String.split "." query
                          |> List.length
                          |> (<) 1
+                hasToc = Maybe.withDefault False (Maybe.andThen (.toc) contentMeta)
             in
                 
                 -- at times the app refreshes when trying to fetch remote content thus we need to check
@@ -120,11 +132,16 @@ update msg model =
                 if List.length model.metas == 0 then
                     ( { model | slug = slug, query = query },  fetch GotMetas (model.source ++ metaFilename))
                 else
-                    ( { model | state = LoadingContent, slug = slug, query = query }
+                    ( { model | state = LoadingContent, slug = slug, query = query, toc = if model.slug /= slug then Nothing else model.toc }
                     , if slug == "" || (model.slug == slug && model.query == query && model.raw /= Nothing) then
                         Task.perform GotContent (Task.succeed <| Maybe.withDefault "" model.raw)
                     else
-                        fetch GotContent (model.source ++ slug ++ (if query /= "" then "/" ++ query else "" ) ++ if hasExt then "" else ".html")
+                        Cmd.batch [ fetch GotContent (model.source ++ slug ++ (if query /= "" then "/" ++ query else "" ) ++ if hasExt then "" else ".html")
+                                  , if hasToc then
+                                        fetch (GotToc slug) (model.source ++ "toc/" ++ slug ++ (if query /= "" then "/" ++ query else "" ) ++ if hasExt then "" else ".html")
+                                    else
+                                        Cmd.none
+                                  ]
                     )
 
         DoScroll dom ->
@@ -188,6 +205,10 @@ selectMeta key metas
       |> List.filter (\x -> x.slug == key)
       |> List.head
 
+isNewContent : String -> String -> Model -> Bool
+isNewContent slug query model =
+    (slug == model.slug) && (query == model.query) 
+
 toHeadingViewport : (Result Dom.Error () -> msg) -> String -> Cmd msg
 toHeadingViewport f fragment =
     -- change the browser viewport to the viewport of the heading
@@ -206,7 +227,7 @@ decodeMeta =
         (field "tags" (list string))
         (field "status" string)
         (field "slug" string)
-        (maybe (field "paginate" bool))
+        (maybe (field "toc" bool))
 
 decodeMetas : Decoder (List Meta)
 decodeMetas = (list decodeMeta)

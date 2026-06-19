@@ -15,18 +15,15 @@ import Components.EmptyElement as EmptyElement
 import Content
 import Content exposing (Page(..))
 import Pages.Projects.Detail as Detail exposing (..)
+import Pages.Projects.Detail exposing (Msg(..))
 
 type alias Model =
     { overviews : List ProjectOverview
-    , detail : Maybe (Detail.Model Msg)
+    , detail : Maybe (Detail.Model)
     , contentModel : Content.Model
     }
 
-type Msg
-    = GotContentMsg Content.Msg
-    | RepositionNav
-    | NoOp String
-
+type alias Msg = Detail.Msg
 pageHeading : Html Msg
 pageHeading = text "Completed and Ongoing Projects"
 
@@ -71,6 +68,8 @@ update msg model =
                   detail = Maybe.map metaToOverview contentIndex
                             |> Maybe.map (\overview -> { meta = overview
                                                        , content = Html.map GotContentMsg content
+                                                       , toc = contentModel.toc
+                                                                    |> Maybe.map ( Html.map GotContentMsg)
                                                        })
                 in
                     ( { model
@@ -109,7 +108,7 @@ view model =
                              _
                                  -> ""
     in
-        div [ class ("projects-root" ++ if model.detail /= Nothing then " projects-detail" else "") ] <|
+        div [ class (if model.detail /= Nothing then " projects-detail" else "projects-root") ] <|
             if model.contentModel.state /= Content.Ready then
                 [ div [ class "infinite-spinner"] [ img [ Asset.src Asset.loading, class "infinite-spinner"][]
                                                   , div [  ] [ text loadingMessage ]

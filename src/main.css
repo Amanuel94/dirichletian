@@ -436,16 +436,31 @@ html::-webkit-scrollbar {
 .projects-root {
     display: flex;
     flex-direction: row;
-    max-width: 75%;    
+    max-width: 75%;
 }
 
-.projects-detail {
-    max-width: 80%;
+.project-detail {
+}
+
+.project-detail-super {
+    display: flex;
+    flex-direction: row;
+    max-width: 65%;
+}
+
+.project-detail-super-without-toc {
     margin: auto;
 }
 
-.project-detail-container {
-    min-width: 100%;
+
+.projects-detail-toc {
+    position: fixed;
+    right: 0rem;
+    max-height: 90vh;
+    max-width: 30%;
+    overflow-y: scroll ;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
 .projects-main {

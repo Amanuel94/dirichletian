@@ -180,6 +180,16 @@ function getmetadata(metafile_path)
    return metadata
 end
 
+function parseopts(optsfilepath)
+   if not optsfilepath or not path.isfile(optsfilepath) then
+      return nil
+   end
+   local f = io.open(optsfilepath, "r") 
+   opts = lyaml.load(f:read("a"))
+   f:close()
+   return opts
+end
+
 function getrelativedir(fullpath)
    cwd = path.join(path.currentdir(), CONTENT_SRC_ROOT_DIR)
    dir_relative = string.sub(dir, #cwd+1)
@@ -353,7 +363,7 @@ function main(args)
          log("Indexing meta for " .. fullpath, "info")
          local meta_defaults_filename = getdefaults(ext, true, false)
          local meta_res = build_index_meta(fullpath, metafile_path, meta_defaults_filename)
-         table.insert(meta_handles, {meta_res, fullpath, metafile_path, meta_defaults_filename, defaults_filename})
+         table.insert(meta_handles, {meta_res, fullpath, metafile_path, meta_defaults_filename, defaults_filename, ext})
          ok_count = ok_count + 1
       else
          log(string.format("Failed to build content for %s", fullpath), "error")
@@ -362,17 +372,22 @@ function main(args)
    end
 
    for _, v in ipairs(meta_handles) do
-      local handle, fullpath, metafile_path, meta_defaults_filename, defaults_filename = table.unpack(v)
+      local handle, fullpath, metafile_path, meta_defaults_filename, defaults_filename, ext = table.unpack(v)
       local meta_res = handle:close()
       if meta_res == 0 then
          log(string.format("Successfully indexed content for %s using %s", metafile_path, meta_defaults_filename), "info")
       else
          log(string.format("Failed to index content for %s", fullpath), "warn")
       end
-      log("Creating table of contents for " .. fullpath, "info")
-      local toc_filename = tocfilename(fullpath)
-      local toc_res = build_toc(fullpath, toc_filename, defaults_filename)
-      table.insert(toc_handles, {toc_res, fullpath})
+
+      local optsfilepath = getoptsfilepath(fullpath, ext)
+      local opts = parseopts(optsfilepath)
+      if opts and opts.toc then
+         log("Creating table of contents for " .. fullpath, "info")
+         local toc_filename = tocfilename(fullpath)
+         local toc_res = build_toc(fullpath, toc_filename, defaults_filename)
+         table.insert(toc_handles, {toc_res, fullpath})
+      end
    end
 
    for _, v in ipairs(toc_handles) do
