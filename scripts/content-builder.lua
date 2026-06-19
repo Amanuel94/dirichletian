@@ -11,6 +11,8 @@ local STATIC_FILES_DIR = "static/"
 local IGNORE_DIR = "ignore"
 local CONTENT_SRC_ROOT_DIR = "static/content/"
 local CONTENT_DEST_ROOT_DIR = "public/content/"
+local TOC_DIR_NAME = "toc"
+local TOC_TEMPLATE_PATH = "static/templates/table-of-content.html"
 local META_DIR_NAME=  "meta"
 local OPTS_DIR_NAME=  "options"
 local INDEX_META_FILENAME = "index_meta.yaml"
@@ -195,6 +197,13 @@ function outputname(fullpath, paginate)
 end
 
 
+function tocfilename(fullpath)
+   dir, basename = path.split(fullpath)
+   filename, _ = path.splitext(basename)
+   dir_relative = getrelativedir(fullpath)
+   return path.join(path.currentdir(), CONTENT_DEST_ROOT_DIR, dir_relative, TOC_DIR_NAME, filename)
+end
+
 function build(fullpath, output_filename, defaults_filename, opts_filepath)
    cmd = ""
    cmd = cmd .. "pandoc"
@@ -267,6 +276,39 @@ function build_index_meta(fullpath, metafile_path, meta_defaults_filename)
    return handle 
 end
 
+function build_toc(fullpath, toc_filename, defaults_filename)
+   cmd = ""
+   cmd = cmd .. "pandoc"
+   if defaults_filename then
+      cmd = cmd .. " --defaults " .. defaults_filename
+   end
+
+   cmd = string.format("%s --template %s", cmd, TOC_TEMPLATE_PATH)
+
+   cmd = cmd .. " -o " .. toc_filename
+   cmd = cmd .. " -i " .. fullpath
+   log("Executing " .. cmd, "info")
+
+   if path.exists(toc_filename) and path.isdir(toc_filename) then
+      path.each(toc_filename .. "/*", function(P, mode)
+         if mode == 'directory' then
+         path.rmdir(P)
+         else
+         path.remove(P)
+         end
+      end,{
+         param = "fm";   
+         delay = true;   
+         recurse = true; 
+         reverse = true; 
+      })
+   end
+   path.rmdir(toc_filename)
+
+   handle = non_blocking_popen(cmd, POPEN_READ_BUFFER_SIZE)
+   return handle
+end
+
 function main(args)
    local opts = {
       delay = true;
@@ -279,6 +321,7 @@ function main(args)
    reset_index_meta()
    local content_handles = {}
    local meta_handles = {}
+   local toc_handles = {}
 
    for fullpath in path.each(CONTENT_SRC_ROOT_DIR, "f", opts) do
       dirname = path.dirname(fullpath)
@@ -310,7 +353,7 @@ function main(args)
          log("Indexing meta for " .. fullpath, "info")
          local meta_defaults_filename = getdefaults(ext, true, false)
          local meta_res = build_index_meta(fullpath, metafile_path, meta_defaults_filename)
-         table.insert(meta_handles, {meta_res, fullpath, metafile_path, meta_defaults_filename})
+         table.insert(meta_handles, {meta_res, fullpath, metafile_path, meta_defaults_filename, defaults_filename})
          ok_count = ok_count + 1
       else
          log(string.format("Failed to build content for %s", fullpath), "error")
@@ -319,12 +362,26 @@ function main(args)
    end
 
    for _, v in ipairs(meta_handles) do
-      local handle, fullpath, metafile_path, meta_defaults_filename = table.unpack(v)
+      local handle, fullpath, metafile_path, meta_defaults_filename, defaults_filename = table.unpack(v)
       local meta_res = handle:close()
       if meta_res == 0 then
          log(string.format("Successfully indexed content for %s using %s", metafile_path, meta_defaults_filename), "info")
       else
          log(string.format("Failed to index content for %s", fullpath), "warn")
+      end
+      log("Creating table of contents for " .. fullpath, "info")
+      local toc_filename = tocfilename(fullpath)
+      local toc_res = build_toc(fullpath, toc_filename, defaults_filename)
+      table.insert(toc_handles, {toc_res, fullpath})
+   end
+
+   for _, v in ipairs(toc_handles) do
+      local handle, fullpath = table.unpack(v)
+      local toc_res = handle:close()
+      if toc_res == 0 then
+         log(string.format("Successfully created table of content for %s", fullpath), "info")
+      else
+         log(string.format("Failed to create table of content for %s", fullpath), "warn")
       end
    end
 
