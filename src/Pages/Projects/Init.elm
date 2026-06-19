@@ -109,7 +109,7 @@ view model =
                              _
                                  -> ""
     in
-        div [ class "projects-root" ] <|
+        div [ class ("projects-root" ++ if model.detail /= Nothing then " projects-detail" else "") ] <|
             if model.contentModel.state /= Content.Ready then
                 [ div [ class "infinite-spinner"] [ img [ Asset.src Asset.loading, class "infinite-spinner"][]
                                                   , div [  ] [ text loadingMessage ]

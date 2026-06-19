@@ -124,7 +124,7 @@
     --font-mono: CascadiaCode;
 
     --pad-auto: 15px;
-    --font-size: 20px;
+    --font-size: 16px;
     --sidebar-width: 11%;
     --content-width: 89%;
     --newsletter-width: 70%;
@@ -433,6 +433,15 @@ html::-webkit-scrollbar {
     display: flex;
     flex-direction: row;
     max-width: 75%;    
+}
+
+.projects-detail {
+    max-width: 80%;
+    margin: auto;
+}
+
+.project-detail-container {
+    min-width: 100%;
 }
 
 .projects-main {
