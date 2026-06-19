@@ -405,7 +405,11 @@ html::-webkit-scrollbar {
 .card-section {
     margin-bottom: 0;
 }
-
+.card-date {
+    font-size: .8rem;
+    font-style: italic;
+    margin-bottom: 1rem;
+}
 .card-tags  {
     list-style-type: none;
     display: flex;

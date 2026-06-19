@@ -177,6 +177,7 @@ overviewToCardModel overview =
     , ref = Just overview.link 
     , tags = overview.tags
     , slug = overview.slug
+    , date = overview.date
     }
 
 projectStageToString : ProjectStage -> String

@@ -4,10 +4,12 @@ import Html exposing (Html, div, ul, li, i, h2, text, a, p, span)
 import Html.Attributes exposing (class, href, id)
 
 import Common exposing (..)
+import Utils.DateUtils  exposing (formatYmd)
 import Components.EmptyElement as EmptyElement
 
 type alias Model =
     { title : String
+    , date : String
     , subtitle : String
     , subtitle2 : Maybe String
     , status : Maybe String
@@ -21,6 +23,7 @@ view : String -> Model -> Html msg
 view base model =
     div [ class "card", id model.slug]
         [ h2 [ class "card-title" ] [ a [ href (base ++ model.slug) ][text model.title ] ]
+        , div [ class "card-date" ] [ text (formatYmd model.date) ]
         , div [ class "card-subtitle" ] [ text model.subtitle ]
         , div [ class "card-subtitle2" ] << List.singleton << text
               |> htmlWithMaybe model.subtitle2
