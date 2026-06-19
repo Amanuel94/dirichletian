@@ -1,7 +1,7 @@
 module Pages.Projects.Detail exposing (..)
 
-import Html exposing (Html, h1, hr, div, text)
-import Html.Attributes exposing (class)
+import Html exposing (Html, h1, hr, div, text, a)
+import Html.Attributes exposing (class, href)
 import Utils.DateUtils exposing (formatYmd)
 
 type ProjectStage = Early | Mature 
@@ -25,7 +25,7 @@ view : (Model msg) -> Html msg
 view model
     = div [ class "project-detail-container" ]
       [ div [ class "project-detail-meta" ]
-            [ h1 [] [ text model.meta.title ]
+            [ h1 [] [ a [ href model.meta.link ] [ text model.meta.title ] ]
             , div [ class "project-detail-date" ] [ text (formatYmd model.meta.date)]
             , hr [][] 
             ]

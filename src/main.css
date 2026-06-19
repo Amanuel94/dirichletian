@@ -124,7 +124,7 @@
     --font-mono: CascadiaCode;
 
     --pad-auto: 15px;
-    --font-size: 16px;
+    --font-size: 14px;
     --sidebar-width: 11%;
     --content-width: 89%;
     --newsletter-width: 70%;
@@ -245,7 +245,7 @@ html::-webkit-scrollbar {
 }
 
 .sidebar-node {
-    margin-right: -.81rem;
+    margin-right: -1.15rem;
     color: var(--fg-sec);
     visibility: hidden;
 }
@@ -472,7 +472,6 @@ html::-webkit-scrollbar {
     /* margin-top: 8.3rem; */
     list-style-type: none;
     font-family: var(--font-mono);
-    font-size: 16px;
     padding: 0;
     padding-left: 2rem;
 }
@@ -482,7 +481,7 @@ html::-webkit-scrollbar {
 
 .project-detail-meta {
     text-align: center;
-    max-width: 30%;
+    max-width: 50%;
     margin: auto;
 }
 
