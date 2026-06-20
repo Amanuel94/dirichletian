@@ -149,6 +149,7 @@ html, body {
   font-family: var(--font-sans);
   font-size: var(--font-size);
   overflow-x: hidden;
+  overflow-y: scroll;
 }
 
 body {
@@ -559,6 +560,27 @@ embed-matter img {
 #TOC ul li::before {
   content: "\2013"; /* – */
   color: #888780; /* lighter than top-level arrow */
+}
+
+.socials-container {
+    width: 100%;
+    padding: auto;
+    font-size: 1.5rem;
+}
+
+.socials-desc {
+    margin-bottom: 1rem;
+}
+
+.socials-list {
+    list-style-type: none;
+    width: 100%;
+    margin: auto;
+    font-family: var(--font-mono);
+}
+
+.socials-icon {
+ font-size: 1.5rem;
 }
 
 /* /\* tango *\/ */

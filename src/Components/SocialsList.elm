@@ -3,8 +3,6 @@ module Components.SocialsList exposing (..)
 import Html exposing (Html, text, div, i, a, ul, li)
 import Html.Attributes exposing (href, class)
 
--- import Common exposing (Msg)
-
 type alias Model =
     { email : Maybe String
     , telegram : Maybe String

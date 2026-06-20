@@ -7,10 +7,12 @@ import Url exposing (Url)
 import Html exposing (..)
 import Json.Decode exposing (Value)
 import Task
+import Dict exposing (Dict)
 
 import Components.Body as Body 
 import Components.Sidebar as Sidebar exposing (..)
 import Pages.Home.Init as Home
+import Pages.Socials.Init as Socials
 import Pages.Projects.Init as Projects
 import Pages.Blog.Init as Blog
 import Pages.Notes.Init as Notes
@@ -33,6 +35,7 @@ type Page
     | Projects Projects.Model
     | Blog Blog.Model
     | Notes Notes.Model
+    | Socials (Dict String String)
 
 type alias Model =
     { components : Components
@@ -99,8 +102,8 @@ changeRouteTo maybeRoute components navKey flags fragment maybeContentModel =
                                 , hook
                                 ]
                     )
-            _
-                -> (partial Nothing NotFound, hook)
+            Just Route.Socials
+                -> (partial Nothing (Socials (Socials.init flags)), hook)
 
 type alias InitType msg = (Value -> String -> String -> String -> (Maybe Content.Model) -> ( BasePage.Model, Cmd msg)) 
 
@@ -247,6 +250,8 @@ getPageView model =
         Notes notesModel
             -> Notes.view notesModel
                  |> Html.map GotNotesMsg
+        Socials socialsModel
+            -> Socials.view socialsModel
         NotFound
             -> NotFound.view     
 -- 
