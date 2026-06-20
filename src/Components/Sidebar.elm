@@ -25,7 +25,7 @@ linksPartial : List (Bool -> Link)
 linksPartial = [ Link "/" 
                , Link "/projects"
                , Link "/blog" 
-               , Link "/resources"
+               , Link "/notes"
                , Link "/socials" 
                ]
     
@@ -92,7 +92,7 @@ linkToDesc link =
         "" :: [""] -> Just "about"
         "" :: ["projects"] -> Just "projects"
         "" :: ["blog"] -> Just "write-ups"
-        "" :: ["resources"] -> Just "links"
+        "" :: ["notes"] -> Just "notes"
         "" :: ["socials"] -> Just "find me"
         "" :: paths -> Just (String.join "/" paths)
         _ -> Nothing 

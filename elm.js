@@ -1458,7 +1458,7 @@ function _Json_runHelp(decoder, value)
 			// TODO test perf of Object.keys and switch when support is good enough
 			for (var key in value)
 			{
-				if (value.hasOwnProperty(key))
+				if (Object.prototype.hasOwnProperty.call(value, key))
 				{
 					var result = _Json_runHelp(decoder.b, value[key]);
 					if (!$elm$core$Result$isOk(result))
@@ -1529,7 +1529,7 @@ function _Json_runArrayDecoder(decoder, value, toElmValue)
 
 function _Json_isArray(value)
 {
-	return Array.isArray(value) || (typeof FileList === 'function' && value instanceof FileList);
+	return Array.isArray(value) || (typeof FileList !== 'undefined' && value instanceof FileList);
 }
 
 function _Json_toElmArray(array)
@@ -1627,7 +1627,11 @@ function _Json_emptyObject() { return {}; }
 
 var _Json_addField = F3(function(key, value, object)
 {
-	object[key] = _Json_unwrap(value);
+	var unwrapped = _Json_unwrap(value);
+	if (!(key === 'toJSON' && typeof unwrapped === 'function'))
+	{
+		object[key] = unwrapped;
+	}
 	return object;
 });
 
@@ -1874,19 +1878,19 @@ function _Platform_initialize(flagDecoder, args, init, update, subscriptions, st
 	var result = A2(_Json_run, flagDecoder, _Json_wrap(args ? args['flags'] : undefined));
 	$elm$core$Result$isOk(result) || _Debug_crash(2 /**/, _Json_errorToString(result.a) /**/);
 	var managers = {};
-	result = init(result.a);
-	var model = result.a;
+	var initPair = init(result.a);
+	var model = initPair.a;
 	var stepper = stepperBuilder(sendToApp, model);
 	var ports = _Platform_setupEffects(managers, sendToApp);
 
 	function sendToApp(msg, viewMetadata)
 	{
-		result = A2(update, msg, model);
-		stepper(model = result.a, viewMetadata);
-		_Platform_enqueueEffects(managers, result.b, subscriptions(model));
+		var pair = A2(update, msg, model);
+		stepper(model = pair.a, viewMetadata);
+		_Platform_enqueueEffects(managers, pair.b, subscriptions(model));
 	}
 
-	_Platform_enqueueEffects(managers, result.b, subscriptions(model));
+	_Platform_enqueueEffects(managers, initPair.b, subscriptions(model));
 
 	return ports ? { ports: ports } : {};
 }
@@ -2618,45 +2622,64 @@ var _VirtualDom_attributeNS = F3(function(namespace, key, value)
 
 
 // XSS ATTACK VECTOR CHECKS
+//
+// For some reason, tabs can appear in href protocols and it still works.
+// So '\tjava\tSCRIPT:alert("!!!")' and 'javascript:alert("!!!")' are the same
+// in practice. That is why _VirtualDom_RE_js and _VirtualDom_RE_js_html look
+// so freaky.
+//
+// Pulling the regular expressions out to the top level gives a slight speed
+// boost in small benchmarks (4-10%) but hoisting values to reduce allocation
+// can be unpredictable in large programs where JIT may have a harder time with
+// functions are not fully self-contained. The benefit is more that the js and
+// js_html ones are so weird that I prefer to see them near each other.
+
+
+var _VirtualDom_RE_script = /^script$/i;
+var _VirtualDom_RE_on_formAction = /^(on|formAction$)/i;
+var _VirtualDom_RE_js = /^\s*j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t\s*:/i;
+var _VirtualDom_RE_js_html = /^\s*(j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t\s*:|d\s*a\s*t\s*a\s*:\s*t\s*e\s*x\s*t\s*\/\s*h\s*t\s*m\s*l\s*(,|;))/i;
 
 
 function _VirtualDom_noScript(tag)
 {
-	return tag == 'script' ? 'p' : tag;
+	return _VirtualDom_RE_script.test(tag) ? 'p' : tag;
 }
 
 function _VirtualDom_noOnOrFormAction(key)
 {
-	return /^(on|formAction$)/i.test(key) ? 'data-' + key : key;
+	return _VirtualDom_RE_on_formAction.test(key) ? 'data-' + key : key;
 }
 
 function _VirtualDom_noInnerHtmlOrFormAction(key)
 {
-	return key == 'innerHTML' || key == 'formAction' ? 'data-' + key : key;
-}
-
-function _VirtualDom_noJavaScriptUri_UNUSED(value)
-{
-	return /^javascript:/i.test(value.replace(/\s/g,'')) ? '' : value;
+	return key == 'innerHTML' || key == 'outerHTML' || key == 'formAction' ? 'data-' + key : key;
 }
 
 function _VirtualDom_noJavaScriptUri(value)
 {
-	return /^javascript:/i.test(value.replace(/\s/g,''))
-		? 'javascript:alert("This is an XSS vector. Please use ports or web components instead.")'
+	return _VirtualDom_RE_js.test(value)
+		? /**_UNUSED/''//*//**/'javascript:alert("This is an XSS vector. Please use ports or web components instead.")'//*/
 		: value;
-}
-
-function _VirtualDom_noJavaScriptOrHtmlUri_UNUSED(value)
-{
-	return /^\s*(javascript:|data:text\/html)/i.test(value) ? '' : value;
 }
 
 function _VirtualDom_noJavaScriptOrHtmlUri(value)
 {
-	return /^\s*(javascript:|data:text\/html)/i.test(value)
-		? 'javascript:alert("This is an XSS vector. Please use ports or web components instead.")'
+	return _VirtualDom_RE_js_html.test(value)
+		? /**_UNUSED/''//*//**/'javascript:alert("This is an XSS vector. Please use ports or web components instead.")'//*/
 		: value;
+}
+
+function _VirtualDom_noJavaScriptOrHtmlJson(value)
+{
+	return (
+		(typeof _Json_unwrap(value) === 'string' && _VirtualDom_RE_js_html.test(_Json_unwrap(value)))
+		||
+		(Array.isArray(_Json_unwrap(value)) && _VirtualDom_RE_js_html.test(String(_Json_unwrap(value))))
+	)
+		? _Json_wrap(
+			/**_UNUSED/''//*//**/'javascript:alert("This is an XSS vector. Please use ports or web components instead.")'//*/
+		) : value;
 }
 
 
@@ -4357,6 +4380,412 @@ function _Browser_load(url)
 }
 
 
+
+// SEND REQUEST
+
+var _Http_toTask = F3(function(router, toTask, request)
+{
+	return _Scheduler_binding(function(callback)
+	{
+		function done(response) {
+			callback(toTask(request.expect.a(response)));
+		}
+
+		var xhr = new XMLHttpRequest();
+		xhr.addEventListener('error', function() { done($elm$http$Http$NetworkError_); });
+		xhr.addEventListener('timeout', function() { done($elm$http$Http$Timeout_); });
+		xhr.addEventListener('load', function() { done(_Http_toResponse(request.expect.b, xhr)); });
+		$elm$core$Maybe$isJust(request.tracker) && _Http_track(router, xhr, request.tracker.a);
+
+		try {
+			xhr.open(request.method, request.url, true);
+		} catch (e) {
+			return done($elm$http$Http$BadUrl_(request.url));
+		}
+
+		_Http_configureRequest(xhr, request);
+
+		request.body.a && xhr.setRequestHeader('Content-Type', request.body.a);
+		xhr.send(request.body.b);
+
+		return function() { xhr.c = true; xhr.abort(); };
+	});
+});
+
+
+// CONFIGURE
+
+function _Http_configureRequest(xhr, request)
+{
+	for (var headers = request.headers; headers.b; headers = headers.b) // WHILE_CONS
+	{
+		xhr.setRequestHeader(headers.a.a, headers.a.b);
+	}
+	xhr.timeout = request.timeout.a || 0;
+	xhr.responseType = request.expect.d;
+	xhr.withCredentials = request.allowCookiesFromOtherDomains;
+}
+
+
+// RESPONSES
+
+function _Http_toResponse(toBody, xhr)
+{
+	return A2(
+		200 <= xhr.status && xhr.status < 300 ? $elm$http$Http$GoodStatus_ : $elm$http$Http$BadStatus_,
+		_Http_toMetadata(xhr),
+		toBody(xhr.response)
+	);
+}
+
+
+// METADATA
+
+function _Http_toMetadata(xhr)
+{
+	return {
+		url: xhr.responseURL,
+		statusCode: xhr.status,
+		statusText: xhr.statusText,
+		headers: _Http_parseHeaders(xhr.getAllResponseHeaders())
+	};
+}
+
+
+// HEADERS
+
+function _Http_parseHeaders(rawHeaders)
+{
+	if (!rawHeaders)
+	{
+		return $elm$core$Dict$empty;
+	}
+
+	var headers = $elm$core$Dict$empty;
+	var headerPairs = rawHeaders.split('\r\n');
+	for (var i = headerPairs.length; i--; )
+	{
+		var headerPair = headerPairs[i];
+		var index = headerPair.indexOf(': ');
+		if (index > 0)
+		{
+			var key = headerPair.substring(0, index);
+			var value = headerPair.substring(index + 2);
+
+			headers = A3($elm$core$Dict$update, key, function(oldValue) {
+				return $elm$core$Maybe$Just($elm$core$Maybe$isJust(oldValue)
+					? value + ', ' + oldValue.a
+					: value
+				);
+			}, headers);
+		}
+	}
+	return headers;
+}
+
+
+// EXPECT
+
+var _Http_expect = F3(function(type, toBody, toValue)
+{
+	return {
+		$: 0,
+		d: type,
+		b: toBody,
+		a: toValue
+	};
+});
+
+var _Http_mapExpect = F2(function(func, expect)
+{
+	return {
+		$: 0,
+		d: expect.d,
+		b: expect.b,
+		a: function(x) { return func(expect.a(x)); }
+	};
+});
+
+function _Http_toDataView(arrayBuffer)
+{
+	return new DataView(arrayBuffer);
+}
+
+
+// BODY and PARTS
+
+var _Http_emptyBody = { $: 0 };
+var _Http_pair = F2(function(a, b) { return { $: 0, a: a, b: b }; });
+
+function _Http_toFormData(parts)
+{
+	for (var formData = new FormData(); parts.b; parts = parts.b) // WHILE_CONS
+	{
+		var part = parts.a;
+		formData.append(part.a, part.b);
+	}
+	return formData;
+}
+
+var _Http_bytesToBlob = F2(function(mime, bytes)
+{
+	return new Blob([bytes], { type: mime });
+});
+
+
+// PROGRESS
+
+function _Http_track(router, xhr, tracker)
+{
+	// TODO check out lengthComputable on loadstart event
+
+	xhr.upload.addEventListener('progress', function(event) {
+		if (xhr.c) { return; }
+		_Scheduler_rawSpawn(A2($elm$core$Platform$sendToSelf, router, _Utils_Tuple2(tracker, $elm$http$Http$Sending({
+			sent: event.loaded,
+			size: event.total
+		}))));
+	});
+	xhr.addEventListener('progress', function(event) {
+		if (xhr.c) { return; }
+		_Scheduler_rawSpawn(A2($elm$core$Platform$sendToSelf, router, _Utils_Tuple2(tracker, $elm$http$Http$Receiving({
+			received: event.loaded,
+			size: event.lengthComputable ? $elm$core$Maybe$Just(event.total) : $elm$core$Maybe$Nothing
+		}))));
+	});
+}
+
+
+
+// STRINGS
+
+
+var _Parser_isSubString = F5(function(smallString, offset, row, col, bigString)
+{
+	var smallLength = smallString.length;
+	var isGood = offset + smallLength <= bigString.length;
+
+	for (var i = 0; isGood && i < smallLength; )
+	{
+		var code = bigString.charCodeAt(offset);
+		isGood =
+			smallString[i++] === bigString[offset++]
+			&& (
+				code === 0x000A /* \n */
+					? ( row++, col=1 )
+					: ( col++, (code & 0xF800) === 0xD800 ? smallString[i++] === bigString[offset++] : 1 )
+			)
+	}
+
+	return _Utils_Tuple3(isGood ? offset : -1, row, col);
+});
+
+
+
+// CHARS
+
+
+var _Parser_isSubChar = F3(function(predicate, offset, string)
+{
+	return (
+		string.length <= offset
+			? -1
+			:
+		(string.charCodeAt(offset) & 0xF800) === 0xD800
+			? (predicate(_Utils_chr(string.substr(offset, 2))) ? offset + 2 : -1)
+			:
+		(predicate(_Utils_chr(string[offset]))
+			? ((string[offset] === '\n') ? -2 : (offset + 1))
+			: -1
+		)
+	);
+});
+
+
+var _Parser_isAsciiCode = F3(function(code, offset, string)
+{
+	return string.charCodeAt(offset) === code;
+});
+
+
+
+// NUMBERS
+
+
+var _Parser_chompBase10 = F2(function(offset, string)
+{
+	for (; offset < string.length; offset++)
+	{
+		var code = string.charCodeAt(offset);
+		if (code < 0x30 || 0x39 < code)
+		{
+			return offset;
+		}
+	}
+	return offset;
+});
+
+
+var _Parser_consumeBase = F3(function(base, offset, string)
+{
+	for (var total = 0; offset < string.length; offset++)
+	{
+		var digit = string.charCodeAt(offset) - 0x30;
+		if (digit < 0 || base <= digit) break;
+		total = base * total + digit;
+	}
+	return _Utils_Tuple2(offset, total);
+});
+
+
+var _Parser_consumeBase16 = F2(function(offset, string)
+{
+	for (var total = 0; offset < string.length; offset++)
+	{
+		var code = string.charCodeAt(offset);
+		if (0x30 <= code && code <= 0x39)
+		{
+			total = 16 * total + code - 0x30;
+		}
+		else if (0x41 <= code && code <= 0x46)
+		{
+			total = 16 * total + code - 55;
+		}
+		else if (0x61 <= code && code <= 0x66)
+		{
+			total = 16 * total + code - 87;
+		}
+		else
+		{
+			break;
+		}
+	}
+	return _Utils_Tuple2(offset, total);
+});
+
+
+
+// FIND STRING
+
+
+var _Parser_findSubString = F5(function(smallString, offset, row, col, bigString)
+{
+	var newOffset = bigString.indexOf(smallString, offset);
+	var target = newOffset < 0 ? bigString.length : newOffset + smallString.length;
+
+	while (offset < target)
+	{
+		var code = bigString.charCodeAt(offset++);
+		code === 0x000A /* \n */
+			? ( col=1, row++ )
+			: ( col++, (code & 0xF800) === 0xD800 && offset++ )
+	}
+
+	return _Utils_Tuple3(newOffset, row, col);
+});
+
+
+// CREATE
+
+var _Regex_never = /.^/;
+
+var _Regex_fromStringWith = F2(function(options, string)
+{
+	var flags = 'g';
+	if (options.multiline) { flags += 'm'; }
+	if (options.caseInsensitive) { flags += 'i'; }
+
+	try
+	{
+		return $elm$core$Maybe$Just(new RegExp(string, flags));
+	}
+	catch(error)
+	{
+		return $elm$core$Maybe$Nothing;
+	}
+});
+
+
+// USE
+
+var _Regex_contains = F2(function(re, string)
+{
+	return string.match(re) !== null;
+});
+
+
+var _Regex_findAtMost = F3(function(n, re, str)
+{
+	var out = [];
+	var number = 0;
+	var string = str;
+	var lastIndex = re.lastIndex;
+	var prevLastIndex = -1;
+	var result;
+	while (number++ < n && (result = re.exec(string)))
+	{
+		if (prevLastIndex == re.lastIndex) break;
+		var i = result.length - 1;
+		var subs = new Array(i);
+		while (i > 0)
+		{
+			var submatch = result[i];
+			subs[--i] = submatch
+				? $elm$core$Maybe$Just(submatch)
+				: $elm$core$Maybe$Nothing;
+		}
+		out.push(A4($elm$regex$Regex$Match, result[0], result.index, number, _List_fromArray(subs)));
+		prevLastIndex = re.lastIndex;
+	}
+	re.lastIndex = lastIndex;
+	return _List_fromArray(out);
+});
+
+
+var _Regex_replaceAtMost = F4(function(n, re, replacer, string)
+{
+	var count = 0;
+	function jsReplacer(match)
+	{
+		if (count++ >= n)
+		{
+			return match;
+		}
+		var i = arguments.length - 3;
+		var submatches = new Array(i);
+		while (i > 0)
+		{
+			var submatch = arguments[i];
+			submatches[--i] = submatch
+				? $elm$core$Maybe$Just(submatch)
+				: $elm$core$Maybe$Nothing;
+		}
+		return replacer(A4($elm$regex$Regex$Match, match, arguments[arguments.length - 2], count, _List_fromArray(submatches)));
+	}
+	return string.replace(re, jsReplacer);
+});
+
+var _Regex_splitAtMost = F3(function(n, re, str)
+{
+	var string = str;
+	var out = [];
+	var start = re.lastIndex;
+	var restoreLastIndex = re.lastIndex;
+	while (n--)
+	{
+		var result = re.exec(string);
+		if (!result) break;
+		out.push(string.slice(start, result.index));
+		start = re.lastIndex;
+	}
+	out.push(string.slice(start));
+	re.lastIndex = restoreLastIndex;
+	return _List_fromArray(out);
+});
+
+var _Regex_infinity = Infinity;
+
+
 function _Url_percentEncode(string)
 {
 	return encodeURIComponent(string);
@@ -5171,100 +5600,40 @@ var $author$project$Main$Components = F2(
 	function (body, bar) {
 		return {bar: bar, body: body};
 	});
+var $author$project$Main$ChangedPage = function (a) {
+	return {$: 'ChangedPage', a: a};
+};
+var $author$project$Main$GotProjectsMsg = function (a) {
+	return {$: 'GotProjectsMsg', a: a};
+};
 var $author$project$Main$Home = function (a) {
 	return {$: 'Home', a: a};
 };
+var $author$project$Route$Home = {$: 'Home'};
 var $author$project$Main$Model = F5(
-	function (components, about, flags, key, page) {
-		return {about: about, components: components, flags: flags, key: key, page: page};
+	function (components, flags, key, contentModel, page) {
+		return {components: components, contentModel: contentModel, flags: flags, key: key, page: page};
 	});
 var $author$project$Main$NotFound = {$: 'NotFound'};
 var $author$project$Main$Projects = function (a) {
 	return {$: 'Projects', a: a};
 };
-var $author$project$Pages$Home$Common$Model = F2(
-	function (about, recentItems) {
-		return {about: about, recentItems: recentItems};
-	});
-var $author$project$Pages$Home$Home$init = F2(
-	function (about, navKey) {
-		var longtext = 'Suscipit perspiciatis mollitia quis ipsum. Ullam est aliquid sed voluptates';
-		return A2(
-			$author$project$Pages$Home$Common$Model,
-			about,
-			_List_fromArray(
-				[longtext, longtext]));
-	});
-var $author$project$Pages$Projects$Root$Model = F2(
-	function (source, overviews) {
-		return {overviews: overviews, source: source};
-	});
-var $elm$json$Json$Decode$decodeValue = _Json_run;
-var $elm$json$Json$Decode$field = _Json_decodeField;
-var $elm$json$Json$Decode$string = _Json_decodeString;
-var $author$project$Pages$Projects$Root$sourceDecoder = A2($elm$json$Json$Decode$field, 'projects-source', $elm$json$Json$Decode$string);
-var $author$project$Pages$Projects$Root$decodeSource = function (flags) {
-	var resultSource = A2($elm$json$Json$Decode$decodeValue, $author$project$Pages$Projects$Root$sourceDecoder, flags);
-	if (resultSource.$ === 'Ok') {
-		var src = resultSource.a;
-		return src;
-	} else {
-		return '';
-	}
-};
-var $author$project$Pages$Projects$Root$init = function (flags) {
-	var source = $author$project$Pages$Projects$Root$decodeSource(flags);
-	return A2($author$project$Pages$Projects$Root$Model, source, _List_Nil);
-};
 var $elm$core$Platform$Cmd$batch = _Platform_batch;
-var $elm$core$Platform$Cmd$none = $elm$core$Platform$Cmd$batch(_List_Nil);
-var $author$project$Main$changeRouteTo = F5(
-	function (maybeRoute, components, about, navKey, flags) {
-		var projectsModel = $author$project$Pages$Projects$Root$init(flags);
-		var model = A4($author$project$Main$Model, components, about, flags, navKey);
-		var homeModel = A2($author$project$Pages$Home$Home$init, about, navKey);
-		_v0$3:
-		while (true) {
-			if (maybeRoute.$ === 'Nothing') {
-				return _Utils_Tuple2(
-					model($author$project$Main$NotFound),
-					$elm$core$Platform$Cmd$none);
-			} else {
-				switch (maybeRoute.a.$) {
-					case 'Home':
-						var _v1 = maybeRoute.a;
-						return _Utils_Tuple2(
-							model(
-								$author$project$Main$Home(homeModel)),
-							$elm$core$Platform$Cmd$none);
-					case 'Projects':
-						if (maybeRoute.a.a.$ === 'Nothing') {
-							var _v2 = maybeRoute.a.a;
-							return _Utils_Tuple2(
-								model(
-									$author$project$Main$Projects(projectsModel)),
-								$elm$core$Platform$Cmd$none);
-						} else {
-							break _v0$3;
-						}
-					default:
-						break _v0$3;
-				}
-			}
-		}
-		return _Utils_Tuple2(
-			model($author$project$Main$NotFound),
-			$elm$core$Platform$Cmd$none);
-	});
-var $author$project$Common$About = F4(
+var $author$project$Pages$Home$Init$Model = function (about) {
+	return {about: about};
+};
+var $author$project$Pages$Home$Init$About = F4(
 	function (title, subtitle, about, interests) {
 		return {about: about, interests: interests, subtitle: subtitle, title: title};
 	});
+var $elm$json$Json$Decode$decodeValue = _Json_run;
+var $elm$json$Json$Decode$field = _Json_decodeField;
 var $elm$json$Json$Decode$list = _Json_decodeList;
 var $elm$json$Json$Decode$map4 = _Json_map4;
-var $author$project$Pages$Home$Home$homeDecoder = A5(
+var $elm$json$Json$Decode$string = _Json_decodeString;
+var $author$project$Pages$Home$Init$homeDecoder = A5(
 	$elm$json$Json$Decode$map4,
-	$author$project$Common$About,
+	$author$project$Pages$Home$Init$About,
 	A2($elm$json$Json$Decode$field, 'title', $elm$json$Json$Decode$string),
 	A2($elm$json$Json$Decode$field, 'subtitle', $elm$json$Json$Decode$string),
 	A2($elm$json$Json$Decode$field, 'about', $elm$json$Json$Decode$string),
@@ -5272,10 +5641,10 @@ var $author$project$Pages$Home$Home$homeDecoder = A5(
 		$elm$json$Json$Decode$field,
 		'interests',
 		$elm$json$Json$Decode$list($elm$json$Json$Decode$string)));
-var $author$project$Pages$Home$Home$rootDecoder = A2($elm$json$Json$Decode$field, 'home', $author$project$Pages$Home$Home$homeDecoder);
-var $author$project$Pages$Home$Home$decodeAbout = function (value) {
-	var res = A2($elm$json$Json$Decode$decodeValue, $author$project$Pages$Home$Home$rootDecoder, value);
-	var fallback = A4($author$project$Common$About, '', '', '', _List_Nil);
+var $author$project$Pages$Home$Init$rootDecoder = A2($elm$json$Json$Decode$field, 'home', $author$project$Pages$Home$Init$homeDecoder);
+var $author$project$Pages$Home$Init$decodeAbout = function (value) {
+	var res = A2($elm$json$Json$Decode$decodeValue, $author$project$Pages$Home$Init$rootDecoder, value);
+	var fallback = A4($author$project$Pages$Home$Init$About, '', '', '', _List_Nil);
 	if (res.$ === 'Ok') {
 		var homeMe = res.a;
 		return homeMe;
@@ -5283,72 +5652,91 @@ var $author$project$Pages$Home$Home$decodeAbout = function (value) {
 		return fallback;
 	}
 };
-var $elm$url$Url$Parser$State = F5(
-	function (visited, unvisited, params, frag, value) {
-		return {frag: frag, params: params, unvisited: unvisited, value: value, visited: visited};
+var $author$project$Pages$Home$Init$init = function (flags) {
+	var about = $author$project$Pages$Home$Init$decodeAbout(flags);
+	return $author$project$Pages$Home$Init$Model(about);
+};
+var $author$project$Pages$Projects$Detail$GotContentMsg = function (a) {
+	return {$: 'GotContentMsg', a: a};
+};
+var $author$project$Pages$Projects$Init$Model = F3(
+	function (overviews, detail, contentModel) {
+		return {contentModel: contentModel, detail: detail, overviews: overviews};
 	});
-var $elm$url$Url$Parser$getFirstMatch = function (states) {
-	getFirstMatch:
-	while (true) {
-		if (!states.b) {
-			return $elm$core$Maybe$Nothing;
-		} else {
-			var state = states.a;
-			var rest = states.b;
-			var _v1 = state.unvisited;
-			if (!_v1.b) {
-				return $elm$core$Maybe$Just(state.value);
-			} else {
-				if ((_v1.a === '') && (!_v1.b.b)) {
-					return $elm$core$Maybe$Just(state.value);
-				} else {
-					var $temp$states = rest;
-					states = $temp$states;
-					continue getFirstMatch;
-				}
-			}
-		}
-	}
-};
-var $elm$url$Url$Parser$removeFinalEmpty = function (segments) {
-	if (!segments.b) {
-		return _List_Nil;
+var $author$project$Content$Projects = {$: 'Projects'};
+var $author$project$Pages$Projects$Init$sourceDecoder = A2($elm$json$Json$Decode$field, 'projects-source', $elm$json$Json$Decode$string);
+var $author$project$Pages$Projects$Init$decodeSource = function (flags) {
+	var resultSource = A2($elm$json$Json$Decode$decodeValue, $author$project$Pages$Projects$Init$sourceDecoder, flags);
+	if (resultSource.$ === 'Ok') {
+		var src = resultSource.a;
+		return src;
 	} else {
-		if ((segments.a === '') && (!segments.b.b)) {
-			return _List_Nil;
-		} else {
-			var segment = segments.a;
-			var rest = segments.b;
-			return A2(
-				$elm$core$List$cons,
-				segment,
-				$elm$url$Url$Parser$removeFinalEmpty(rest));
-		}
+		return '';
 	}
 };
-var $elm$url$Url$Parser$preparePath = function (path) {
-	var _v0 = A2($elm$core$String$split, '/', path);
-	if (_v0.b && (_v0.a === '')) {
-		var segments = _v0.b;
-		return $elm$url$Url$Parser$removeFinalEmpty(segments);
-	} else {
-		var segments = _v0;
-		return $elm$url$Url$Parser$removeFinalEmpty(segments);
-	}
-};
-var $elm$url$Url$Parser$addToParametersHelp = F2(
-	function (value, maybeList) {
-		if (maybeList.$ === 'Nothing') {
-			return $elm$core$Maybe$Just(
-				_List_fromArray(
-					[value]));
-		} else {
-			var list = maybeList.a;
-			return $elm$core$Maybe$Just(
-				A2($elm$core$List$cons, value, list));
-		}
+var $author$project$Content$FetchContent = F2(
+	function (a, b) {
+		return {$: 'FetchContent', a: a, b: b};
 	});
-var $elm$url$Url$percentDecode = _Url_percentDecode;
+var $author$project$Content$GotMetas = function (a) {
+	return {$: 'GotMetas', a: a};
+};
+var $author$project$Content$LoadingMeta = {$: 'LoadingMeta'};
+var $author$project$Content$Model = function (state) {
+	return function (metas) {
+		return function (source) {
+			return function (slug) {
+				return function (query) {
+					return function (raw) {
+						return function (dom) {
+							return function (fragment) {
+								return function (page) {
+									return function (toc) {
+										return {dom: dom, fragment: fragment, metas: metas, page: page, query: query, raw: raw, slug: slug, source: source, state: state, toc: toc};
+									};
+								};
+							};
+						};
+					};
+				};
+			};
+		};
+	};
+};
+var $elm$core$Basics$composeL = F3(
+	function (g, f, x) {
+		return g(
+			f(x));
+	});
+var $elm$http$Http$BadStatus_ = F2(
+	function (a, b) {
+		return {$: 'BadStatus_', a: a, b: b};
+	});
+var $elm$http$Http$BadUrl_ = function (a) {
+	return {$: 'BadUrl_', a: a};
+};
+var $elm$http$Http$GoodStatus_ = F2(
+	function (a, b) {
+		return {$: 'GoodStatus_', a: a, b: b};
+	});
+var $elm$http$Http$NetworkError_ = {$: 'NetworkError_'};
+var $elm$http$Http$Receiving = function (a) {
+	return {$: 'Receiving', a: a};
+};
+var $elm$http$Http$Sending = function (a) {
+	return {$: 'Sending', a: a};
+};
+var $elm$http$Http$Timeout_ = {$: 'Timeout_'};
+var $elm$core$Dict$RBEmpty_elm_builtin = {$: 'RBEmpty_elm_builtin'};
+var $elm$core$Dict$empty = $elm$core$Dict$RBEmpty_elm_builtin;
+var $elm$core$Maybe$isJust = function (maybe) {
+	if (maybe.$ === 'Just') {
+		return true;
+	} else {
+		return false;
+	}
+};
+var $elm$core$Platform$sendToSelf = _Platform_sendToSelf;
 var $elm$core$Basics$compare = _Utils_compare;
 var $elm$core$Dict$get = F2(
 	function (targetKey, dict) {
@@ -5386,7 +5774,6 @@ var $elm$core$Dict$RBNode_elm_builtin = F5(
 	function (a, b, c, d, e) {
 		return {$: 'RBNode_elm_builtin', a: a, b: b, c: c, d: d, e: e};
 	});
-var $elm$core$Dict$RBEmpty_elm_builtin = {$: 'RBEmpty_elm_builtin'};
 var $elm$core$Dict$Red = {$: 'Red'};
 var $elm$core$Dict$balance = F5(
 	function (color, key, value, left, right) {
@@ -5863,6 +6250,3069 @@ var $elm$core$Dict$update = F3(
 			return A2($elm$core$Dict$remove, targetKey, dictionary);
 		}
 	});
+var $elm$http$Http$emptyBody = _Http_emptyBody;
+var $elm$core$Basics$composeR = F3(
+	function (f, g, x) {
+		return g(
+			f(x));
+	});
+var $elm$http$Http$expectStringResponse = F2(
+	function (toMsg, toResult) {
+		return A3(
+			_Http_expect,
+			'',
+			$elm$core$Basics$identity,
+			A2($elm$core$Basics$composeR, toResult, toMsg));
+	});
+var $elm$http$Http$BadBody = function (a) {
+	return {$: 'BadBody', a: a};
+};
+var $elm$http$Http$BadStatus = function (a) {
+	return {$: 'BadStatus', a: a};
+};
+var $elm$http$Http$BadUrl = function (a) {
+	return {$: 'BadUrl', a: a};
+};
+var $elm$http$Http$NetworkError = {$: 'NetworkError'};
+var $elm$http$Http$Timeout = {$: 'Timeout'};
+var $elm$core$Result$mapError = F2(
+	function (f, result) {
+		if (result.$ === 'Ok') {
+			var v = result.a;
+			return $elm$core$Result$Ok(v);
+		} else {
+			var e = result.a;
+			return $elm$core$Result$Err(
+				f(e));
+		}
+	});
+var $elm$http$Http$resolve = F2(
+	function (toResult, response) {
+		switch (response.$) {
+			case 'BadUrl_':
+				var url = response.a;
+				return $elm$core$Result$Err(
+					$elm$http$Http$BadUrl(url));
+			case 'Timeout_':
+				return $elm$core$Result$Err($elm$http$Http$Timeout);
+			case 'NetworkError_':
+				return $elm$core$Result$Err($elm$http$Http$NetworkError);
+			case 'BadStatus_':
+				var metadata = response.a;
+				return $elm$core$Result$Err(
+					$elm$http$Http$BadStatus(metadata.statusCode));
+			default:
+				var body = response.b;
+				return A2(
+					$elm$core$Result$mapError,
+					$elm$http$Http$BadBody,
+					toResult(body));
+		}
+	});
+var $elm$http$Http$expectString = function (toMsg) {
+	return A2(
+		$elm$http$Http$expectStringResponse,
+		toMsg,
+		$elm$http$Http$resolve($elm$core$Result$Ok));
+};
+var $elm$http$Http$Request = function (a) {
+	return {$: 'Request', a: a};
+};
+var $elm$http$Http$State = F2(
+	function (reqs, subs) {
+		return {reqs: reqs, subs: subs};
+	});
+var $elm$http$Http$init = $elm$core$Task$succeed(
+	A2($elm$http$Http$State, $elm$core$Dict$empty, _List_Nil));
+var $elm$core$Process$kill = _Scheduler_kill;
+var $elm$core$Process$spawn = _Scheduler_spawn;
+var $elm$http$Http$updateReqs = F3(
+	function (router, cmds, reqs) {
+		updateReqs:
+		while (true) {
+			if (!cmds.b) {
+				return $elm$core$Task$succeed(reqs);
+			} else {
+				var cmd = cmds.a;
+				var otherCmds = cmds.b;
+				if (cmd.$ === 'Cancel') {
+					var tracker = cmd.a;
+					var _v2 = A2($elm$core$Dict$get, tracker, reqs);
+					if (_v2.$ === 'Nothing') {
+						var $temp$router = router,
+							$temp$cmds = otherCmds,
+							$temp$reqs = reqs;
+						router = $temp$router;
+						cmds = $temp$cmds;
+						reqs = $temp$reqs;
+						continue updateReqs;
+					} else {
+						var pid = _v2.a;
+						return A2(
+							$elm$core$Task$andThen,
+							function (_v3) {
+								return A3(
+									$elm$http$Http$updateReqs,
+									router,
+									otherCmds,
+									A2($elm$core$Dict$remove, tracker, reqs));
+							},
+							$elm$core$Process$kill(pid));
+					}
+				} else {
+					var req = cmd.a;
+					return A2(
+						$elm$core$Task$andThen,
+						function (pid) {
+							var _v4 = req.tracker;
+							if (_v4.$ === 'Nothing') {
+								return A3($elm$http$Http$updateReqs, router, otherCmds, reqs);
+							} else {
+								var tracker = _v4.a;
+								return A3(
+									$elm$http$Http$updateReqs,
+									router,
+									otherCmds,
+									A3($elm$core$Dict$insert, tracker, pid, reqs));
+							}
+						},
+						$elm$core$Process$spawn(
+							A3(
+								_Http_toTask,
+								router,
+								$elm$core$Platform$sendToApp(router),
+								req)));
+				}
+			}
+		}
+	});
+var $elm$http$Http$onEffects = F4(
+	function (router, cmds, subs, state) {
+		return A2(
+			$elm$core$Task$andThen,
+			function (reqs) {
+				return $elm$core$Task$succeed(
+					A2($elm$http$Http$State, reqs, subs));
+			},
+			A3($elm$http$Http$updateReqs, router, cmds, state.reqs));
+	});
+var $elm$core$List$maybeCons = F3(
+	function (f, mx, xs) {
+		var _v0 = f(mx);
+		if (_v0.$ === 'Just') {
+			var x = _v0.a;
+			return A2($elm$core$List$cons, x, xs);
+		} else {
+			return xs;
+		}
+	});
+var $elm$core$List$filterMap = F2(
+	function (f, xs) {
+		return A3(
+			$elm$core$List$foldr,
+			$elm$core$List$maybeCons(f),
+			_List_Nil,
+			xs);
+	});
+var $elm$http$Http$maybeSend = F4(
+	function (router, desiredTracker, progress, _v0) {
+		var actualTracker = _v0.a;
+		var toMsg = _v0.b;
+		return _Utils_eq(desiredTracker, actualTracker) ? $elm$core$Maybe$Just(
+			A2(
+				$elm$core$Platform$sendToApp,
+				router,
+				toMsg(progress))) : $elm$core$Maybe$Nothing;
+	});
+var $elm$http$Http$onSelfMsg = F3(
+	function (router, _v0, state) {
+		var tracker = _v0.a;
+		var progress = _v0.b;
+		return A2(
+			$elm$core$Task$andThen,
+			function (_v1) {
+				return $elm$core$Task$succeed(state);
+			},
+			$elm$core$Task$sequence(
+				A2(
+					$elm$core$List$filterMap,
+					A3($elm$http$Http$maybeSend, router, tracker, progress),
+					state.subs)));
+	});
+var $elm$http$Http$Cancel = function (a) {
+	return {$: 'Cancel', a: a};
+};
+var $elm$http$Http$cmdMap = F2(
+	function (func, cmd) {
+		if (cmd.$ === 'Cancel') {
+			var tracker = cmd.a;
+			return $elm$http$Http$Cancel(tracker);
+		} else {
+			var r = cmd.a;
+			return $elm$http$Http$Request(
+				{
+					allowCookiesFromOtherDomains: r.allowCookiesFromOtherDomains,
+					body: r.body,
+					expect: A2(_Http_mapExpect, func, r.expect),
+					headers: r.headers,
+					method: r.method,
+					timeout: r.timeout,
+					tracker: r.tracker,
+					url: r.url
+				});
+		}
+	});
+var $elm$http$Http$MySub = F2(
+	function (a, b) {
+		return {$: 'MySub', a: a, b: b};
+	});
+var $elm$http$Http$subMap = F2(
+	function (func, _v0) {
+		var tracker = _v0.a;
+		var toMsg = _v0.b;
+		return A2(
+			$elm$http$Http$MySub,
+			tracker,
+			A2($elm$core$Basics$composeR, toMsg, func));
+	});
+_Platform_effectManagers['Http'] = _Platform_createManager($elm$http$Http$init, $elm$http$Http$onEffects, $elm$http$Http$onSelfMsg, $elm$http$Http$cmdMap, $elm$http$Http$subMap);
+var $elm$http$Http$command = _Platform_leaf('Http');
+var $elm$http$Http$subscription = _Platform_leaf('Http');
+var $elm$http$Http$request = function (r) {
+	return $elm$http$Http$command(
+		$elm$http$Http$Request(
+			{allowCookiesFromOtherDomains: false, body: r.body, expect: r.expect, headers: r.headers, method: r.method, timeout: r.timeout, tracker: r.tracker, url: r.url}));
+};
+var $elm$core$Result$withDefault = F2(
+	function (def, result) {
+		if (result.$ === 'Ok') {
+			var a = result.a;
+			return a;
+		} else {
+			return def;
+		}
+	});
+var $author$project$Api$fetch = F2(
+	function (t, url) {
+		return $elm$http$Http$request(
+			{
+				body: $elm$http$Http$emptyBody,
+				expect: $elm$http$Http$expectString(
+					A2(
+						$elm$core$Basics$composeL,
+						t,
+						$elm$core$Result$withDefault(''))),
+				headers: _List_Nil,
+				method: 'GET',
+				timeout: $elm$core$Maybe$Nothing,
+				tracker: $elm$core$Maybe$Nothing,
+				url: url
+			});
+	});
+var $author$project$Common$metaFilename = 'index_meta.yaml';
+var $elm$html$Html$div = _VirtualDom_node('div');
+var $elm$virtual_dom$VirtualDom$style = _VirtualDom_style;
+var $elm$html$Html$Attributes$style = $elm$virtual_dom$VirtualDom$style;
+var $author$project$Components$EmptyElement$view = A2(
+	$elm$html$Html$div,
+	_List_fromArray(
+		[
+			A2($elm$html$Html$Attributes$style, 'display', 'none')
+		]),
+	_List_Nil);
+var $author$project$Content$init = F5(
+	function (path, filename, query, fragment, page) {
+		return _Utils_Tuple2(
+			$author$project$Content$Model($author$project$Content$LoadingMeta)(_List_Nil)(path)(filename)(query)($elm$core$Maybe$Nothing)($author$project$Components$EmptyElement$view)(fragment)(page)($elm$core$Maybe$Nothing),
+			A2(
+				$author$project$Api$fetch,
+				$author$project$Content$GotMetas,
+				_Utils_ap(path, $author$project$Common$metaFilename)));
+	});
+var $author$project$Content$DoEmbed = function (a) {
+	return {$: 'DoEmbed', a: a};
+};
+var $author$project$Content$DoScroll = function (a) {
+	return {$: 'DoScroll', a: a};
+};
+var $author$project$Content$GotContent = function (a) {
+	return {$: 'GotContent', a: a};
+};
+var $author$project$Content$GotToc = F2(
+	function (a, b) {
+		return {$: 'GotToc', a: a, b: b};
+	});
+var $author$project$Content$LoadingContent = {$: 'LoadingContent'};
+var $author$project$Content$NoOp = function (a) {
+	return {$: 'NoOp', a: a};
+};
+var $author$project$Content$PrepareContent = {$: 'PrepareContent'};
+var $author$project$Content$Ready = {$: 'Ready'};
+var $elm$core$Basics$neq = _Utils_notEqual;
+var $elm$virtual_dom$VirtualDom$node = function (tag) {
+	return _VirtualDom_node(
+		_VirtualDom_noScript(tag));
+};
+var $elm$html$Html$node = $elm$virtual_dom$VirtualDom$node;
+var $elm$core$Platform$Cmd$none = $elm$core$Platform$Cmd$batch(_List_Nil);
+var $author$project$Content$Meta = F8(
+	function (title, date, description, link, tags, status, slug, toc) {
+		return {date: date, description: description, link: link, slug: slug, status: status, tags: tags, title: title, toc: toc};
+	});
+var $myrho$yaml$Yaml$Decode$Decoder = function (a) {
+	return {$: 'Decoder', a: a};
+};
+var $myrho$yaml$Yaml$Decode$Decoding = function (a) {
+	return {$: 'Decoding', a: a};
+};
+var $elm$core$String$fromFloat = _String_fromNumber;
+var $myrho$yaml$Yaml$Parser$Ast$toString = function (value) {
+	switch (value.$) {
+		case 'String_':
+			var string = value.a;
+			return '\"' + (string + '\"');
+		case 'Float_':
+			var _float = value.a;
+			return $elm$core$String$fromFloat(_float) + ' (float)';
+		case 'Int_':
+			var _int = value.a;
+			return $elm$core$String$fromInt(_int) + ' (int)';
+		case 'List_':
+			var list = value.a;
+			return '[ ' + (A2(
+				$elm$core$String$join,
+				', ',
+				A2($elm$core$List$map, $myrho$yaml$Yaml$Parser$Ast$toString, list)) + ' ]');
+		case 'Record_':
+			var properties = value.a;
+			return '{ ' + (A2(
+				$elm$core$String$join,
+				', ',
+				A2(
+					$elm$core$List$map,
+					$myrho$yaml$Yaml$Parser$Ast$toStringProperty,
+					$elm$core$Dict$toList(properties))) + ' }');
+		case 'Bool_':
+			if (value.a) {
+				return 'True (bool)';
+			} else {
+				return 'False (bool)';
+			}
+		case 'Null_':
+			return 'Null';
+		case 'Anchor_':
+			var name = value.a;
+			var r_val = value.b;
+			return '&' + (name + (' ' + $myrho$yaml$Yaml$Parser$Ast$toString(r_val)));
+		default:
+			var name = value.a;
+			return '*' + name;
+	}
+};
+var $myrho$yaml$Yaml$Parser$Ast$toStringProperty = function (_v0) {
+	var name = _v0.a;
+	var value = _v0.b;
+	return name + (': ' + $myrho$yaml$Yaml$Parser$Ast$toString(value));
+};
+var $myrho$yaml$Yaml$Decode$decodeError = F2(
+	function (expected, got) {
+		return $elm$core$Result$Err(
+			$myrho$yaml$Yaml$Decode$Decoding(
+				'Expected ' + (expected + (', got: ' + $myrho$yaml$Yaml$Parser$Ast$toString(got)))));
+	});
+var $myrho$yaml$Yaml$Decode$bool = $myrho$yaml$Yaml$Decode$Decoder(
+	function (v) {
+		if (v.$ === 'Bool_') {
+			var bool_ = v.a;
+			return $elm$core$Result$Ok(bool_);
+		} else {
+			return A2($myrho$yaml$Yaml$Decode$decodeError, 'bool', v);
+		}
+	});
+var $myrho$yaml$Yaml$Decode$fromValue = F2(
+	function (_v0, v) {
+		var decoder = _v0.a;
+		return decoder(v);
+	});
+var $myrho$yaml$Yaml$Decode$find = F3(
+	function (names, decoder, v0) {
+		find:
+		while (true) {
+			if (names.b) {
+				var name = names.a;
+				var rest = names.b;
+				if (v0.$ === 'Record_') {
+					var properties = v0.a;
+					var _v2 = A2($elm$core$Dict$get, name, properties);
+					if (_v2.$ === 'Just') {
+						var v1 = _v2.a;
+						var $temp$names = rest,
+							$temp$decoder = decoder,
+							$temp$v0 = v1;
+						names = $temp$names;
+						decoder = $temp$decoder;
+						v0 = $temp$v0;
+						continue find;
+					} else {
+						return $elm$core$Result$Err(
+							$myrho$yaml$Yaml$Decode$Decoding('Expected property: ' + name));
+					}
+				} else {
+					return $elm$core$Result$Err(
+						$myrho$yaml$Yaml$Decode$Decoding('Expected record'));
+				}
+			} else {
+				return A2($myrho$yaml$Yaml$Decode$fromValue, decoder, v0);
+			}
+		}
+	});
+var $myrho$yaml$Yaml$Decode$field = F2(
+	function (name, decoder) {
+		return $myrho$yaml$Yaml$Decode$Decoder(
+			function (v) {
+				return A3(
+					$myrho$yaml$Yaml$Decode$find,
+					_List_fromArray(
+						[name]),
+					decoder,
+					v);
+			});
+	});
+var $elm$core$Result$map = F2(
+	function (func, ra) {
+		if (ra.$ === 'Ok') {
+			var a = ra.a;
+			return $elm$core$Result$Ok(
+				func(a));
+		} else {
+			var e = ra.a;
+			return $elm$core$Result$Err(e);
+		}
+	});
+var $myrho$yaml$Yaml$Decode$singleResult = function () {
+	var each = F2(
+		function (v, r) {
+			if (r.$ === 'Err') {
+				return r;
+			} else {
+				var vs = r.a;
+				if (v.$ === 'Ok') {
+					var vok = v.a;
+					return $elm$core$Result$Ok(
+						A2($elm$core$List$cons, vok, vs));
+				} else {
+					var err = v.a;
+					return $elm$core$Result$Err(err);
+				}
+			}
+		});
+	return A2(
+		$elm$core$Basics$composeR,
+		A2(
+			$elm$core$List$foldl,
+			each,
+			$elm$core$Result$Ok(_List_Nil)),
+		$elm$core$Result$map($elm$core$List$reverse));
+}();
+var $myrho$yaml$Yaml$Decode$list = function (decoder) {
+	return $myrho$yaml$Yaml$Decode$Decoder(
+		function (v) {
+			switch (v.$) {
+				case 'List_':
+					var list_ = v.a;
+					return $myrho$yaml$Yaml$Decode$singleResult(
+						A2(
+							$elm$core$List$map,
+							$myrho$yaml$Yaml$Decode$fromValue(decoder),
+							list_));
+				case 'Null_':
+					return $elm$core$Result$Ok(_List_Nil);
+				default:
+					return A2($myrho$yaml$Yaml$Decode$decodeError, 'list', v);
+			}
+		});
+};
+var $myrho$yaml$Yaml$Decode$map8 = F9(
+	function (func, _v0, _v1, _v2, _v3, _v4, _v5, _v6, _v7) {
+		var a = _v0.a;
+		var b = _v1.a;
+		var c = _v2.a;
+		var d = _v3.a;
+		var e = _v4.a;
+		var f = _v5.a;
+		var g = _v6.a;
+		var h = _v7.a;
+		return $myrho$yaml$Yaml$Decode$Decoder(
+			function (v0) {
+				var _v8 = a(v0);
+				if (_v8.$ === 'Err') {
+					var err1 = _v8.a;
+					return $elm$core$Result$Err(err1);
+				} else {
+					var av = _v8.a;
+					var _v9 = b(v0);
+					if (_v9.$ === 'Err') {
+						var err2 = _v9.a;
+						return $elm$core$Result$Err(err2);
+					} else {
+						var bv = _v9.a;
+						var _v10 = c(v0);
+						if (_v10.$ === 'Err') {
+							var err3 = _v10.a;
+							return $elm$core$Result$Err(err3);
+						} else {
+							var cv = _v10.a;
+							var _v11 = d(v0);
+							if (_v11.$ === 'Err') {
+								var err4 = _v11.a;
+								return $elm$core$Result$Err(err4);
+							} else {
+								var dv = _v11.a;
+								var _v12 = e(v0);
+								if (_v12.$ === 'Err') {
+									var err5 = _v12.a;
+									return $elm$core$Result$Err(err5);
+								} else {
+									var ev = _v12.a;
+									var _v13 = f(v0);
+									if (_v13.$ === 'Err') {
+										var err6 = _v13.a;
+										return $elm$core$Result$Err(err6);
+									} else {
+										var fv = _v13.a;
+										var _v14 = g(v0);
+										if (_v14.$ === 'Err') {
+											var err7 = _v14.a;
+											return $elm$core$Result$Err(err7);
+										} else {
+											var gv = _v14.a;
+											var _v15 = h(v0);
+											if (_v15.$ === 'Err') {
+												var err8 = _v15.a;
+												return $elm$core$Result$Err(err8);
+											} else {
+												var hv = _v15.a;
+												return $elm$core$Result$Ok(
+													A8(func, av, bv, cv, dv, ev, fv, gv, hv));
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			});
+	});
+var $myrho$yaml$Yaml$Decode$maybe = function (decoder) {
+	return $myrho$yaml$Yaml$Decode$Decoder(
+		function (v) {
+			var _v0 = A2($myrho$yaml$Yaml$Decode$fromValue, decoder, v);
+			if (_v0.$ === 'Ok') {
+				var a = _v0.a;
+				return $elm$core$Result$Ok(
+					$elm$core$Maybe$Just(a));
+			} else {
+				return $elm$core$Result$Ok($elm$core$Maybe$Nothing);
+			}
+		});
+};
+var $myrho$yaml$Yaml$Decode$string = $myrho$yaml$Yaml$Decode$Decoder(
+	function (v) {
+		switch (v.$) {
+			case 'String_':
+				var string_ = v.a;
+				return $elm$core$Result$Ok(string_);
+			case 'Null_':
+				return $elm$core$Result$Ok('');
+			default:
+				return A2($myrho$yaml$Yaml$Decode$decodeError, 'string', v);
+		}
+	});
+var $author$project$Content$decodeMeta = A9(
+	$myrho$yaml$Yaml$Decode$map8,
+	$author$project$Content$Meta,
+	A2($myrho$yaml$Yaml$Decode$field, 'title', $myrho$yaml$Yaml$Decode$string),
+	A2($myrho$yaml$Yaml$Decode$field, 'date', $myrho$yaml$Yaml$Decode$string),
+	A2($myrho$yaml$Yaml$Decode$field, 'description', $myrho$yaml$Yaml$Decode$string),
+	A2($myrho$yaml$Yaml$Decode$field, 'resname', $myrho$yaml$Yaml$Decode$string),
+	A2(
+		$myrho$yaml$Yaml$Decode$field,
+		'tags',
+		$myrho$yaml$Yaml$Decode$list($myrho$yaml$Yaml$Decode$string)),
+	A2($myrho$yaml$Yaml$Decode$field, 'status', $myrho$yaml$Yaml$Decode$string),
+	A2($myrho$yaml$Yaml$Decode$field, 'slug', $myrho$yaml$Yaml$Decode$string),
+	$myrho$yaml$Yaml$Decode$maybe(
+		A2($myrho$yaml$Yaml$Decode$field, 'toc', $myrho$yaml$Yaml$Decode$bool)));
+var $author$project$Content$decodeMetas = $myrho$yaml$Yaml$Decode$list($author$project$Content$decodeMeta);
+var $myrho$yaml$Yaml$Decode$Parsing = function (a) {
+	return {$: 'Parsing', a: a};
+};
+var $myrho$yaml$Yaml$Parser$problemToString = function (p) {
+	switch (p.$) {
+		case 'Expecting':
+			var msg = p.a;
+			return 'Expected ' + msg;
+		case 'ExpectingInt':
+			return 'Expected an integer';
+		case 'ExpectingHex':
+			return 'Expected a hexadecimal value';
+		case 'ExpectingOctal':
+			return 'Expected an octal value';
+		case 'ExpectingBinary':
+			return 'Expected a binary value';
+		case 'ExpectingFloat':
+			return 'Expected a float';
+		case 'ExpectingNumber':
+			return 'Expected a number';
+		case 'ExpectingVariable':
+			return 'Expected a variable';
+		case 'ExpectingSymbol':
+			var name = p.a;
+			return 'Expected symbol \'' + (name + '\'');
+		case 'ExpectingKeyword':
+			var name = p.a;
+			return 'Expected keyword \'' + (name + '\'');
+		case 'ExpectingEnd':
+			return 'Expected end of input';
+		case 'UnexpectedChar':
+			return 'Encountered an unexpected character';
+		case 'Problem':
+			var msg = p.a;
+			return 'Problem: ' + msg;
+		default:
+			return 'Bad repeat';
+	}
+};
+var $myrho$yaml$Yaml$Parser$deadEndToString = function (deadend) {
+	return 'Line ' + ($elm$core$String$fromInt(deadend.row) + (', column ' + ($elm$core$String$fromInt(deadend.col) + (': ' + $myrho$yaml$Yaml$Parser$problemToString(deadend.problem)))));
+};
+var $myrho$yaml$Yaml$Parser$deadEndsToString = function (deadends) {
+	return A2(
+		$elm$core$String$join,
+		'\n',
+		A2($elm$core$List$map, $myrho$yaml$Yaml$Parser$deadEndToString, deadends));
+};
+var $elm$core$Dict$values = function (dict) {
+	return A3(
+		$elm$core$Dict$foldr,
+		F3(
+			function (key, value, valueList) {
+				return A2($elm$core$List$cons, value, valueList);
+			}),
+		_List_Nil,
+		dict);
+};
+var $myrho$yaml$Yaml$Parser$Ast$fold = F3(
+	function (f, value, z) {
+		switch (value.$) {
+			case 'String_':
+				return A2(f, value, z);
+			case 'Float_':
+				return A2(f, value, z);
+			case 'Int_':
+				return A2(f, value, z);
+			case 'Bool_':
+				return A2(f, value, z);
+			case 'Null_':
+				return A2(f, value, z);
+			case 'Alias_':
+				return A2(f, value, z);
+			case 'List_':
+				var l = value.a;
+				return A2(
+					f,
+					value,
+					A3(
+						$elm$core$List$foldl,
+						$myrho$yaml$Yaml$Parser$Ast$fold(f),
+						z,
+						l));
+			case 'Record_':
+				var r = value.a;
+				return A2(
+					f,
+					value,
+					A3(
+						$elm$core$List$foldl,
+						$myrho$yaml$Yaml$Parser$Ast$fold(f),
+						z,
+						$elm$core$Dict$values(r)));
+			default:
+				var nm = value.a;
+				var a = value.b;
+				return A2(
+					f,
+					value,
+					A3($myrho$yaml$Yaml$Parser$Ast$fold, f, a, z));
+		}
+	});
+var $myrho$yaml$Yaml$Parser$Ast$Anchor_ = F2(
+	function (a, b) {
+		return {$: 'Anchor_', a: a, b: b};
+	});
+var $myrho$yaml$Yaml$Parser$Ast$List_ = function (a) {
+	return {$: 'List_', a: a};
+};
+var $myrho$yaml$Yaml$Parser$Ast$Record_ = function (a) {
+	return {$: 'Record_', a: a};
+};
+var $elm$core$Dict$fromList = function (assocs) {
+	return A3(
+		$elm$core$List$foldl,
+		F2(
+			function (_v0, dict) {
+				var key = _v0.a;
+				var value = _v0.b;
+				return A3($elm$core$Dict$insert, key, value, dict);
+			}),
+		$elm$core$Dict$empty,
+		assocs);
+};
+var $myrho$yaml$Yaml$Parser$Ast$map = F2(
+	function (f, value) {
+		switch (value.$) {
+			case 'String_':
+				return f(value);
+			case 'Float_':
+				return f(value);
+			case 'Int_':
+				return f(value);
+			case 'Bool_':
+				return f(value);
+			case 'Null_':
+				return f(value);
+			case 'Alias_':
+				return f(value);
+			case 'List_':
+				var l = value.a;
+				return f(
+					$myrho$yaml$Yaml$Parser$Ast$List_(
+						A2(
+							$elm$core$List$map,
+							$myrho$yaml$Yaml$Parser$Ast$map(f),
+							l)));
+			case 'Record_':
+				var r = value.a;
+				return f(
+					$myrho$yaml$Yaml$Parser$Ast$Record_(
+						$elm$core$Dict$fromList(
+							A2(
+								$elm$core$List$map,
+								function (_v1) {
+									var k = _v1.a;
+									var v = _v1.b;
+									return _Utils_Tuple2(
+										k,
+										A2($myrho$yaml$Yaml$Parser$Ast$map, f, v));
+								},
+								$elm$core$Dict$toList(r)))));
+			default:
+				var name = value.a;
+				var a = value.b;
+				return f(
+					A2(
+						$myrho$yaml$Yaml$Parser$Ast$Anchor_,
+						name,
+						A2($myrho$yaml$Yaml$Parser$Ast$map, f, a)));
+		}
+	});
+var $elm$core$Maybe$withDefault = F2(
+	function (_default, maybe) {
+		if (maybe.$ === 'Just') {
+			var value = maybe.a;
+			return value;
+		} else {
+			return _default;
+		}
+	});
+var $myrho$yaml$Yaml$Parser$deref = function (ast) {
+	var anchorMap = A3(
+		$myrho$yaml$Yaml$Parser$Ast$fold,
+		F2(
+			function (node, d) {
+				if (node.$ === 'Anchor_') {
+					var name = node.a;
+					var v = node.b;
+					return A3($elm$core$Dict$insert, name, v, d);
+				} else {
+					return d;
+				}
+			}),
+		ast,
+		$elm$core$Dict$empty);
+	var replaceAnchors = function (v) {
+		switch (v.$) {
+			case 'Alias_':
+				var name = v.a;
+				return A2(
+					$elm$core$Maybe$withDefault,
+					v,
+					A2($elm$core$Dict$get, name, anchorMap));
+			case 'Anchor_':
+				var node = v.b;
+				return node;
+			default:
+				return v;
+		}
+	};
+	return A2($myrho$yaml$Yaml$Parser$Ast$map, replaceAnchors, ast);
+};
+var $elm$parser$Parser$Advanced$Bad = F2(
+	function (a, b) {
+		return {$: 'Bad', a: a, b: b};
+	});
+var $elm$parser$Parser$Advanced$Good = F3(
+	function (a, b, c) {
+		return {$: 'Good', a: a, b: b, c: c};
+	});
+var $elm$parser$Parser$Advanced$Parser = function (a) {
+	return {$: 'Parser', a: a};
+};
+var $elm$parser$Parser$Advanced$andThen = F2(
+	function (callback, _v0) {
+		var parseA = _v0.a;
+		return $elm$parser$Parser$Advanced$Parser(
+			function (s0) {
+				var _v1 = parseA(s0);
+				if (_v1.$ === 'Bad') {
+					var p = _v1.a;
+					var x = _v1.b;
+					return A2($elm$parser$Parser$Advanced$Bad, p, x);
+				} else {
+					var p1 = _v1.a;
+					var a = _v1.b;
+					var s1 = _v1.c;
+					var _v2 = callback(a);
+					var parseB = _v2.a;
+					var _v3 = parseB(s1);
+					if (_v3.$ === 'Bad') {
+						var p2 = _v3.a;
+						var x = _v3.b;
+						return A2($elm$parser$Parser$Advanced$Bad, p1 || p2, x);
+					} else {
+						var p2 = _v3.a;
+						var b = _v3.b;
+						var s2 = _v3.c;
+						return A3($elm$parser$Parser$Advanced$Good, p1 || p2, b, s2);
+					}
+				}
+			});
+	});
+var $elm$parser$Parser$andThen = $elm$parser$Parser$Advanced$andThen;
+var $elm$core$Basics$always = F2(
+	function (a, _v0) {
+		return a;
+	});
+var $elm$parser$Parser$Advanced$map2 = F3(
+	function (func, _v0, _v1) {
+		var parseA = _v0.a;
+		var parseB = _v1.a;
+		return $elm$parser$Parser$Advanced$Parser(
+			function (s0) {
+				var _v2 = parseA(s0);
+				if (_v2.$ === 'Bad') {
+					var p = _v2.a;
+					var x = _v2.b;
+					return A2($elm$parser$Parser$Advanced$Bad, p, x);
+				} else {
+					var p1 = _v2.a;
+					var a = _v2.b;
+					var s1 = _v2.c;
+					var _v3 = parseB(s1);
+					if (_v3.$ === 'Bad') {
+						var p2 = _v3.a;
+						var x = _v3.b;
+						return A2($elm$parser$Parser$Advanced$Bad, p1 || p2, x);
+					} else {
+						var p2 = _v3.a;
+						var b = _v3.b;
+						var s2 = _v3.c;
+						return A3(
+							$elm$parser$Parser$Advanced$Good,
+							p1 || p2,
+							A2(func, a, b),
+							s2);
+					}
+				}
+			});
+	});
+var $elm$parser$Parser$Advanced$ignorer = F2(
+	function (keepParser, ignoreParser) {
+		return A3($elm$parser$Parser$Advanced$map2, $elm$core$Basics$always, keepParser, ignoreParser);
+	});
+var $elm$parser$Parser$ignorer = $elm$parser$Parser$Advanced$ignorer;
+var $elm$parser$Parser$Advanced$Empty = {$: 'Empty'};
+var $elm$parser$Parser$Advanced$Append = F2(
+	function (a, b) {
+		return {$: 'Append', a: a, b: b};
+	});
+var $elm$parser$Parser$Advanced$oneOfHelp = F3(
+	function (s0, bag, parsers) {
+		oneOfHelp:
+		while (true) {
+			if (!parsers.b) {
+				return A2($elm$parser$Parser$Advanced$Bad, false, bag);
+			} else {
+				var parse = parsers.a.a;
+				var remainingParsers = parsers.b;
+				var _v1 = parse(s0);
+				if (_v1.$ === 'Good') {
+					var step = _v1;
+					return step;
+				} else {
+					var step = _v1;
+					var p = step.a;
+					var x = step.b;
+					if (p) {
+						return step;
+					} else {
+						var $temp$s0 = s0,
+							$temp$bag = A2($elm$parser$Parser$Advanced$Append, bag, x),
+							$temp$parsers = remainingParsers;
+						s0 = $temp$s0;
+						bag = $temp$bag;
+						parsers = $temp$parsers;
+						continue oneOfHelp;
+					}
+				}
+			}
+		}
+	});
+var $elm$parser$Parser$Advanced$oneOf = function (parsers) {
+	return $elm$parser$Parser$Advanced$Parser(
+		function (s) {
+			return A3($elm$parser$Parser$Advanced$oneOfHelp, s, $elm$parser$Parser$Advanced$Empty, parsers);
+		});
+};
+var $elm$parser$Parser$oneOf = $elm$parser$Parser$Advanced$oneOf;
+var $elm$parser$Parser$Advanced$succeed = function (a) {
+	return $elm$parser$Parser$Advanced$Parser(
+		function (s) {
+			return A3($elm$parser$Parser$Advanced$Good, false, a, s);
+		});
+};
+var $elm$parser$Parser$succeed = $elm$parser$Parser$Advanced$succeed;
+var $elm$parser$Parser$ExpectingSymbol = function (a) {
+	return {$: 'ExpectingSymbol', a: a};
+};
+var $elm$parser$Parser$Advanced$Token = F2(
+	function (a, b) {
+		return {$: 'Token', a: a, b: b};
+	});
+var $elm$parser$Parser$Advanced$AddRight = F2(
+	function (a, b) {
+		return {$: 'AddRight', a: a, b: b};
+	});
+var $elm$parser$Parser$Advanced$DeadEnd = F4(
+	function (row, col, problem, contextStack) {
+		return {col: col, contextStack: contextStack, problem: problem, row: row};
+	});
+var $elm$parser$Parser$Advanced$fromState = F2(
+	function (s, x) {
+		return A2(
+			$elm$parser$Parser$Advanced$AddRight,
+			$elm$parser$Parser$Advanced$Empty,
+			A4($elm$parser$Parser$Advanced$DeadEnd, s.row, s.col, x, s.context));
+	});
+var $elm$parser$Parser$Advanced$isSubString = _Parser_isSubString;
+var $elm$core$Basics$negate = function (n) {
+	return -n;
+};
+var $elm$core$Basics$not = _Basics_not;
+var $elm$parser$Parser$Advanced$token = function (_v0) {
+	var str = _v0.a;
+	var expecting = _v0.b;
+	var progress = !$elm$core$String$isEmpty(str);
+	return $elm$parser$Parser$Advanced$Parser(
+		function (s) {
+			var _v1 = A5($elm$parser$Parser$Advanced$isSubString, str, s.offset, s.row, s.col, s.src);
+			var newOffset = _v1.a;
+			var newRow = _v1.b;
+			var newCol = _v1.c;
+			return _Utils_eq(newOffset, -1) ? A2(
+				$elm$parser$Parser$Advanced$Bad,
+				false,
+				A2($elm$parser$Parser$Advanced$fromState, s, expecting)) : A3(
+				$elm$parser$Parser$Advanced$Good,
+				progress,
+				_Utils_Tuple0,
+				{col: newCol, context: s.context, indent: s.indent, offset: newOffset, row: newRow, src: s.src});
+		});
+};
+var $elm$parser$Parser$Advanced$symbol = $elm$parser$Parser$Advanced$token;
+var $elm$parser$Parser$symbol = function (str) {
+	return $elm$parser$Parser$Advanced$symbol(
+		A2(
+			$elm$parser$Parser$Advanced$Token,
+			str,
+			$elm$parser$Parser$ExpectingSymbol(str)));
+};
+var $myrho$yaml$Yaml$Parser$Util$threeDashes = $elm$parser$Parser$symbol('---');
+var $elm$parser$Parser$Done = function (a) {
+	return {$: 'Done', a: a};
+};
+var $elm$parser$Parser$Loop = function (a) {
+	return {$: 'Loop', a: a};
+};
+var $elm$parser$Parser$Advanced$chompUntilEndOr = function (str) {
+	return $elm$parser$Parser$Advanced$Parser(
+		function (s) {
+			var _v0 = A5(_Parser_findSubString, str, s.offset, s.row, s.col, s.src);
+			var newOffset = _v0.a;
+			var newRow = _v0.b;
+			var newCol = _v0.c;
+			var adjustedOffset = (newOffset < 0) ? $elm$core$String$length(s.src) : newOffset;
+			return A3(
+				$elm$parser$Parser$Advanced$Good,
+				_Utils_cmp(s.offset, adjustedOffset) < 0,
+				_Utils_Tuple0,
+				{col: newCol, context: s.context, indent: s.indent, offset: adjustedOffset, row: newRow, src: s.src});
+		});
+};
+var $elm$parser$Parser$Advanced$lineComment = function (start) {
+	return A2(
+		$elm$parser$Parser$Advanced$ignorer,
+		$elm$parser$Parser$Advanced$token(start),
+		$elm$parser$Parser$Advanced$chompUntilEndOr('\n'));
+};
+var $elm$parser$Parser$Expecting = function (a) {
+	return {$: 'Expecting', a: a};
+};
+var $elm$parser$Parser$toToken = function (str) {
+	return A2(
+		$elm$parser$Parser$Advanced$Token,
+		str,
+		$elm$parser$Parser$Expecting(str));
+};
+var $elm$parser$Parser$lineComment = function (str) {
+	return $elm$parser$Parser$Advanced$lineComment(
+		$elm$parser$Parser$toToken(str));
+};
+var $myrho$yaml$Yaml$Parser$Util$comment = $elm$parser$Parser$lineComment('#');
+var $elm$parser$Parser$Advanced$loopHelp = F4(
+	function (p, state, callback, s0) {
+		loopHelp:
+		while (true) {
+			var _v0 = callback(state);
+			var parse = _v0.a;
+			var _v1 = parse(s0);
+			if (_v1.$ === 'Good') {
+				var p1 = _v1.a;
+				var step = _v1.b;
+				var s1 = _v1.c;
+				if (step.$ === 'Loop') {
+					var newState = step.a;
+					var $temp$p = p || p1,
+						$temp$state = newState,
+						$temp$callback = callback,
+						$temp$s0 = s1;
+					p = $temp$p;
+					state = $temp$state;
+					callback = $temp$callback;
+					s0 = $temp$s0;
+					continue loopHelp;
+				} else {
+					var result = step.a;
+					return A3($elm$parser$Parser$Advanced$Good, p || p1, result, s1);
+				}
+			} else {
+				var p1 = _v1.a;
+				var x = _v1.b;
+				return A2($elm$parser$Parser$Advanced$Bad, p || p1, x);
+			}
+		}
+	});
+var $elm$parser$Parser$Advanced$loop = F2(
+	function (state, callback) {
+		return $elm$parser$Parser$Advanced$Parser(
+			function (s) {
+				return A4($elm$parser$Parser$Advanced$loopHelp, false, state, callback, s);
+			});
+	});
+var $elm$parser$Parser$Advanced$map = F2(
+	function (func, _v0) {
+		var parse = _v0.a;
+		return $elm$parser$Parser$Advanced$Parser(
+			function (s0) {
+				var _v1 = parse(s0);
+				if (_v1.$ === 'Good') {
+					var p = _v1.a;
+					var a = _v1.b;
+					var s1 = _v1.c;
+					return A3(
+						$elm$parser$Parser$Advanced$Good,
+						p,
+						func(a),
+						s1);
+				} else {
+					var p = _v1.a;
+					var x = _v1.b;
+					return A2($elm$parser$Parser$Advanced$Bad, p, x);
+				}
+			});
+	});
+var $elm$parser$Parser$map = $elm$parser$Parser$Advanced$map;
+var $elm$parser$Parser$Advanced$Done = function (a) {
+	return {$: 'Done', a: a};
+};
+var $elm$parser$Parser$Advanced$Loop = function (a) {
+	return {$: 'Loop', a: a};
+};
+var $elm$parser$Parser$toAdvancedStep = function (step) {
+	if (step.$ === 'Loop') {
+		var s = step.a;
+		return $elm$parser$Parser$Advanced$Loop(s);
+	} else {
+		var a = step.a;
+		return $elm$parser$Parser$Advanced$Done(a);
+	}
+};
+var $elm$parser$Parser$loop = F2(
+	function (state, callback) {
+		return A2(
+			$elm$parser$Parser$Advanced$loop,
+			state,
+			function (s) {
+				return A2(
+					$elm$parser$Parser$map,
+					$elm$parser$Parser$toAdvancedStep,
+					callback(s));
+			});
+	});
+var $myrho$yaml$Yaml$Parser$Util$whitespace = function () {
+	var step = function (_v0) {
+		return $elm$parser$Parser$oneOf(
+			_List_fromArray(
+				[
+					A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed(
+						$elm$parser$Parser$Loop(_Utils_Tuple0)),
+					$myrho$yaml$Yaml$Parser$Util$comment),
+					A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed(
+						$elm$parser$Parser$Loop(_Utils_Tuple0)),
+					$elm$parser$Parser$symbol(' ')),
+					A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed(
+						$elm$parser$Parser$Loop(_Utils_Tuple0)),
+					$elm$parser$Parser$symbol('\n')),
+					$elm$parser$Parser$succeed(
+					$elm$parser$Parser$Done(_Utils_Tuple0))
+				]));
+	};
+	return A2($elm$parser$Parser$loop, _Utils_Tuple0, step);
+}();
+var $myrho$yaml$Yaml$Parser$Document$dashes = function (indent) {
+	return (indent === 1) ? $elm$parser$Parser$oneOf(
+		_List_fromArray(
+			[
+				A2(
+				$elm$parser$Parser$ignorer,
+				A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed($elm$core$Basics$identity),
+					$myrho$yaml$Yaml$Parser$Util$threeDashes),
+				$myrho$yaml$Yaml$Parser$Util$whitespace),
+				A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed($elm$core$Basics$identity),
+				$myrho$yaml$Yaml$Parser$Util$whitespace)
+			])) : A2(
+		$elm$parser$Parser$ignorer,
+		$elm$parser$Parser$succeed($elm$core$Basics$identity),
+		$myrho$yaml$Yaml$Parser$Util$whitespace);
+};
+var $elm$parser$Parser$Advanced$getCol = $elm$parser$Parser$Advanced$Parser(
+	function (s) {
+		return A3($elm$parser$Parser$Advanced$Good, false, s.col, s);
+	});
+var $elm$parser$Parser$getCol = $elm$parser$Parser$Advanced$getCol;
+var $myrho$yaml$Yaml$Parser$Document$begins = $elm$parser$Parser$oneOf(
+	_List_fromArray(
+		[
+			A2(
+			$elm$parser$Parser$ignorer,
+			A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed($elm$core$Basics$identity),
+				$myrho$yaml$Yaml$Parser$Util$whitespace),
+			A2($elm$parser$Parser$andThen, $myrho$yaml$Yaml$Parser$Document$dashes, $elm$parser$Parser$getCol)),
+			A2(
+			$elm$parser$Parser$ignorer,
+			$elm$parser$Parser$succeed($elm$core$Basics$identity),
+			$myrho$yaml$Yaml$Parser$Util$whitespace)
+		]));
+var $elm$parser$Parser$ExpectingEnd = {$: 'ExpectingEnd'};
+var $elm$parser$Parser$Advanced$end = function (x) {
+	return $elm$parser$Parser$Advanced$Parser(
+		function (s) {
+			return _Utils_eq(
+				$elm$core$String$length(s.src),
+				s.offset) ? A3($elm$parser$Parser$Advanced$Good, false, _Utils_Tuple0, s) : A2(
+				$elm$parser$Parser$Advanced$Bad,
+				false,
+				A2($elm$parser$Parser$Advanced$fromState, s, x));
+		});
+};
+var $elm$parser$Parser$end = $elm$parser$Parser$Advanced$end($elm$parser$Parser$ExpectingEnd);
+var $myrho$yaml$Yaml$Parser$Util$threeDots = $elm$parser$Parser$symbol('...');
+var $myrho$yaml$Yaml$Parser$Document$ends = A2(
+	$elm$parser$Parser$ignorer,
+	A2(
+		$elm$parser$Parser$ignorer,
+		A2(
+			$elm$parser$Parser$ignorer,
+			A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed($elm$core$Basics$identity),
+				$myrho$yaml$Yaml$Parser$Util$whitespace),
+			$elm$parser$Parser$oneOf(
+				_List_fromArray(
+					[
+						$myrho$yaml$Yaml$Parser$Util$threeDots,
+						$elm$parser$Parser$succeed(_Utils_Tuple0)
+					]))),
+		$myrho$yaml$Yaml$Parser$Util$whitespace),
+	$elm$parser$Parser$end);
+var $elm$parser$Parser$Advanced$keeper = F2(
+	function (parseFunc, parseArg) {
+		return A3($elm$parser$Parser$Advanced$map2, $elm$core$Basics$apL, parseFunc, parseArg);
+	});
+var $elm$parser$Parser$keeper = $elm$parser$Parser$Advanced$keeper;
+var $myrho$yaml$Yaml$Parser$Ast$Null_ = {$: 'Null_'};
+var $myrho$yaml$Yaml$Parser$Ast$String_ = function (a) {
+	return {$: 'String_', a: a};
+};
+var $elm$parser$Parser$chompUntilEndOr = $elm$parser$Parser$Advanced$chompUntilEndOr;
+var $elm$parser$Parser$Advanced$mapChompedString = F2(
+	function (func, _v0) {
+		var parse = _v0.a;
+		return $elm$parser$Parser$Advanced$Parser(
+			function (s0) {
+				var _v1 = parse(s0);
+				if (_v1.$ === 'Bad') {
+					var p = _v1.a;
+					var x = _v1.b;
+					return A2($elm$parser$Parser$Advanced$Bad, p, x);
+				} else {
+					var p = _v1.a;
+					var a = _v1.b;
+					var s1 = _v1.c;
+					return A3(
+						$elm$parser$Parser$Advanced$Good,
+						p,
+						A2(
+							func,
+							A3($elm$core$String$slice, s0.offset, s1.offset, s0.src),
+							a),
+						s1);
+				}
+			});
+	});
+var $elm$parser$Parser$Advanced$getChompedString = function (parser) {
+	return A2($elm$parser$Parser$Advanced$mapChompedString, $elm$core$Basics$always, parser);
+};
+var $elm$parser$Parser$getChompedString = $elm$parser$Parser$Advanced$getChompedString;
+var $myrho$yaml$Yaml$Parser$Util$remaining = $elm$parser$Parser$getChompedString(
+	A2(
+		$elm$parser$Parser$ignorer,
+		$elm$parser$Parser$succeed(_Utils_Tuple0),
+		$elm$parser$Parser$chompUntilEndOr('\n...\n')));
+var $myrho$yaml$Yaml$Parser$String$exceptions = function () {
+	var dashed = function (s) {
+		return '---' + s;
+	};
+	return $elm$parser$Parser$oneOf(
+		_List_fromArray(
+			[
+				A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed($myrho$yaml$Yaml$Parser$Ast$Null_),
+				$elm$parser$Parser$end),
+				A2(
+				$elm$parser$Parser$keeper,
+				A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed(
+						A2($elm$core$Basics$composeL, $myrho$yaml$Yaml$Parser$Ast$String_, dashed)),
+					$myrho$yaml$Yaml$Parser$Util$threeDashes),
+				$myrho$yaml$Yaml$Parser$Util$remaining),
+				A2(
+				$elm$parser$Parser$ignorer,
+				A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed($myrho$yaml$Yaml$Parser$Ast$Null_),
+					$myrho$yaml$Yaml$Parser$Util$threeDots),
+				$myrho$yaml$Yaml$Parser$Util$remaining)
+			]));
+}();
+var $elm$parser$Parser$Advanced$isSubChar = _Parser_isSubChar;
+var $elm$parser$Parser$Advanced$chompWhileHelp = F5(
+	function (isGood, offset, row, col, s0) {
+		chompWhileHelp:
+		while (true) {
+			var newOffset = A3($elm$parser$Parser$Advanced$isSubChar, isGood, offset, s0.src);
+			if (_Utils_eq(newOffset, -1)) {
+				return A3(
+					$elm$parser$Parser$Advanced$Good,
+					_Utils_cmp(s0.offset, offset) < 0,
+					_Utils_Tuple0,
+					{col: col, context: s0.context, indent: s0.indent, offset: offset, row: row, src: s0.src});
+			} else {
+				if (_Utils_eq(newOffset, -2)) {
+					var $temp$isGood = isGood,
+						$temp$offset = offset + 1,
+						$temp$row = row + 1,
+						$temp$col = 1,
+						$temp$s0 = s0;
+					isGood = $temp$isGood;
+					offset = $temp$offset;
+					row = $temp$row;
+					col = $temp$col;
+					s0 = $temp$s0;
+					continue chompWhileHelp;
+				} else {
+					var $temp$isGood = isGood,
+						$temp$offset = newOffset,
+						$temp$row = row,
+						$temp$col = col + 1,
+						$temp$s0 = s0;
+					isGood = $temp$isGood;
+					offset = $temp$offset;
+					row = $temp$row;
+					col = $temp$col;
+					s0 = $temp$s0;
+					continue chompWhileHelp;
+				}
+			}
+		}
+	});
+var $elm$parser$Parser$Advanced$chompWhile = function (isGood) {
+	return $elm$parser$Parser$Advanced$Parser(
+		function (s) {
+			return A5($elm$parser$Parser$Advanced$chompWhileHelp, isGood, s.offset, s.row, s.col, s);
+		});
+};
+var $elm$parser$Parser$chompWhile = $elm$parser$Parser$Advanced$chompWhile;
+var $elm$core$List$any = F2(
+	function (isOkay, list) {
+		any:
+		while (true) {
+			if (!list.b) {
+				return false;
+			} else {
+				var x = list.a;
+				var xs = list.b;
+				if (isOkay(x)) {
+					return true;
+				} else {
+					var $temp$isOkay = isOkay,
+						$temp$list = xs;
+					isOkay = $temp$isOkay;
+					list = $temp$list;
+					continue any;
+				}
+			}
+		}
+	});
+var $elm$core$List$member = F2(
+	function (x, xs) {
+		return A2(
+			$elm$core$List$any,
+			function (a) {
+				return _Utils_eq(a, x);
+			},
+			xs);
+	});
+var $myrho$yaml$Yaml$Parser$refName = A2(
+	$elm$parser$Parser$keeper,
+	$elm$parser$Parser$succeed($elm$core$Basics$identity),
+	$elm$parser$Parser$getChompedString(
+		$elm$parser$Parser$chompWhile(
+			function (c) {
+				return !A2(
+					$elm$core$List$member,
+					c,
+					_List_fromArray(
+						[
+							_Utils_chr('\u000D'),
+							_Utils_chr('\n'),
+							_Utils_chr(' '),
+							_Utils_chr('\t'),
+							_Utils_chr(','),
+							_Utils_chr('['),
+							_Utils_chr(']'),
+							_Utils_chr('{'),
+							_Utils_chr('}')
+						]));
+			})));
+var $myrho$yaml$Yaml$Parser$anchor = function (valParser) {
+	return A2(
+		$elm$parser$Parser$keeper,
+		A2(
+			$elm$parser$Parser$keeper,
+			A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed($myrho$yaml$Yaml$Parser$Ast$Anchor_),
+				$elm$parser$Parser$symbol('&')),
+			A2($elm$parser$Parser$ignorer, $myrho$yaml$Yaml$Parser$refName, $myrho$yaml$Yaml$Parser$Util$whitespace)),
+		A2($elm$parser$Parser$andThen, valParser, $elm$parser$Parser$getCol));
+};
+var $elm$parser$Parser$Advanced$backtrackable = function (_v0) {
+	var parse = _v0.a;
+	return $elm$parser$Parser$Advanced$Parser(
+		function (s0) {
+			var _v1 = parse(s0);
+			if (_v1.$ === 'Bad') {
+				var x = _v1.b;
+				return A2($elm$parser$Parser$Advanced$Bad, false, x);
+			} else {
+				var a = _v1.b;
+				var s1 = _v1.c;
+				return A3($elm$parser$Parser$Advanced$Good, false, a, s1);
+			}
+		});
+};
+var $elm$parser$Parser$backtrackable = $elm$parser$Parser$Advanced$backtrackable;
+var $elm$parser$Parser$UnexpectedChar = {$: 'UnexpectedChar'};
+var $elm$parser$Parser$Advanced$chompIf = F2(
+	function (isGood, expecting) {
+		return $elm$parser$Parser$Advanced$Parser(
+			function (s) {
+				var newOffset = A3($elm$parser$Parser$Advanced$isSubChar, isGood, s.offset, s.src);
+				return _Utils_eq(newOffset, -1) ? A2(
+					$elm$parser$Parser$Advanced$Bad,
+					false,
+					A2($elm$parser$Parser$Advanced$fromState, s, expecting)) : (_Utils_eq(newOffset, -2) ? A3(
+					$elm$parser$Parser$Advanced$Good,
+					true,
+					_Utils_Tuple0,
+					{col: 1, context: s.context, indent: s.indent, offset: s.offset + 1, row: s.row + 1, src: s.src}) : A3(
+					$elm$parser$Parser$Advanced$Good,
+					true,
+					_Utils_Tuple0,
+					{col: s.col + 1, context: s.context, indent: s.indent, offset: newOffset, row: s.row, src: s.src}));
+			});
+	});
+var $elm$parser$Parser$chompIf = function (isGood) {
+	return A2($elm$parser$Parser$Advanced$chompIf, isGood, $elm$parser$Parser$UnexpectedChar);
+};
+var $elm$core$String$cons = _String_cons;
+var $elm$core$String$fromChar = function (_char) {
+	return A2($elm$core$String$cons, _char, '');
+};
+var $elm$core$String$fromList = _String_fromList;
+var $elm$parser$Parser$token = function (str) {
+	return $elm$parser$Parser$Advanced$token(
+		$elm$parser$Parser$toToken(str));
+};
+var $myrho$elm_parser_extras$Parser$Extras$quotedStringHelp = F3(
+	function (escape, quote, string) {
+		return $elm$parser$Parser$oneOf(
+			_List_fromArray(
+				[
+					A2(
+					$elm$parser$Parser$map,
+					function (_v0) {
+						return $elm$parser$Parser$Loop(
+							_Utils_ap(
+								string,
+								$elm$core$String$fromChar(quote)));
+					},
+					$elm$parser$Parser$token(
+						$elm$core$String$fromList(
+							_List_fromArray(
+								[escape, quote])))),
+					A2(
+					$elm$parser$Parser$map,
+					function (_v1) {
+						return $elm$parser$Parser$Loop(
+							_Utils_ap(
+								string,
+								$elm$core$String$fromChar(escape)));
+					},
+					$elm$parser$Parser$token(
+						$elm$core$String$fromList(
+							_List_fromArray(
+								[escape, escape])))),
+					A2(
+					$elm$parser$Parser$map,
+					function (_v2) {
+						return $elm$parser$Parser$Done(string);
+					},
+					$elm$parser$Parser$chompIf(
+						$elm$core$Basics$eq(quote))),
+					A2(
+					$elm$parser$Parser$map,
+					function (_v3) {
+						return $elm$parser$Parser$Loop(
+							_Utils_ap(
+								string,
+								$elm$core$String$fromChar(escape)));
+					},
+					$elm$parser$Parser$chompIf(
+						$elm$core$Basics$eq(escape))),
+					A2(
+					$elm$parser$Parser$map,
+					function (s) {
+						return $elm$parser$Parser$Loop(
+							_Utils_ap(string, s));
+					},
+					$elm$parser$Parser$getChompedString(
+						A2(
+							$elm$parser$Parser$ignorer,
+							$elm$parser$Parser$succeed(_Utils_Tuple0),
+							$elm$parser$Parser$chompWhile(
+								function (c) {
+									return (!_Utils_eq(c, quote)) && (!_Utils_eq(c, escape));
+								}))))
+				]));
+	});
+var $myrho$elm_parser_extras$Parser$Extras$quotedString = F2(
+	function (escape, quote) {
+		return A2(
+			$elm$parser$Parser$keeper,
+			A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed($elm$core$Basics$identity),
+				$elm$parser$Parser$chompIf(
+					$elm$core$Basics$eq(quote))),
+			A2(
+				$elm$parser$Parser$loop,
+				'',
+				A2($myrho$elm_parser_extras$Parser$Extras$quotedStringHelp, escape, quote)));
+	});
+var $myrho$yaml$Yaml$Parser$Util$doubleQuotes = A2(
+	$myrho$elm_parser_extras$Parser$Extras$quotedString,
+	_Utils_chr('\\'),
+	_Utils_chr('\"'));
+var $elm$core$Set$Set_elm_builtin = function (a) {
+	return {$: 'Set_elm_builtin', a: a};
+};
+var $elm$core$Set$empty = $elm$core$Set$Set_elm_builtin($elm$core$Dict$empty);
+var $elm$core$Set$insert = F2(
+	function (key, _v0) {
+		var dict = _v0.a;
+		return $elm$core$Set$Set_elm_builtin(
+			A3($elm$core$Dict$insert, key, _Utils_Tuple0, dict));
+	});
+var $elm$core$Dict$member = F2(
+	function (key, dict) {
+		var _v0 = A2($elm$core$Dict$get, key, dict);
+		if (_v0.$ === 'Just') {
+			return true;
+		} else {
+			return false;
+		}
+	});
+var $elm$core$Set$member = F2(
+	function (key, _v0) {
+		var dict = _v0.a;
+		return A2($elm$core$Dict$member, key, dict);
+	});
+var $elm$core$Tuple$second = function (_v0) {
+	var y = _v0.b;
+	return y;
+};
+var $myrho$yaml$Yaml$Parser$duplicatedPropertyKeys = function (properties) {
+	var keys = A2($elm$core$List$map, $elm$core$Tuple$first, properties);
+	var duplicated = A3(
+		$elm$core$List$foldr,
+		F2(
+			function (x, _v0) {
+				var obs = _v0.a;
+				var dup = _v0.b;
+				return A2($elm$core$Set$member, x, obs) ? _Utils_Tuple2(
+					obs,
+					A2($elm$core$Set$insert, x, dup)) : _Utils_Tuple2(
+					A2($elm$core$Set$insert, x, obs),
+					dup);
+			}),
+		_Utils_Tuple2($elm$core$Set$empty, $elm$core$Set$empty),
+		keys);
+	return $elm$core$Set$toList(duplicated.b);
+};
+var $elm$parser$Parser$Problem = function (a) {
+	return {$: 'Problem', a: a};
+};
+var $elm$parser$Parser$Advanced$problem = function (x) {
+	return $elm$parser$Parser$Advanced$Parser(
+		function (s) {
+			return A2(
+				$elm$parser$Parser$Advanced$Bad,
+				false,
+				A2($elm$parser$Parser$Advanced$fromState, s, x));
+		});
+};
+var $elm$parser$Parser$problem = function (msg) {
+	return $elm$parser$Parser$Advanced$problem(
+		$elm$parser$Parser$Problem(msg));
+};
+var $myrho$yaml$Yaml$Parser$duplicatedPropertyKeysCheck = function (properties) {
+	var duplicates = $myrho$yaml$Yaml$Parser$duplicatedPropertyKeys(properties);
+	return (!$elm$core$List$length(duplicates)) ? $elm$parser$Parser$succeed(properties) : $elm$parser$Parser$problem(
+		'Non-unique keys in record: ' + A2($elm$core$String$join, ', ', duplicates));
+};
+var $myrho$yaml$Yaml$Parser$Ast$Bool_ = function (a) {
+	return {$: 'Bool_', a: a};
+};
+var $myrho$yaml$Yaml$Parser$Ast$Float_ = function (a) {
+	return {$: 'Float_', a: a};
+};
+var $myrho$yaml$Yaml$Parser$Ast$Int_ = function (a) {
+	return {$: 'Int_', a: a};
+};
+var $elm$core$String$toFloat = _String_toFloat;
+var $elm$core$String$toLower = _String_toLower;
+var $elm$core$String$trim = _String_trim;
+var $myrho$yaml$Yaml$Parser$Ast$fromString = function (string) {
+	var trimmed = $elm$core$String$trim(string);
+	var _v0 = $elm$core$String$toLower(trimmed);
+	switch (_v0) {
+		case '':
+			return $myrho$yaml$Yaml$Parser$Ast$Null_;
+		case 'null':
+			return $myrho$yaml$Yaml$Parser$Ast$Null_;
+		case 'true':
+			return $myrho$yaml$Yaml$Parser$Ast$Bool_(true);
+		case 'false':
+			return $myrho$yaml$Yaml$Parser$Ast$Bool_(false);
+		default:
+			var other = _v0;
+			var _v1 = $elm$core$String$toInt(other);
+			if (_v1.$ === 'Just') {
+				var _int = _v1.a;
+				return $myrho$yaml$Yaml$Parser$Ast$Int_(_int);
+			} else {
+				var _v2 = $elm$core$String$toFloat(other);
+				if (_v2.$ === 'Just') {
+					var _float = _v2.a;
+					return $myrho$yaml$Yaml$Parser$Ast$Float_(_float);
+				} else {
+					return $myrho$yaml$Yaml$Parser$Ast$String_(trimmed);
+				}
+			}
+	}
+};
+var $elm$core$List$head = function (list) {
+	if (list.b) {
+		var x = list.a;
+		var xs = list.b;
+		return $elm$core$Maybe$Just(x);
+	} else {
+		return $elm$core$Maybe$Nothing;
+	}
+};
+var $myrho$yaml$Yaml$Parser$Util$indented = F2(
+	function (indent, next) {
+		var check = function (actual) {
+			return $elm$parser$Parser$oneOf(
+				_List_fromArray(
+					[
+						A2(
+						$elm$parser$Parser$andThen,
+						function (_v0) {
+							return next.ending;
+						},
+						$elm$parser$Parser$end),
+						A2(
+						$elm$parser$Parser$andThen,
+						function (_v1) {
+							return next.ending;
+						},
+						$elm$parser$Parser$symbol('\n...\n')),
+						_Utils_eq(actual, indent) ? next.exactly : ((_Utils_cmp(actual, indent) > 0) ? next.larger(actual) : next.smaller)
+					]));
+		};
+		return A2(
+			$elm$parser$Parser$andThen,
+			check,
+			A2(
+				$elm$parser$Parser$keeper,
+				A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed($elm$core$Basics$identity),
+					$myrho$yaml$Yaml$Parser$Util$whitespace),
+				$elm$parser$Parser$getCol));
+	});
+var $myrho$yaml$Yaml$Parser$Util$is = F2(
+	function (searched, _char) {
+		return _Utils_eq(_char, searched);
+	});
+var $myrho$yaml$Yaml$Parser$Util$isColon = $myrho$yaml$Yaml$Parser$Util$is(
+	_Utils_chr(':'));
+var $myrho$yaml$Yaml$Parser$Util$isListEnd = $myrho$yaml$Yaml$Parser$Util$is(
+	_Utils_chr(']'));
+var $myrho$yaml$Yaml$Parser$Util$isListStart = $myrho$yaml$Yaml$Parser$Util$is(
+	_Utils_chr('['));
+var $myrho$yaml$Yaml$Parser$Util$isNewLine = $myrho$yaml$Yaml$Parser$Util$is(
+	_Utils_chr('\n'));
+var $myrho$yaml$Yaml$Parser$Util$isRecordEnd = $myrho$yaml$Yaml$Parser$Util$is(
+	_Utils_chr('}'));
+var $myrho$yaml$Yaml$Parser$Util$isRecordStart = $myrho$yaml$Yaml$Parser$Util$is(
+	_Utils_chr('{'));
+var $myrho$yaml$Yaml$Parser$listElementBegin = $elm$parser$Parser$oneOf(
+	_List_fromArray(
+		[
+			$elm$parser$Parser$symbol('- '),
+			$elm$parser$Parser$symbol('-\n')
+		]));
+var $myrho$yaml$Yaml$Parser$Util$isComma = $myrho$yaml$Yaml$Parser$Util$is(
+	_Utils_chr(','));
+var $myrho$yaml$Yaml$Parser$listInlineOnDone = F2(
+	function (elements, element) {
+		return $elm$parser$Parser$Done(
+			$elm$core$List$reverse(
+				A2($elm$core$List$cons, element, elements)));
+	});
+var $myrho$yaml$Yaml$Parser$listInlineOnMore = F2(
+	function (elements, element) {
+		return $elm$parser$Parser$Loop(
+			A2($elm$core$List$cons, element, elements));
+	});
+var $myrho$yaml$Yaml$Parser$listInlineNext = F2(
+	function (elements, element) {
+		return $elm$parser$Parser$oneOf(
+			_List_fromArray(
+				[
+					A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed(
+						A2($myrho$yaml$Yaml$Parser$listInlineOnMore, elements, element)),
+					$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isComma)),
+					A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed(
+						A2($myrho$yaml$Yaml$Parser$listInlineOnDone, elements, element)),
+					$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isListEnd))
+				]));
+	});
+var $myrho$yaml$Yaml$Parser$Util$neither = F3(
+	function (f1, f2, _char) {
+		return (!f1(_char)) && (!f2(_char));
+	});
+var $myrho$yaml$Yaml$Parser$listInlineString = A2(
+	$elm$parser$Parser$map,
+	$myrho$yaml$Yaml$Parser$Ast$fromString,
+	$elm$parser$Parser$getChompedString(
+		A2(
+			$elm$parser$Parser$ignorer,
+			$elm$parser$Parser$succeed(_Utils_Tuple0),
+			$elm$parser$Parser$chompWhile(
+				A2($myrho$yaml$Yaml$Parser$Util$neither, $myrho$yaml$Yaml$Parser$Util$isComma, $myrho$yaml$Yaml$Parser$Util$isListEnd)))));
+var $elm$core$String$concat = function (strings) {
+	return A2($elm$core$String$join, '', strings);
+};
+var $myrho$yaml$Yaml$Parser$Util$characters = function (isOk) {
+	var more = F2(
+		function (chars, _char) {
+			return $elm$parser$Parser$Loop(
+				A2($elm$core$List$cons, _char, chars));
+		});
+	var done = function (chars) {
+		return $elm$parser$Parser$Done(
+			$elm$core$String$concat(
+				$elm$core$List$reverse(chars)));
+	};
+	var step = function (chars) {
+		return $elm$parser$Parser$oneOf(
+			_List_fromArray(
+				[
+					A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed(
+						done(chars)),
+					$myrho$yaml$Yaml$Parser$Util$comment),
+					A2(
+					$elm$parser$Parser$map,
+					more(chars),
+					$elm$parser$Parser$getChompedString(
+						A2(
+							$elm$parser$Parser$ignorer,
+							$elm$parser$Parser$succeed(_Utils_Tuple0),
+							$elm$parser$Parser$chompIf(isOk)))),
+					$elm$parser$Parser$succeed(
+					done(chars))
+				]));
+	};
+	return A2($elm$parser$Parser$loop, _List_Nil, step);
+};
+var $myrho$yaml$Yaml$Parser$Util$isSpace = $myrho$yaml$Yaml$Parser$Util$is(
+	_Utils_chr(' '));
+var $myrho$yaml$Yaml$Parser$Util$spaces = $elm$parser$Parser$chompWhile($myrho$yaml$Yaml$Parser$Util$isSpace);
+var $myrho$yaml$Yaml$Parser$Util$multilineStep = F2(
+	function (indent, lines) {
+		var multilineString = function (lines_) {
+			return A2(
+				$elm$core$String$join,
+				' ',
+				$elm$core$List$reverse(lines_));
+		};
+		var conclusion = F2(
+			function (line, indent_) {
+				return (_Utils_cmp(indent_, indent) > 0) ? $elm$parser$Parser$Loop(
+					A2($elm$core$List$cons, line, lines)) : $elm$parser$Parser$Done(
+					multilineString(
+						A2($elm$core$List$cons, line, lines)));
+			});
+		return $elm$parser$Parser$oneOf(
+			_List_fromArray(
+				[
+					A2(
+					$elm$parser$Parser$keeper,
+					A2(
+						$elm$parser$Parser$keeper,
+						$elm$parser$Parser$succeed(conclusion),
+						A2(
+							$elm$parser$Parser$ignorer,
+							A2(
+								$elm$parser$Parser$ignorer,
+								$myrho$yaml$Yaml$Parser$Util$characters(
+									A2($elm$core$Basics$composeL, $elm$core$Basics$not, $myrho$yaml$Yaml$Parser$Util$isNewLine)),
+								$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isNewLine)),
+							$myrho$yaml$Yaml$Parser$Util$spaces)),
+					$elm$parser$Parser$getCol),
+					$elm$parser$Parser$succeed(
+					$elm$parser$Parser$Done(
+						multilineString(lines)))
+				]));
+	});
+var $myrho$yaml$Yaml$Parser$Util$multiline = function (indent) {
+	return A2(
+		$elm$parser$Parser$loop,
+		_List_Nil,
+		$myrho$yaml$Yaml$Parser$Util$multilineStep(indent));
+};
+var $elm$core$Tuple$pair = F2(
+	function (a, b) {
+		return _Utils_Tuple2(a, b);
+	});
+var $elm$regex$Regex$Match = F4(
+	function (match, index, number, submatches) {
+		return {index: index, match: match, number: number, submatches: submatches};
+	});
+var $elm$regex$Regex$fromStringWith = _Regex_fromStringWith;
+var $elm$regex$Regex$fromString = function (string) {
+	return A2(
+		$elm$regex$Regex$fromStringWith,
+		{caseInsensitive: false, multiline: false},
+		string);
+};
+var $elm$regex$Regex$never = _Regex_never;
+var $elm$regex$Regex$replace = _Regex_replaceAtMost(_Regex_infinity);
+var $myrho$yaml$Yaml$Parser$Util$postProcessString = function (str) {
+	var regexFromString = A2(
+		$elm$core$Basics$composeR,
+		$elm$regex$Regex$fromString,
+		$elm$core$Maybe$withDefault($elm$regex$Regex$never));
+	return A3(
+		$elm$regex$Regex$replace,
+		regexFromString('\\s\\s+'),
+		function (match) {
+			return A2($elm$core$String$contains, '\n\n', match.match) ? '\n' : ' ';
+		},
+		str);
+};
+var $myrho$yaml$Yaml$Parser$recordInlineOnDone = F2(
+	function (elements, element) {
+		return $elm$parser$Parser$Done(
+			$elm$core$List$reverse(
+				A2($elm$core$List$cons, element, elements)));
+	});
+var $myrho$yaml$Yaml$Parser$recordInlineOnMore = F2(
+	function (elements, element) {
+		return $elm$parser$Parser$Loop(
+			A2($elm$core$List$cons, element, elements));
+	});
+var $myrho$yaml$Yaml$Parser$recordInlineNext = F2(
+	function (elements, element) {
+		return $elm$parser$Parser$oneOf(
+			_List_fromArray(
+				[
+					A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed(
+						A2($myrho$yaml$Yaml$Parser$recordInlineOnMore, elements, element)),
+					$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isComma)),
+					A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed(
+						A2($myrho$yaml$Yaml$Parser$recordInlineOnDone, elements, element)),
+					$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isRecordEnd))
+				]));
+	});
+var $myrho$yaml$Yaml$Parser$Util$neither3 = F4(
+	function (f1, f2, f3, _char) {
+		return (!f1(_char)) && ((!f2(_char)) && (!f3(_char)));
+	});
+var $myrho$yaml$Yaml$Parser$recordInlinePropertyNameString = A2(
+	$elm$parser$Parser$map,
+	$elm$core$String$trim,
+	$elm$parser$Parser$getChompedString(
+		A2(
+			$elm$parser$Parser$ignorer,
+			A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed(_Utils_Tuple0),
+				$elm$parser$Parser$chompWhile(
+					A3($myrho$yaml$Yaml$Parser$Util$neither3, $myrho$yaml$Yaml$Parser$Util$isColon, $myrho$yaml$Yaml$Parser$Util$isComma, $myrho$yaml$Yaml$Parser$Util$isRecordEnd))),
+			$myrho$yaml$Yaml$Parser$Util$whitespace)));
+var $myrho$yaml$Yaml$Parser$Util$singleQuotes = A2(
+	$myrho$elm_parser_extras$Parser$Extras$quotedString,
+	_Utils_chr('\''),
+	_Utils_chr('\''));
+var $myrho$yaml$Yaml$Parser$recordInlinePropertyName = A2(
+	$elm$parser$Parser$keeper,
+	$elm$parser$Parser$succeed($elm$core$Basics$identity),
+	A2(
+		$elm$parser$Parser$ignorer,
+		A2(
+			$elm$parser$Parser$ignorer,
+			A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$oneOf(
+					_List_fromArray(
+						[$myrho$yaml$Yaml$Parser$Util$singleQuotes, $myrho$yaml$Yaml$Parser$Util$doubleQuotes, $myrho$yaml$Yaml$Parser$recordInlinePropertyNameString])),
+				$elm$parser$Parser$chompWhile($myrho$yaml$Yaml$Parser$Util$isSpace)),
+			$elm$parser$Parser$oneOf(
+				_List_fromArray(
+					[
+						$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isColon),
+						$elm$parser$Parser$problem('I was parsing an inline record, when I ran into an invalid property. It is missing the \":\"!')
+					]))),
+		$elm$parser$Parser$oneOf(
+			_List_fromArray(
+				[
+					$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isNewLine),
+					$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isSpace),
+					$elm$parser$Parser$problem('I was parsing an inline record, but missing a space or a new line between the \":\" and the value!')
+				]))));
+var $myrho$yaml$Yaml$Parser$recordInlineString = A2(
+	$elm$parser$Parser$map,
+	$myrho$yaml$Yaml$Parser$Ast$fromString,
+	$elm$parser$Parser$getChompedString(
+		A2(
+			$elm$parser$Parser$ignorer,
+			$elm$parser$Parser$succeed(_Utils_Tuple0),
+			$elm$parser$Parser$chompWhile(
+				A2($myrho$yaml$Yaml$Parser$Util$neither, $myrho$yaml$Yaml$Parser$Util$isComma, $myrho$yaml$Yaml$Parser$Util$isRecordEnd)))));
+var $myrho$yaml$Yaml$Parser$Ast$Alias_ = function (a) {
+	return {$: 'Alias_', a: a};
+};
+var $myrho$yaml$Yaml$Parser$reference = A2(
+	$elm$parser$Parser$keeper,
+	A2(
+		$elm$parser$Parser$ignorer,
+		$elm$parser$Parser$succeed($myrho$yaml$Yaml$Parser$Ast$Alias_),
+		$elm$parser$Parser$symbol('*')),
+	$myrho$yaml$Yaml$Parser$refName);
+var $myrho$yaml$Yaml$Parser$list = function (indent) {
+	var confirmed = function (value_) {
+		return A2(
+			$elm$parser$Parser$keeper,
+			$elm$parser$Parser$succeed($myrho$yaml$Yaml$Parser$Ast$List_),
+			A2(
+				$elm$parser$Parser$loop,
+				_List_fromArray(
+					[value_]),
+				$myrho$yaml$Yaml$Parser$listStep(indent)));
+	};
+	return A2(
+		$elm$parser$Parser$andThen,
+		confirmed,
+		$myrho$yaml$Yaml$Parser$listElement(indent));
+};
+var $myrho$yaml$Yaml$Parser$listElement = function (indent) {
+	return A2(
+		$elm$parser$Parser$keeper,
+		A2(
+			$elm$parser$Parser$ignorer,
+			$elm$parser$Parser$succeed($elm$core$Basics$identity),
+			$myrho$yaml$Yaml$Parser$listElementBegin),
+		$myrho$yaml$Yaml$Parser$listElementValue(indent));
+};
+var $myrho$yaml$Yaml$Parser$listElementValue = function (indent) {
+	var elVal = function (indent_) {
+		return $elm$parser$Parser$oneOf(
+			_List_fromArray(
+				[
+					$myrho$yaml$Yaml$Parser$cyclic$listInline(),
+					$myrho$yaml$Yaml$Parser$cyclic$recordInline(),
+					$myrho$yaml$Yaml$Parser$list(indent_),
+					A2($myrho$yaml$Yaml$Parser$recordOrString, indent, indent_)
+				]));
+	};
+	return A2(
+		$myrho$yaml$Yaml$Parser$Util$indented,
+		indent,
+		{
+			ending: $elm$parser$Parser$succeed($myrho$yaml$Yaml$Parser$Ast$Null_),
+			exactly: $elm$parser$Parser$succeed($myrho$yaml$Yaml$Parser$Ast$Null_),
+			larger: function (indent_) {
+				return $elm$parser$Parser$oneOf(
+					_List_fromArray(
+						[
+							$myrho$yaml$Yaml$Parser$anchor(elVal),
+							$myrho$yaml$Yaml$Parser$reference,
+							elVal(indent_)
+						]));
+			},
+			smaller: $elm$parser$Parser$succeed($myrho$yaml$Yaml$Parser$Ast$Null_)
+		});
+};
+var $myrho$yaml$Yaml$Parser$listInlineStep = function (elements) {
+	return A2(
+		$elm$parser$Parser$andThen,
+		$myrho$yaml$Yaml$Parser$listInlineNext(elements),
+		A2(
+			$elm$parser$Parser$keeper,
+			A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed($elm$core$Basics$identity),
+				$myrho$yaml$Yaml$Parser$Util$whitespace),
+			A2(
+				$elm$parser$Parser$ignorer,
+				$myrho$yaml$Yaml$Parser$cyclic$listInlineValue(),
+				$myrho$yaml$Yaml$Parser$Util$whitespace)));
+};
+var $myrho$yaml$Yaml$Parser$listStep = F2(
+	function (indent, values) {
+		var next = function (value_) {
+			return $elm$parser$Parser$Loop(
+				A2($elm$core$List$cons, value_, values));
+		};
+		var finish = $elm$parser$Parser$Done(
+			$elm$core$List$reverse(values));
+		return A2(
+			$myrho$yaml$Yaml$Parser$Util$indented,
+			indent,
+			{
+				ending: $elm$parser$Parser$succeed(finish),
+				exactly: $elm$parser$Parser$oneOf(
+					_List_fromArray(
+						[
+							A2(
+							$elm$parser$Parser$keeper,
+							$elm$parser$Parser$succeed(next),
+							$myrho$yaml$Yaml$Parser$listElement(indent)),
+							$elm$parser$Parser$succeed(finish)
+						])),
+				larger: function (_v1) {
+					return $elm$parser$Parser$problem('I was looking for the next element but didn\'t find one.');
+				},
+				smaller: $elm$parser$Parser$succeed(finish)
+			});
+	});
+var $myrho$yaml$Yaml$Parser$quotedString = function (indent) {
+	var withQuote = function (quote) {
+		return $elm$parser$Parser$oneOf(
+			_List_fromArray(
+				[
+					A2($myrho$yaml$Yaml$Parser$recordProperty, indent, quote),
+					$elm$parser$Parser$succeed(
+					$myrho$yaml$Yaml$Parser$Ast$String_(
+						$myrho$yaml$Yaml$Parser$Util$postProcessString(quote)))
+				]));
+	};
+	return A2(
+		$elm$parser$Parser$andThen,
+		withQuote,
+		A2(
+			$elm$parser$Parser$keeper,
+			$elm$parser$Parser$succeed($elm$core$Basics$identity),
+			A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$oneOf(
+					_List_fromArray(
+						[$myrho$yaml$Yaml$Parser$Util$singleQuotes, $myrho$yaml$Yaml$Parser$Util$doubleQuotes])),
+				$myrho$yaml$Yaml$Parser$Util$spaces)));
+};
+var $myrho$yaml$Yaml$Parser$record = F2(
+	function (indent, property) {
+		var confirmed = function (value_) {
+			return A2(
+				$elm$parser$Parser$map,
+				A2($elm$core$Basics$composeL, $myrho$yaml$Yaml$Parser$Ast$Record_, $elm$core$Dict$fromList),
+				A2(
+					$elm$parser$Parser$andThen,
+					$myrho$yaml$Yaml$Parser$duplicatedPropertyKeysCheck,
+					A2(
+						$elm$parser$Parser$keeper,
+						$elm$parser$Parser$succeed($elm$core$Basics$identity),
+						A2(
+							$elm$parser$Parser$loop,
+							_List_fromArray(
+								[
+									_Utils_Tuple2(property, value_)
+								]),
+							$myrho$yaml$Yaml$Parser$recordStep(indent)))));
+		};
+		return A2(
+			$elm$parser$Parser$andThen,
+			confirmed,
+			$myrho$yaml$Yaml$Parser$recordElementValue(indent));
+	});
+var $myrho$yaml$Yaml$Parser$recordElement = function (indent) {
+	var property = $elm$parser$Parser$oneOf(
+		_List_fromArray(
+			[
+				$myrho$yaml$Yaml$Parser$Util$singleQuotes,
+				$myrho$yaml$Yaml$Parser$Util$doubleQuotes,
+				$elm$parser$Parser$getChompedString(
+				$elm$parser$Parser$chompWhile(
+					A2($myrho$yaml$Yaml$Parser$Util$neither, $myrho$yaml$Yaml$Parser$Util$isColon, $myrho$yaml$Yaml$Parser$Util$isNewLine)))
+			]));
+	return A2(
+		$elm$parser$Parser$keeper,
+		A2(
+			$elm$parser$Parser$keeper,
+			$elm$parser$Parser$succeed($elm$core$Tuple$pair),
+			A2(
+				$elm$parser$Parser$ignorer,
+				A2($elm$parser$Parser$ignorer, property, $myrho$yaml$Yaml$Parser$Util$spaces),
+				$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isColon))),
+		$myrho$yaml$Yaml$Parser$recordElementValue(indent));
+};
+var $myrho$yaml$Yaml$Parser$recordElementValue = function (indent) {
+	var elVal = function (indent_) {
+		return $elm$parser$Parser$oneOf(
+			_List_fromArray(
+				[
+					$myrho$yaml$Yaml$Parser$cyclic$listInline(),
+					$myrho$yaml$Yaml$Parser$cyclic$recordInline(),
+					$myrho$yaml$Yaml$Parser$list(indent_),
+					A2($myrho$yaml$Yaml$Parser$recordOrString, indent, indent_)
+				]));
+	};
+	return A2(
+		$myrho$yaml$Yaml$Parser$Util$indented,
+		indent,
+		{
+			ending: $elm$parser$Parser$succeed($myrho$yaml$Yaml$Parser$Ast$Null_),
+			exactly: $elm$parser$Parser$oneOf(
+				_List_fromArray(
+					[
+						$myrho$yaml$Yaml$Parser$list(indent),
+						$elm$parser$Parser$succeed($myrho$yaml$Yaml$Parser$Ast$Null_)
+					])),
+			larger: function (indent_) {
+				return $elm$parser$Parser$oneOf(
+					_List_fromArray(
+						[
+							$myrho$yaml$Yaml$Parser$anchor(elVal),
+							$myrho$yaml$Yaml$Parser$reference,
+							elVal(indent_)
+						]));
+			},
+			smaller: $elm$parser$Parser$succeed($myrho$yaml$Yaml$Parser$Ast$Null_)
+		});
+};
+var $myrho$yaml$Yaml$Parser$recordInlineStep = function (elements) {
+	return A2(
+		$elm$parser$Parser$andThen,
+		$myrho$yaml$Yaml$Parser$recordInlineNext(elements),
+		A2(
+			$elm$parser$Parser$keeper,
+			A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed($elm$core$Basics$identity),
+				$myrho$yaml$Yaml$Parser$Util$whitespace),
+			A2(
+				$elm$parser$Parser$ignorer,
+				$myrho$yaml$Yaml$Parser$cyclic$recordInlineValue(),
+				$myrho$yaml$Yaml$Parser$Util$whitespace)));
+};
+var $myrho$yaml$Yaml$Parser$recordOrString = F2(
+	function (indent, indent_) {
+		var removeComment = function (string) {
+			return A2(
+				$elm$core$Maybe$withDefault,
+				'',
+				$elm$core$List$head(
+					A2($elm$core$String$split, '#', string)));
+		};
+		var addRemaining = F2(
+			function (string, remaining) {
+				return $myrho$yaml$Yaml$Parser$Ast$fromString(
+					$myrho$yaml$Yaml$Parser$Util$postProcessString(
+						_Utils_ap(
+							removeComment(string),
+							remaining)));
+			});
+		var withString = function (string) {
+			return $elm$parser$Parser$oneOf(
+				_List_fromArray(
+					[
+						A2(
+						$elm$parser$Parser$ignorer,
+						$elm$parser$Parser$succeed(
+							$myrho$yaml$Yaml$Parser$Ast$fromString(string)),
+						$elm$parser$Parser$end),
+						A2($myrho$yaml$Yaml$Parser$recordProperty, indent_, string),
+						A2(
+						$elm$parser$Parser$keeper,
+						$elm$parser$Parser$succeed(
+							addRemaining(string)),
+						(!indent) ? $myrho$yaml$Yaml$Parser$Util$remaining : $myrho$yaml$Yaml$Parser$Util$multiline(indent))
+					]));
+		};
+		return $elm$parser$Parser$oneOf(
+			_List_fromArray(
+				[
+					$myrho$yaml$Yaml$Parser$quotedString(indent_),
+					A2(
+					$elm$parser$Parser$andThen,
+					withString,
+					$elm$parser$Parser$getChompedString(
+						A2(
+							$elm$parser$Parser$ignorer,
+							A2(
+								$elm$parser$Parser$ignorer,
+								$elm$parser$Parser$succeed($elm$core$Basics$identity),
+								$elm$parser$Parser$chompIf(
+									A2($myrho$yaml$Yaml$Parser$Util$neither, $myrho$yaml$Yaml$Parser$Util$isColon, $myrho$yaml$Yaml$Parser$Util$isNewLine))),
+							$elm$parser$Parser$chompWhile(
+								A2($myrho$yaml$Yaml$Parser$Util$neither, $myrho$yaml$Yaml$Parser$Util$isColon, $myrho$yaml$Yaml$Parser$Util$isNewLine))))),
+					A2(
+					$elm$parser$Parser$andThen,
+					withString,
+					$elm$parser$Parser$getChompedString(
+						A2(
+							$elm$parser$Parser$ignorer,
+							$elm$parser$Parser$succeed($elm$core$Basics$identity),
+							$elm$parser$Parser$chompWhile($myrho$yaml$Yaml$Parser$Util$isColon))))
+				]));
+	});
+var $myrho$yaml$Yaml$Parser$recordProperty = F2(
+	function (indent, name) {
+		return A2(
+			$elm$parser$Parser$andThen,
+			$elm$core$Basics$identity,
+			A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed(
+					A2($myrho$yaml$Yaml$Parser$record, indent, name)),
+				$elm$parser$Parser$oneOf(
+					_List_fromArray(
+						[
+							$elm$parser$Parser$token(': '),
+							$elm$parser$Parser$token(':\n'),
+							A2(
+							$elm$parser$Parser$ignorer,
+							$elm$parser$Parser$backtrackable(
+								$elm$parser$Parser$token(':')),
+							$elm$parser$Parser$end)
+						]))));
+	});
+var $myrho$yaml$Yaml$Parser$recordStep = F2(
+	function (indent, values) {
+		var next = function (value_) {
+			return $elm$parser$Parser$Loop(
+				A2($elm$core$List$cons, value_, values));
+		};
+		var finish = $elm$parser$Parser$Done(
+			$elm$core$List$reverse(values));
+		return A2(
+			$myrho$yaml$Yaml$Parser$Util$indented,
+			indent,
+			{
+				ending: $elm$parser$Parser$succeed(finish),
+				exactly: A2(
+					$elm$parser$Parser$keeper,
+					$elm$parser$Parser$succeed(next),
+					$myrho$yaml$Yaml$Parser$recordElement(indent)),
+				larger: function (_v0) {
+					return $elm$parser$Parser$problem('I was looking for the next property but didn\'t find one.');
+				},
+				smaller: $elm$parser$Parser$succeed(finish)
+			});
+	});
+function $myrho$yaml$Yaml$Parser$cyclic$recordInlineValue() {
+	return A2(
+		$elm$parser$Parser$keeper,
+		A2(
+			$elm$parser$Parser$keeper,
+			$elm$parser$Parser$succeed($elm$core$Tuple$pair),
+			A2($elm$parser$Parser$ignorer, $myrho$yaml$Yaml$Parser$recordInlinePropertyName, $myrho$yaml$Yaml$Parser$Util$whitespace)),
+		$myrho$yaml$Yaml$Parser$cyclic$recordInlinePropertyValue());
+}
+function $myrho$yaml$Yaml$Parser$cyclic$recordInlinePropertyValue() {
+	var propVal = $elm$parser$Parser$oneOf(
+		_List_fromArray(
+			[
+				$myrho$yaml$Yaml$Parser$cyclic$listInline(),
+				$myrho$yaml$Yaml$Parser$cyclic$recordInline(),
+				$myrho$yaml$Yaml$Parser$recordInlineString
+			]));
+	return $elm$parser$Parser$oneOf(
+		_List_fromArray(
+			[
+				$myrho$yaml$Yaml$Parser$anchor(
+				$elm$core$Basics$always(propVal)),
+				$myrho$yaml$Yaml$Parser$reference,
+				propVal
+			]));
+}
+function $myrho$yaml$Yaml$Parser$cyclic$listInlineValue() {
+	var inlineVal = $elm$parser$Parser$oneOf(
+		_List_fromArray(
+			[
+				$myrho$yaml$Yaml$Parser$cyclic$listInline(),
+				$myrho$yaml$Yaml$Parser$cyclic$recordInline(),
+				$myrho$yaml$Yaml$Parser$quotedString(0),
+				$myrho$yaml$Yaml$Parser$listInlineString
+			]));
+	return $elm$parser$Parser$oneOf(
+		_List_fromArray(
+			[
+				$myrho$yaml$Yaml$Parser$anchor(
+				$elm$core$Basics$always(inlineVal)),
+				$myrho$yaml$Yaml$Parser$reference,
+				inlineVal
+			]));
+}
+function $myrho$yaml$Yaml$Parser$cyclic$listInline() {
+	return A2(
+		$elm$parser$Parser$keeper,
+		A2(
+			$elm$parser$Parser$ignorer,
+			A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed($myrho$yaml$Yaml$Parser$Ast$List_),
+				$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isListStart)),
+			$myrho$yaml$Yaml$Parser$Util$whitespace),
+		$myrho$yaml$Yaml$Parser$cyclic$listInlineStepOne());
+}
+function $myrho$yaml$Yaml$Parser$cyclic$listInlineStepOne() {
+	return $elm$parser$Parser$oneOf(
+		_List_fromArray(
+			[
+				A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed(_List_Nil),
+				$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isListEnd)),
+				A2(
+				$elm$parser$Parser$keeper,
+				$elm$parser$Parser$succeed($elm$core$Basics$identity),
+				A2($elm$parser$Parser$loop, _List_Nil, $myrho$yaml$Yaml$Parser$listInlineStep))
+			]));
+}
+function $myrho$yaml$Yaml$Parser$cyclic$recordInline() {
+	return A2(
+		$elm$parser$Parser$keeper,
+		A2(
+			$elm$parser$Parser$ignorer,
+			A2(
+				$elm$parser$Parser$ignorer,
+				$elm$parser$Parser$succeed(
+					A2($elm$core$Basics$composeL, $myrho$yaml$Yaml$Parser$Ast$Record_, $elm$core$Dict$fromList)),
+				$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isRecordStart)),
+			$myrho$yaml$Yaml$Parser$Util$whitespace),
+		$myrho$yaml$Yaml$Parser$cyclic$recordInlineStepOne());
+}
+function $myrho$yaml$Yaml$Parser$cyclic$recordInlineStepOne() {
+	return A2(
+		$elm$parser$Parser$andThen,
+		$myrho$yaml$Yaml$Parser$duplicatedPropertyKeysCheck,
+		$elm$parser$Parser$oneOf(
+			_List_fromArray(
+				[
+					A2(
+					$elm$parser$Parser$ignorer,
+					$elm$parser$Parser$succeed(_List_Nil),
+					$elm$parser$Parser$chompIf($myrho$yaml$Yaml$Parser$Util$isRecordEnd)),
+					A2(
+					$elm$parser$Parser$keeper,
+					$elm$parser$Parser$succeed($elm$core$Basics$identity),
+					A2($elm$parser$Parser$loop, _List_Nil, $myrho$yaml$Yaml$Parser$recordInlineStep))
+				])));
+}
+try {
+	var $myrho$yaml$Yaml$Parser$recordInlineValue = $myrho$yaml$Yaml$Parser$cyclic$recordInlineValue();
+	$myrho$yaml$Yaml$Parser$cyclic$recordInlineValue = function () {
+		return $myrho$yaml$Yaml$Parser$recordInlineValue;
+	};
+	var $myrho$yaml$Yaml$Parser$recordInlinePropertyValue = $myrho$yaml$Yaml$Parser$cyclic$recordInlinePropertyValue();
+	$myrho$yaml$Yaml$Parser$cyclic$recordInlinePropertyValue = function () {
+		return $myrho$yaml$Yaml$Parser$recordInlinePropertyValue;
+	};
+	var $myrho$yaml$Yaml$Parser$listInlineValue = $myrho$yaml$Yaml$Parser$cyclic$listInlineValue();
+	$myrho$yaml$Yaml$Parser$cyclic$listInlineValue = function () {
+		return $myrho$yaml$Yaml$Parser$listInlineValue;
+	};
+	var $myrho$yaml$Yaml$Parser$listInline = $myrho$yaml$Yaml$Parser$cyclic$listInline();
+	$myrho$yaml$Yaml$Parser$cyclic$listInline = function () {
+		return $myrho$yaml$Yaml$Parser$listInline;
+	};
+	var $myrho$yaml$Yaml$Parser$listInlineStepOne = $myrho$yaml$Yaml$Parser$cyclic$listInlineStepOne();
+	$myrho$yaml$Yaml$Parser$cyclic$listInlineStepOne = function () {
+		return $myrho$yaml$Yaml$Parser$listInlineStepOne;
+	};
+	var $myrho$yaml$Yaml$Parser$recordInline = $myrho$yaml$Yaml$Parser$cyclic$recordInline();
+	$myrho$yaml$Yaml$Parser$cyclic$recordInline = function () {
+		return $myrho$yaml$Yaml$Parser$recordInline;
+	};
+	var $myrho$yaml$Yaml$Parser$recordInlineStepOne = $myrho$yaml$Yaml$Parser$cyclic$recordInlineStepOne();
+	$myrho$yaml$Yaml$Parser$cyclic$recordInlineStepOne = function () {
+		return $myrho$yaml$Yaml$Parser$recordInlineStepOne;
+	};
+} catch ($) {
+	throw 'Some top-level definitions from `Yaml.Parser` are causing infinite recursion:\n\n  ┌─────┐\n  │    list\n  │     ↓\n  │    listElement\n  │     ↓\n  │    listElementValue\n  │     ↓\n  │    recordInlineValue\n  │     ↓\n  │    recordInlinePropertyValue\n  │     ↓\n  │    listInlineValue\n  │     ↓\n  │    listInline\n  │     ↓\n  │    listInlineStepOne\n  │     ↓\n  │    listInlineStep\n  │     ↓\n  │    listStep\n  │     ↓\n  │    quotedString\n  │     ↓\n  │    record\n  │     ↓\n  │    recordElement\n  │     ↓\n  │    recordElementValue\n  │     ↓\n  │    recordInline\n  │     ↓\n  │    recordInlineStepOne\n  │     ↓\n  │    recordInlineStep\n  │     ↓\n  │    recordOrString\n  │     ↓\n  │    recordProperty\n  │     ↓\n  │    recordStep\n  └─────┘\n\nThese errors are very tricky, so read https://elm-lang.org/0.19.1/bad-recursion to learn how to fix it!';}
+var $myrho$yaml$Yaml$Parser$value = $elm$parser$Parser$oneOf(
+	_List_fromArray(
+		[
+			$myrho$yaml$Yaml$Parser$String$exceptions,
+			$myrho$yaml$Yaml$Parser$recordInline,
+			$myrho$yaml$Yaml$Parser$listInline,
+			A2($elm$parser$Parser$andThen, $myrho$yaml$Yaml$Parser$list, $elm$parser$Parser$getCol),
+			A2(
+			$elm$parser$Parser$andThen,
+			$myrho$yaml$Yaml$Parser$recordOrString(0),
+			$elm$parser$Parser$getCol)
+		]));
+var $myrho$yaml$Yaml$Parser$parser = A2(
+	$elm$parser$Parser$keeper,
+	A2(
+		$elm$parser$Parser$ignorer,
+		A2(
+			$elm$parser$Parser$ignorer,
+			$elm$parser$Parser$succeed($elm$core$Basics$identity),
+			$myrho$yaml$Yaml$Parser$Document$begins),
+		$myrho$yaml$Yaml$Parser$Util$whitespace),
+	A2($elm$parser$Parser$ignorer, $myrho$yaml$Yaml$Parser$value, $myrho$yaml$Yaml$Parser$Document$ends));
+var $elm$parser$Parser$DeadEnd = F3(
+	function (row, col, problem) {
+		return {col: col, problem: problem, row: row};
+	});
+var $elm$parser$Parser$problemToDeadEnd = function (p) {
+	return A3($elm$parser$Parser$DeadEnd, p.row, p.col, p.problem);
+};
+var $elm$parser$Parser$Advanced$bagToList = F2(
+	function (bag, list) {
+		bagToList:
+		while (true) {
+			switch (bag.$) {
+				case 'Empty':
+					return list;
+				case 'AddRight':
+					var bag1 = bag.a;
+					var x = bag.b;
+					var $temp$bag = bag1,
+						$temp$list = A2($elm$core$List$cons, x, list);
+					bag = $temp$bag;
+					list = $temp$list;
+					continue bagToList;
+				default:
+					var bag1 = bag.a;
+					var bag2 = bag.b;
+					var $temp$bag = bag1,
+						$temp$list = A2($elm$parser$Parser$Advanced$bagToList, bag2, list);
+					bag = $temp$bag;
+					list = $temp$list;
+					continue bagToList;
+			}
+		}
+	});
+var $elm$parser$Parser$Advanced$run = F2(
+	function (_v0, src) {
+		var parse = _v0.a;
+		var _v1 = parse(
+			{col: 1, context: _List_Nil, indent: 1, offset: 0, row: 1, src: src});
+		if (_v1.$ === 'Good') {
+			var value = _v1.b;
+			return $elm$core$Result$Ok(value);
+		} else {
+			var bag = _v1.b;
+			return $elm$core$Result$Err(
+				A2($elm$parser$Parser$Advanced$bagToList, bag, _List_Nil));
+		}
+	});
+var $elm$parser$Parser$run = F2(
+	function (parser, source) {
+		var _v0 = A2($elm$parser$Parser$Advanced$run, parser, source);
+		if (_v0.$ === 'Ok') {
+			var a = _v0.a;
+			return $elm$core$Result$Ok(a);
+		} else {
+			var problems = _v0.a;
+			return $elm$core$Result$Err(
+				A2($elm$core$List$map, $elm$parser$Parser$problemToDeadEnd, problems));
+		}
+	});
+var $myrho$yaml$Yaml$Parser$fromString = A2(
+	$elm$core$Basics$composeR,
+	$elm$parser$Parser$run($myrho$yaml$Yaml$Parser$parser),
+	A2(
+		$elm$core$Basics$composeR,
+		$elm$core$Result$mapError($myrho$yaml$Yaml$Parser$deadEndsToString),
+		$elm$core$Result$map($myrho$yaml$Yaml$Parser$deref)));
+var $myrho$yaml$Yaml$Decode$fromString = F2(
+	function (decoder, raw) {
+		var _v0 = $myrho$yaml$Yaml$Parser$fromString(raw);
+		if (_v0.$ === 'Ok') {
+			var v = _v0.a;
+			return A2($myrho$yaml$Yaml$Decode$fromValue, decoder, v);
+		} else {
+			var error = _v0.a;
+			return $elm$core$Result$Err(
+				$myrho$yaml$Yaml$Decode$Parsing(error));
+		}
+	});
+var $author$project$Content$parseMeta = function (ymlStr) {
+	var resYml = A2($myrho$yaml$Yaml$Decode$fromString, $author$project$Content$decodeMetas, ymlStr);
+	if (resYml.$ === 'Ok') {
+		var res = resYml.a;
+		return res;
+	} else {
+		return _List_Nil;
+	}
+};
+var $elm$virtual_dom$VirtualDom$property = F2(
+	function (key, value) {
+		return A2(
+			_VirtualDom_property,
+			_VirtualDom_noInnerHtmlOrFormAction(key),
+			_VirtualDom_noJavaScriptOrHtmlJson(value));
+	});
+var $elm$html$Html$Attributes$property = $elm$virtual_dom$VirtualDom$property;
+var $elm$core$List$filter = F2(
+	function (isGood, list) {
+		return A3(
+			$elm$core$List$foldr,
+			F2(
+				function (x, xs) {
+					return isGood(x) ? A2($elm$core$List$cons, x, xs) : xs;
+				}),
+			_List_Nil,
+			list);
+	});
+var $author$project$Content$selectMeta = F2(
+	function (key, metas) {
+		return $elm$core$List$head(
+			A2(
+				$elm$core$List$filter,
+				function (x) {
+					return _Utils_eq(x.slug, key);
+				},
+				metas));
+	});
+var $elm$json$Json$Encode$string = _Json_wrap;
+var $elm$core$Task$onError = _Scheduler_onError;
+var $elm$core$Task$attempt = F2(
+	function (resultToMessage, task) {
+		return $elm$core$Task$command(
+			$elm$core$Task$Perform(
+				A2(
+					$elm$core$Task$onError,
+					A2(
+						$elm$core$Basics$composeL,
+						A2($elm$core$Basics$composeL, $elm$core$Task$succeed, resultToMessage),
+						$elm$core$Result$Err),
+					A2(
+						$elm$core$Task$andThen,
+						A2(
+							$elm$core$Basics$composeL,
+							A2($elm$core$Basics$composeL, $elm$core$Task$succeed, resultToMessage),
+							$elm$core$Result$Ok),
+						task))));
+	});
+var $elm$browser$Browser$Dom$getElement = _Browser_getElement;
+var $elm$browser$Browser$Dom$setViewport = _Browser_setViewport;
+var $author$project$Content$toHeadingViewport = F2(
+	function (f, fragment) {
+		return A2(
+			$elm$core$Task$attempt,
+			f,
+			A2(
+				$elm$core$Task$andThen,
+				function (el) {
+					return A2($elm$browser$Browser$Dom$setViewport, 0, el.element.y);
+				},
+				$elm$browser$Browser$Dom$getElement(fragment)));
+	});
+var $author$project$Content$update = F2(
+	function (msg, model) {
+		switch (msg.$) {
+			case 'GotMetas':
+				var str = msg.a;
+				var metas = $author$project$Content$parseMeta(str);
+				var _v1 = function () {
+					var _v2 = model.slug;
+					if (_v2 === '') {
+						return _Utils_Tuple2($author$project$Content$Ready, $elm$core$Platform$Cmd$none);
+					} else {
+						var slug = _v2;
+						return _Utils_Tuple2(
+							$author$project$Content$LoadingContent,
+							A2(
+								$elm$core$Task$perform,
+								function (_v3) {
+									var r = _v3.a;
+									var s = _v3.b;
+									return A2($author$project$Content$FetchContent, r, s);
+								},
+								$elm$core$Task$succeed(
+									_Utils_Tuple2(slug, model.query))));
+					}
+				}();
+				var loadingState = _v1.a;
+				var fetchCmd = _v1.b;
+				return _Utils_Tuple2(
+					_Utils_update(
+						model,
+						{metas: metas, raw: $elm$core$Maybe$Nothing, state: loadingState}),
+					fetchCmd);
+			case 'GotContent':
+				var str = msg.a;
+				return _Utils_Tuple2(
+					_Utils_update(
+						model,
+						{
+							raw: $elm$core$Maybe$Just(str),
+							state: $author$project$Content$PrepareContent
+						}),
+					A2(
+						$elm$core$Task$perform,
+						$author$project$Content$DoEmbed,
+						$elm$core$Task$succeed(str)));
+			case 'GotToc':
+				var slug = msg.a;
+				var tocRaw = msg.b;
+				return (!_Utils_eq(model.slug, slug)) ? _Utils_Tuple2(model, $elm$core$Platform$Cmd$none) : _Utils_Tuple2(
+					_Utils_update(
+						model,
+						{
+							toc: $elm$core$Maybe$Just(
+								A3(
+									$elm$html$Html$node,
+									'embed-matter',
+									_List_fromArray(
+										[
+											A2(
+											$elm$html$Html$Attributes$property,
+											'content',
+											$elm$json$Json$Encode$string(tocRaw))
+										]),
+									_List_Nil))
+						}),
+					$elm$core$Platform$Cmd$none);
+			case 'DoEmbed':
+				var str = msg.a;
+				var dom = A3(
+					$elm$html$Html$node,
+					'embed-matter',
+					_List_fromArray(
+						[
+							A2(
+							$elm$html$Html$Attributes$property,
+							'content',
+							$elm$json$Json$Encode$string(str))
+						]),
+					_List_Nil);
+				return _Utils_Tuple2(
+					model,
+					A2(
+						$elm$core$Task$perform,
+						$author$project$Content$DoScroll,
+						$elm$core$Task$succeed(dom)));
+			case 'FetchContent':
+				var slug = msg.a;
+				var query = msg.b;
+				var hasExt = 1 < $elm$core$List$length(
+					A2($elm$core$String$split, '.', query));
+				var contentMeta = A2($author$project$Content$selectMeta, slug, model.metas);
+				return (!$elm$core$List$length(model.metas)) ? _Utils_Tuple2(
+					_Utils_update(
+						model,
+						{query: query, slug: slug}),
+					A2(
+						$author$project$Api$fetch,
+						$author$project$Content$GotMetas,
+						_Utils_ap(model.source, $author$project$Common$metaFilename))) : _Utils_Tuple2(
+					_Utils_update(
+						model,
+						{query: query, slug: slug, state: $author$project$Content$LoadingContent}),
+					((slug === '') || (_Utils_eq(model.slug, slug) && (_Utils_eq(model.query, query) && (!_Utils_eq(model.raw, $elm$core$Maybe$Nothing))))) ? A2(
+						$elm$core$Task$perform,
+						$author$project$Content$GotContent,
+						$elm$core$Task$succeed(
+							A2($elm$core$Maybe$withDefault, '', model.raw))) : $elm$core$Platform$Cmd$batch(
+						_List_fromArray(
+							[
+								A2(
+								$author$project$Api$fetch,
+								$author$project$Content$GotContent,
+								_Utils_ap(
+									model.source,
+									_Utils_ap(
+										slug,
+										_Utils_ap(
+											(query !== '') ? ('/' + query) : '',
+											hasExt ? '' : '.html')))),
+								A2(
+								$author$project$Api$fetch,
+								$author$project$Content$GotToc(slug),
+								model.source + ('toc/' + (slug + (((query !== '') ? ('/' + query) : '') + (hasExt ? '' : '.html')))))
+							])));
+			case 'DoScroll':
+				var dom = msg.a;
+				var handleScroll = function (result) {
+					if (result.$ === 'Ok') {
+						return $author$project$Content$NoOp('Ok');
+					} else {
+						var s = result.a.a;
+						return $author$project$Content$NoOp(s);
+					}
+				};
+				var scrollCmd = function () {
+					var _v4 = model.fragment;
+					if (_v4 === '') {
+						return $elm$core$Platform$Cmd$none;
+					} else {
+						var f = _v4;
+						return A2($author$project$Content$toHeadingViewport, handleScroll, f);
+					}
+				}();
+				return _Utils_Tuple2(
+					_Utils_update(
+						model,
+						{dom: dom, state: $author$project$Content$Ready}),
+					scrollCmd);
+			default:
+				return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
+		}
+	});
+var $author$project$Content$getOrCreate = F6(
+	function (source, slug, query, fragment, page, maybeModel) {
+		var _v0 = A5($author$project$Content$init, source, slug, query, fragment, page);
+		var model = _v0.a;
+		var cmd = _v0.b;
+		if (maybeModel.$ === 'Nothing') {
+			return _Utils_Tuple2(model, cmd);
+		} else {
+			var oldModel = maybeModel.a;
+			return _Utils_eq(oldModel.page, page) ? A2(
+				$author$project$Content$update,
+				A2($author$project$Content$FetchContent, slug, query),
+				_Utils_update(
+					oldModel,
+					{fragment: fragment, metas: oldModel.metas})) : _Utils_Tuple2(model, cmd);
+		}
+	});
+var $elm$core$Platform$Cmd$map = _Platform_map;
+var $author$project$Pages$Projects$Detail$Early = {$: 'Early'};
+var $author$project$Pages$Projects$Detail$Mature = {$: 'Mature'};
+var $author$project$Pages$Projects$Init$metaToOverview = function (meta) {
+	var projectStage = ($elm$core$String$toLower(meta.status) === 'early') ? $author$project$Pages$Projects$Detail$Early : $author$project$Pages$Projects$Detail$Mature;
+	return {date: meta.date, description: meta.description, link: meta.link, slug: meta.slug, stage: projectStage, tags: meta.tags, title: meta.title};
+};
+var $author$project$Pages$Projects$Init$init = F5(
+	function (flags, slug, query, fragment, maybeContentModel) {
+		var source = $author$project$Pages$Projects$Init$decodeSource(flags);
+		var _v0 = A6($author$project$Content$getOrCreate, source, slug, query, fragment, $author$project$Content$Projects, maybeContentModel);
+		var contentModel = _v0.a;
+		var contentCmd = _v0.b;
+		var model = A3(
+			$author$project$Pages$Projects$Init$Model,
+			A2($elm$core$List$map, $author$project$Pages$Projects$Init$metaToOverview, contentModel.metas),
+			$elm$core$Maybe$Nothing,
+			contentModel);
+		return _Utils_Tuple2(
+			model,
+			A2($elm$core$Platform$Cmd$map, $author$project$Pages$Projects$Detail$GotContentMsg, contentCmd));
+	});
+var $author$project$Route$routeToPieces = function (page) {
+	switch (page.$) {
+		case 'Home':
+			return _List_Nil;
+		case 'Projects':
+			var maybeStr = page.a;
+			if (maybeStr.$ === 'Just') {
+				var str = maybeStr.a;
+				return _List_fromArray(
+					['projects', str]);
+			} else {
+				return _List_fromArray(
+					['projects']);
+			}
+		case 'Blog':
+			var maybeStr = page.a;
+			if (maybeStr.$ === 'Just') {
+				var str = maybeStr.a;
+				return _List_fromArray(
+					['blog', str]);
+			} else {
+				return _List_fromArray(
+					['blog']);
+			}
+		case 'Links':
+			return _List_fromArray(
+				['resources']);
+		default:
+			return _List_fromArray(
+				['socials']);
+	}
+};
+var $elm$core$List$takeReverse = F3(
+	function (n, list, kept) {
+		takeReverse:
+		while (true) {
+			if (n <= 0) {
+				return kept;
+			} else {
+				if (!list.b) {
+					return kept;
+				} else {
+					var x = list.a;
+					var xs = list.b;
+					var $temp$n = n - 1,
+						$temp$list = xs,
+						$temp$kept = A2($elm$core$List$cons, x, kept);
+					n = $temp$n;
+					list = $temp$list;
+					kept = $temp$kept;
+					continue takeReverse;
+				}
+			}
+		}
+	});
+var $elm$core$List$takeTailRec = F2(
+	function (n, list) {
+		return $elm$core$List$reverse(
+			A3($elm$core$List$takeReverse, n, list, _List_Nil));
+	});
+var $elm$core$List$takeFast = F3(
+	function (ctr, n, list) {
+		if (n <= 0) {
+			return _List_Nil;
+		} else {
+			var _v0 = _Utils_Tuple2(n, list);
+			_v0$1:
+			while (true) {
+				_v0$5:
+				while (true) {
+					if (!_v0.b.b) {
+						return list;
+					} else {
+						if (_v0.b.b.b) {
+							switch (_v0.a) {
+								case 1:
+									break _v0$1;
+								case 2:
+									var _v2 = _v0.b;
+									var x = _v2.a;
+									var _v3 = _v2.b;
+									var y = _v3.a;
+									return _List_fromArray(
+										[x, y]);
+								case 3:
+									if (_v0.b.b.b.b) {
+										var _v4 = _v0.b;
+										var x = _v4.a;
+										var _v5 = _v4.b;
+										var y = _v5.a;
+										var _v6 = _v5.b;
+										var z = _v6.a;
+										return _List_fromArray(
+											[x, y, z]);
+									} else {
+										break _v0$5;
+									}
+								default:
+									if (_v0.b.b.b.b && _v0.b.b.b.b.b) {
+										var _v7 = _v0.b;
+										var x = _v7.a;
+										var _v8 = _v7.b;
+										var y = _v8.a;
+										var _v9 = _v8.b;
+										var z = _v9.a;
+										var _v10 = _v9.b;
+										var w = _v10.a;
+										var tl = _v10.b;
+										return (ctr > 1000) ? A2(
+											$elm$core$List$cons,
+											x,
+											A2(
+												$elm$core$List$cons,
+												y,
+												A2(
+													$elm$core$List$cons,
+													z,
+													A2(
+														$elm$core$List$cons,
+														w,
+														A2($elm$core$List$takeTailRec, n - 4, tl))))) : A2(
+											$elm$core$List$cons,
+											x,
+											A2(
+												$elm$core$List$cons,
+												y,
+												A2(
+													$elm$core$List$cons,
+													z,
+													A2(
+														$elm$core$List$cons,
+														w,
+														A3($elm$core$List$takeFast, ctr + 1, n - 4, tl)))));
+									} else {
+										break _v0$5;
+									}
+							}
+						} else {
+							if (_v0.a === 1) {
+								break _v0$1;
+							} else {
+								break _v0$5;
+							}
+						}
+					}
+				}
+				return list;
+			}
+			var _v1 = _v0.b;
+			var x = _v1.a;
+			return _List_fromArray(
+				[x]);
+		}
+	});
+var $elm$core$List$take = F2(
+	function (n, list) {
+		return A3($elm$core$List$takeFast, 0, n, list);
+	});
+var $author$project$Route$root = function (route) {
+	return '/' + A2(
+		$elm$core$Maybe$withDefault,
+		'notfound',
+		$elm$core$List$head(
+			A2(
+				$elm$core$List$take,
+				1,
+				$author$project$Route$routeToPieces(route))));
+};
+var $author$project$Route$routeToTask = function (route) {
+	return $elm$core$Task$succeed(
+		$author$project$Route$root(route));
+};
+var $author$project$Main$changeRouteTo = F6(
+	function (maybeRoute, components, navKey, flags, fragment, maybeContentModel) {
+		var partial = A3($author$project$Main$Model, components, flags, navKey);
+		var hook = A2(
+			$elm$core$Task$perform,
+			$author$project$Main$ChangedPage,
+			$author$project$Route$routeToTask(
+				A2($elm$core$Maybe$withDefault, $author$project$Route$Home, maybeRoute)));
+		var homeModel = $author$project$Pages$Home$Init$init(flags);
+		if (maybeRoute.$ === 'Nothing') {
+			return _Utils_Tuple2(
+				A2(partial, $elm$core$Maybe$Nothing, $author$project$Main$NotFound),
+				hook);
+		} else {
+			switch (maybeRoute.a.$) {
+				case 'Home':
+					var _v1 = maybeRoute.a;
+					return _Utils_Tuple2(
+						A2(
+							partial,
+							$elm$core$Maybe$Nothing,
+							$author$project$Main$Home(homeModel)),
+						$elm$core$Platform$Cmd$none);
+				case 'Projects':
+					var _v2 = maybeRoute.a;
+					var maybeSlug = _v2.a;
+					var maybeQuery = _v2.b;
+					var slug = A2($elm$core$Maybe$withDefault, '', maybeSlug);
+					var query = A2($elm$core$Maybe$withDefault, '', maybeQuery);
+					var _v3 = A5($author$project$Pages$Projects$Init$init, flags, slug, query, fragment, maybeContentModel);
+					var projectsModel = _v3.a;
+					var projectsCmd = _v3.b;
+					return _Utils_Tuple2(
+						A2(
+							partial,
+							maybeContentModel,
+							$author$project$Main$Projects(projectsModel)),
+						$elm$core$Platform$Cmd$batch(
+							_List_fromArray(
+								[
+									A2($elm$core$Platform$Cmd$map, $author$project$Main$GotProjectsMsg, projectsCmd),
+									hook
+								])));
+				default:
+					return _Utils_Tuple2(
+						A2(partial, $elm$core$Maybe$Nothing, $author$project$Main$NotFound),
+						hook);
+			}
+		}
+	});
+var $elm$url$Url$Parser$State = F5(
+	function (visited, unvisited, params, frag, value) {
+		return {frag: frag, params: params, unvisited: unvisited, value: value, visited: visited};
+	});
+var $elm$url$Url$Parser$getFirstMatch = function (states) {
+	getFirstMatch:
+	while (true) {
+		if (!states.b) {
+			return $elm$core$Maybe$Nothing;
+		} else {
+			var state = states.a;
+			var rest = states.b;
+			var _v1 = state.unvisited;
+			if (!_v1.b) {
+				return $elm$core$Maybe$Just(state.value);
+			} else {
+				if ((_v1.a === '') && (!_v1.b.b)) {
+					return $elm$core$Maybe$Just(state.value);
+				} else {
+					var $temp$states = rest;
+					states = $temp$states;
+					continue getFirstMatch;
+				}
+			}
+		}
+	}
+};
+var $elm$url$Url$Parser$removeFinalEmpty = function (segments) {
+	if (!segments.b) {
+		return _List_Nil;
+	} else {
+		if ((segments.a === '') && (!segments.b.b)) {
+			return _List_Nil;
+		} else {
+			var segment = segments.a;
+			var rest = segments.b;
+			return A2(
+				$elm$core$List$cons,
+				segment,
+				$elm$url$Url$Parser$removeFinalEmpty(rest));
+		}
+	}
+};
+var $elm$url$Url$Parser$preparePath = function (path) {
+	var _v0 = A2($elm$core$String$split, '/', path);
+	if (_v0.b && (_v0.a === '')) {
+		var segments = _v0.b;
+		return $elm$url$Url$Parser$removeFinalEmpty(segments);
+	} else {
+		var segments = _v0;
+		return $elm$url$Url$Parser$removeFinalEmpty(segments);
+	}
+};
+var $elm$url$Url$Parser$addToParametersHelp = F2(
+	function (value, maybeList) {
+		if (maybeList.$ === 'Nothing') {
+			return $elm$core$Maybe$Just(
+				_List_fromArray(
+					[value]));
+		} else {
+			var list = maybeList.a;
+			return $elm$core$Maybe$Just(
+				A2($elm$core$List$cons, value, list));
+		}
+	});
+var $elm$url$Url$percentDecode = _Url_percentDecode;
 var $elm$url$Url$Parser$addParam = F2(
 	function (segment, dict) {
 		var _v0 = A2($elm$core$String$split, '=', segment);
@@ -5891,7 +9341,6 @@ var $elm$url$Url$Parser$addParam = F2(
 			return dict;
 		}
 	});
-var $elm$core$Dict$empty = $elm$core$Dict$RBEmpty_elm_builtin;
 var $elm$url$Url$Parser$prepareQuery = function (maybeQuery) {
 	if (maybeQuery.$ === 'Nothing') {
 		return $elm$core$Dict$empty;
@@ -5920,11 +9369,12 @@ var $elm$url$Url$Parser$parse = F2(
 var $author$project$Route$Blog = function (a) {
 	return {$: 'Blog', a: a};
 };
-var $author$project$Route$Home = {$: 'Home'};
 var $author$project$Route$Links = {$: 'Links'};
-var $author$project$Route$Projects = function (a) {
-	return {$: 'Projects', a: a};
-};
+var $author$project$Route$Projects = F2(
+	function (a, b) {
+		return {$: 'Projects', a: a, b: b};
+	});
+var $author$project$Route$Socials = {$: 'Socials'};
 var $elm$url$Url$Parser$Parser = function (a) {
 	return {$: 'Parser', a: a};
 };
@@ -5988,6 +9438,47 @@ var $elm$url$Url$Parser$oneOf = function (parsers) {
 				parsers);
 		});
 };
+var $elm$url$Url$Parser$query = function (_v0) {
+	var queryParser = _v0.a;
+	return $elm$url$Url$Parser$Parser(
+		function (_v1) {
+			var visited = _v1.visited;
+			var unvisited = _v1.unvisited;
+			var params = _v1.params;
+			var frag = _v1.frag;
+			var value = _v1.value;
+			return _List_fromArray(
+				[
+					A5(
+					$elm$url$Url$Parser$State,
+					visited,
+					unvisited,
+					params,
+					frag,
+					value(
+						queryParser(params)))
+				]);
+		});
+};
+var $elm$url$Url$Parser$slash = F2(
+	function (_v0, _v1) {
+		var parseBefore = _v0.a;
+		var parseAfter = _v1.a;
+		return $elm$url$Url$Parser$Parser(
+			function (state) {
+				return A2(
+					$elm$core$List$concatMap,
+					parseAfter,
+					parseBefore(state));
+			});
+	});
+var $elm$url$Url$Parser$questionMark = F2(
+	function (parser, queryParser) {
+		return A2(
+			$elm$url$Url$Parser$slash,
+			parser,
+			$elm$url$Url$Parser$query(queryParser));
+	});
 var $elm$url$Url$Parser$s = function (str) {
 	return $elm$url$Url$Parser$Parser(
 		function (_v0) {
@@ -6014,18 +9505,6 @@ var $elm$url$Url$Parser$s = function (str) {
 			}
 		});
 };
-var $elm$url$Url$Parser$slash = F2(
-	function (_v0, _v1) {
-		var parseBefore = _v0.a;
-		var parseAfter = _v1.a;
-		return $elm$url$Url$Parser$Parser(
-			function (state) {
-				return A2(
-					$elm$core$List$concatMap,
-					parseAfter,
-					parseBefore(state));
-			});
-	});
 var $elm$url$Url$Parser$custom = F2(
 	function (tipe, stringToSomething) {
 		return $elm$url$Url$Parser$Parser(
@@ -6060,6 +9539,33 @@ var $elm$url$Url$Parser$custom = F2(
 			});
 	});
 var $elm$url$Url$Parser$string = A2($elm$url$Url$Parser$custom, 'STRING', $elm$core$Maybe$Just);
+var $elm$url$Url$Parser$Internal$Parser = function (a) {
+	return {$: 'Parser', a: a};
+};
+var $elm$url$Url$Parser$Query$custom = F2(
+	function (key, func) {
+		return $elm$url$Url$Parser$Internal$Parser(
+			function (dict) {
+				return func(
+					A2(
+						$elm$core$Maybe$withDefault,
+						_List_Nil,
+						A2($elm$core$Dict$get, key, dict)));
+			});
+	});
+var $elm$url$Url$Parser$Query$string = function (key) {
+	return A2(
+		$elm$url$Url$Parser$Query$custom,
+		key,
+		function (stringList) {
+			if (stringList.b && (!stringList.b.b)) {
+				var str = stringList.a;
+				return $elm$core$Maybe$Just(str);
+			} else {
+				return $elm$core$Maybe$Nothing;
+			}
+		});
+};
 var $elm$url$Url$Parser$top = $elm$url$Url$Parser$Parser(
 	function (state) {
 		return _List_fromArray(
@@ -6072,17 +9578,35 @@ var $author$project$Route$parser = $elm$url$Url$Parser$oneOf(
 			A2(
 			$elm$url$Url$Parser$map,
 			$author$project$Route$Projects($elm$core$Maybe$Nothing),
-			$elm$url$Url$Parser$s('projects')),
+			A2(
+				$elm$url$Url$Parser$questionMark,
+				$elm$url$Url$Parser$s('projects'),
+				$elm$url$Url$Parser$Query$string('q'))),
 			A2(
 			$elm$url$Url$Parser$map,
-			$author$project$Route$Projects,
+			function (r) {
+				return A2(
+					$author$project$Route$Projects,
+					$elm$core$Maybe$Just(r),
+					$elm$core$Maybe$Nothing);
+			},
 			A2(
-				$elm$url$Url$Parser$map,
-				$elm$core$Maybe$Just,
-				A2(
-					$elm$url$Url$Parser$slash,
-					$elm$url$Url$Parser$s('projects'),
-					$elm$url$Url$Parser$string))),
+				$elm$url$Url$Parser$slash,
+				$elm$url$Url$Parser$s('projects'),
+				$elm$url$Url$Parser$string)),
+			A2(
+			$elm$url$Url$Parser$map,
+			F2(
+				function (r, p) {
+					return A2(
+						$author$project$Route$Projects,
+						$elm$core$Maybe$Just(r),
+						(p === '') ? $elm$core$Maybe$Nothing : $elm$core$Maybe$Just(p));
+				}),
+			A2(
+				$elm$url$Url$Parser$slash,
+				$elm$url$Url$Parser$s('projects'),
+				A2($elm$url$Url$Parser$slash, $elm$url$Url$Parser$string, $elm$url$Url$Parser$string))),
 			A2(
 			$elm$url$Url$Parser$map,
 			$author$project$Route$Blog($elm$core$Maybe$Nothing),
@@ -6100,7 +9624,11 @@ var $author$project$Route$parser = $elm$url$Url$Parser$oneOf(
 			A2(
 			$elm$url$Url$Parser$map,
 			$author$project$Route$Links,
-			$elm$url$Url$Parser$s('resources'))
+			$elm$url$Url$Parser$s('resources')),
+			A2(
+			$elm$url$Url$Parser$map,
+			$author$project$Route$Socials,
+			$elm$url$Url$Parser$s('socials'))
 		]));
 var $author$project$Route$fromUrl = function (url) {
 	return A2($elm$url$Url$Parser$parse, $author$project$Route$parser, url);
@@ -6109,7 +9637,7 @@ var $author$project$Components$SocialsList$Model = F4(
 	function (email, telegram, github, linkedin) {
 		return {email: email, github: github, linkedin: linkedin, telegram: telegram};
 	});
-var $author$project$Components$Footer$Model = function (socials) {
+var $author$project$Components$Body$Model = function (socials) {
 	return {socials: socials};
 };
 var $elm$json$Json$Decode$oneOf = _Json_oneOf;
@@ -6121,7 +9649,7 @@ var $elm$json$Json$Decode$maybe = function (decoder) {
 				$elm$json$Json$Decode$succeed($elm$core$Maybe$Nothing)
 			]));
 };
-var $author$project$Components$Footer$socialsDecoder = A5(
+var $author$project$Components$Body$socialsDecoder = A5(
 	$elm$json$Json$Decode$map4,
 	$author$project$Components$SocialsList$Model,
 	A2(
@@ -6140,12 +9668,12 @@ var $author$project$Components$Footer$socialsDecoder = A5(
 		$elm$json$Json$Decode$field,
 		'linkedin',
 		$elm$json$Json$Decode$maybe($elm$json$Json$Decode$string)));
-var $author$project$Components$Footer$decodeSocialsField = A2(
+var $author$project$Components$Body$decodeSocialsField = A2(
 	$elm$json$Json$Decode$map,
-	$author$project$Components$Footer$Model,
-	A2($elm$json$Json$Decode$field, 'socials', $author$project$Components$Footer$socialsDecoder));
-var $author$project$Components$Footer$decodeSocials = function (value) {
-	var decoded = A2($elm$json$Json$Decode$decodeValue, $author$project$Components$Footer$decodeSocialsField, value);
+	$author$project$Components$Body$Model,
+	A2($elm$json$Json$Decode$field, 'socials', $author$project$Components$Body$socialsDecoder));
+var $author$project$Components$Body$decodeSocials = function (value) {
+	var decoded = A2($elm$json$Json$Decode$decodeValue, $author$project$Components$Body$decodeSocialsField, value);
 	if (decoded.$ === 'Ok') {
 		var result = decoded.a;
 		return result.socials;
@@ -6153,67 +9681,60 @@ var $author$project$Components$Footer$decodeSocials = function (value) {
 		return A4($author$project$Components$SocialsList$Model, $elm$core$Maybe$Nothing, $elm$core$Maybe$Nothing, $elm$core$Maybe$Nothing, $elm$core$Maybe$Nothing);
 	}
 };
-var $author$project$Components$Footer$init = function (flags) {
-	return {
-		socials: $author$project$Components$Footer$decodeSocials(flags)
-	};
-};
 var $author$project$Components$Body$init = function (flags) {
-	var footerInit = $author$project$Components$Footer$init(flags);
-	return {footerModel: footerInit};
+	return {
+		socials: $author$project$Components$Body$decodeSocials(flags)
+	};
 };
 var $author$project$Common$Link = F2(
 	function (link, current) {
 		return {current: current, link: link};
 	});
-var $author$project$Components$Sidebar$listOfLinks = _List_fromArray(
+var $author$project$Components$Sidebar$linksPartial = _List_fromArray(
 	[
 		$author$project$Common$Link('/'),
 		$author$project$Common$Link('/projects'),
 		$author$project$Common$Link('/blog'),
-		$author$project$Common$Link('/resources')
+		$author$project$Common$Link('/resources'),
+		$author$project$Common$Link('/socials')
 	]);
 var $author$project$Components$Sidebar$init = function (str) {
 	return {
 		links: A2(
 			$elm$core$List$map,
-			function (s) {
-				return s(
+			function (partial) {
+				return partial(
 					_Utils_eq(
-						s(false).link,
+						partial(false).link,
 						str));
 			},
-			$author$project$Components$Sidebar$listOfLinks)
+			$author$project$Components$Sidebar$linksPartial)
 	};
 };
 var $author$project$Main$init = F3(
 	function (flags, url, navKey) {
+		var contentModel = $elm$core$Maybe$Nothing;
 		var bodyInit = $author$project$Components$Body$init(flags);
 		var barInit = $author$project$Components$Sidebar$init(url.path);
 		var components = A2($author$project$Main$Components, bodyInit, barInit);
-		var aboutInit = $author$project$Pages$Home$Home$decodeAbout(flags);
-		var about = aboutInit;
-		return A5(
+		return A6(
 			$author$project$Main$changeRouteTo,
 			$author$project$Route$fromUrl(url),
 			components,
-			about,
 			navKey,
-			flags);
+			flags,
+			A2($elm$core$Maybe$withDefault, '', url.fragment),
+			contentModel);
 	});
 var $elm$core$Platform$Sub$batch = _Platform_batch;
 var $elm$core$Platform$Sub$none = $elm$core$Platform$Sub$batch(_List_Nil);
-var $author$project$Main$subscriptions = function (_v0) {
+var $author$project$Main$subscriptions = function (model) {
 	return $elm$core$Platform$Sub$none;
-};
-var $author$project$Main$GotProjectsMsg = function (a) {
-	return {$: 'GotProjectsMsg', a: a};
 };
 var $author$project$Main$GotSidebarMsg = function (a) {
 	return {$: 'GotSidebarMsg', a: a};
 };
 var $elm$browser$Browser$Navigation$load = _Browser_load;
-var $elm$core$Platform$Cmd$map = _Platform_map;
 var $elm$browser$Browser$Navigation$pushUrl = _Browser_pushUrl;
 var $elm$url$Url$addPort = F2(
 	function (maybePort, starter) {
@@ -6268,20 +9789,102 @@ var $author$project$Components$Sidebar$update = F2(
 				{
 					links: A2(
 						$elm$core$List$map,
-						function (s) {
-							return s(
+						function (partial) {
+							return partial(
 								_Utils_eq(
-									s(false).link,
+									partial(false).link,
 									link));
 						},
-						$author$project$Components$Sidebar$listOfLinks)
+						$author$project$Components$Sidebar$linksPartial)
 				}),
 			$elm$core$Platform$Cmd$none);
 	});
-var $author$project$Pages$Projects$Root$update = F2(
-	function (msg, model) {
-		return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
+var $author$project$Pages$Projects$Detail$NoOp = function (a) {
+	return {$: 'NoOp', a: a};
+};
+var $elm$browser$Browser$Dom$getViewportOf = _Browser_getViewportOf;
+var $elm$virtual_dom$VirtualDom$map = _VirtualDom_map;
+var $elm$html$Html$map = $elm$virtual_dom$VirtualDom$map;
+var $elm$core$Maybe$map = F2(
+	function (f, maybe) {
+		if (maybe.$ === 'Just') {
+			var value = maybe.a;
+			return $elm$core$Maybe$Just(
+				f(value));
+		} else {
+			return $elm$core$Maybe$Nothing;
+		}
 	});
+var $elm$browser$Browser$Dom$setViewportOf = _Browser_setViewportOf;
+var $elm$core$List$sortBy = _List_sortBy;
+var $author$project$Pages$Projects$Init$update = F2(
+	function (msg, model) {
+		switch (msg.$) {
+			case 'GotContentMsg':
+				var contentMsg = msg.a;
+				var key = (model.contentModel.query !== '') ? (model.contentModel.slug + '/index') : model.contentModel.slug;
+				var contentIndex = A2($author$project$Content$selectMeta, key, model.contentModel.metas);
+				var _v1 = A2($author$project$Content$update, contentMsg, model.contentModel);
+				var contentModel = _v1.a;
+				var contentCmd = _v1.b;
+				var _v2 = _Utils_Tuple2(contentModel.metas, contentModel.dom);
+				var indices = _v2.a;
+				var content = _v2.b;
+				var detail = A2(
+					$elm$core$Maybe$map,
+					function (overview) {
+						return {
+							content: A2($elm$html$Html$map, $author$project$Pages$Projects$Detail$GotContentMsg, content),
+							meta: overview,
+							toc: A2(
+								$elm$core$Maybe$map,
+								$elm$html$Html$map($author$project$Pages$Projects$Detail$GotContentMsg),
+								contentModel.toc)
+						};
+					},
+					A2($elm$core$Maybe$map, $author$project$Pages$Projects$Init$metaToOverview, contentIndex));
+				return _Utils_Tuple2(
+					_Utils_update(
+						model,
+						{
+							contentModel: contentModel,
+							detail: detail,
+							overviews: $elm$core$List$reverse(
+								A2(
+									$elm$core$List$sortBy,
+									function ($) {
+										return $.date;
+									},
+									A2($elm$core$List$map, $author$project$Pages$Projects$Init$metaToOverview, indices)))
+						}),
+					A2($elm$core$Platform$Cmd$map, $author$project$Pages$Projects$Detail$GotContentMsg, contentCmd));
+			case 'RepositionNav':
+				return (!_Utils_eq(model.detail, $elm$core$Maybe$Nothing)) ? _Utils_Tuple2(model, $elm$core$Platform$Cmd$none) : _Utils_Tuple2(
+					model,
+					A2(
+						$elm$core$Task$attempt,
+						function (_v3) {
+							return $author$project$Pages$Projects$Detail$NoOp('Reposition Done');
+						},
+						A2(
+							$elm$core$Task$andThen,
+							function (vp) {
+								return A3($elm$browser$Browser$Dom$setViewportOf, 'projects-nav-ul', 0, 0);
+							},
+							$elm$browser$Browser$Dom$getViewportOf('projects-nav-ul'))));
+			default:
+				return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
+		}
+	});
+var $author$project$Components$Sidebar$ChangeActiveLink = function (a) {
+	return {$: 'ChangeActiveLink', a: a};
+};
+var $author$project$Components$Sidebar$updateActiveLink = function (link) {
+	return A2(
+		$author$project$Components$Sidebar$update,
+		$author$project$Components$Sidebar$ChangeActiveLink(link),
+		{links: _List_Nil});
+};
 var $author$project$Main$updateWith = F4(
 	function (model, toModel, gotMsg, subUpdate) {
 		var subModel = subUpdate.a;
@@ -6297,66 +9900,103 @@ var $author$project$Main$updateWith = F4(
 var $author$project$Main$update = F2(
 	function (msg, model) {
 		var _v0 = _Utils_Tuple2(msg, model.page);
-		switch (_v0.a.$) {
-			case 'ClickedLink':
-				var urlRequest = _v0.a.a;
-				if (urlRequest.$ === 'Internal') {
-					var url = urlRequest.a;
+		_v0$5:
+		while (true) {
+			switch (_v0.a.$) {
+				case 'ClickedLink':
+					var urlRequest = _v0.a.a;
+					if (urlRequest.$ === 'Internal') {
+						var url = urlRequest.a;
+						return _Utils_Tuple2(
+							model,
+							A2(
+								$elm$browser$Browser$Navigation$pushUrl,
+								model.key,
+								$elm$url$Url$toString(url)));
+					} else {
+						var url = urlRequest.a;
+						return _Utils_Tuple2(
+							model,
+							$elm$browser$Browser$Navigation$load(url));
+					}
+				case 'ChangedUrl':
+					var url = _v0.a.a;
+					return A6(
+						$author$project$Main$changeRouteTo,
+						$author$project$Route$fromUrl(url),
+						model.components,
+						model.key,
+						model.flags,
+						A2($elm$core$Maybe$withDefault, '', url.fragment),
+						model.contentModel);
+				case 'ChangedPage':
+					var internalLink = _v0.a.a;
+					var components = model.components;
+					var barUpdate = $author$project$Components$Sidebar$updateActiveLink(internalLink);
+					var bar = barUpdate.a;
+					var cmd = barUpdate.b;
 					return _Utils_Tuple2(
-						model,
-						A2(
-							$elm$browser$Browser$Navigation$pushUrl,
-							model.key,
-							$elm$url$Url$toString(url)));
-				} else {
-					var url = urlRequest.a;
-					return _Utils_Tuple2(
-						model,
-						$elm$browser$Browser$Navigation$load(url));
-				}
-			case 'ChangedUrl':
-				var url = _v0.a.a;
-				return A5(
-					$author$project$Main$changeRouteTo,
-					$author$project$Route$fromUrl(url),
-					model.components,
-					model.about,
-					model.key,
-					model.flags);
-			case 'GotSidebarMsg':
-				var subMsg = _v0.a.a;
-				var components = model.components;
-				var barUpdate = A2($author$project$Components$Sidebar$update, subMsg, components.bar);
-				var bar = barUpdate.a;
-				var cmd = barUpdate.b;
-				return _Utils_Tuple2(
-					_Utils_update(
-						model,
-						{
-							components: _Utils_update(
-								components,
-								{bar: bar})
-						}),
-					A2($elm$core$Platform$Cmd$map, $author$project$Main$GotSidebarMsg, cmd));
-			default:
-				if (_v0.b.$ === 'Projects') {
+						_Utils_update(
+							model,
+							{
+								components: _Utils_update(
+									components,
+									{bar: bar})
+							}),
+						A2($elm$core$Platform$Cmd$map, $author$project$Main$GotSidebarMsg, cmd));
+				case 'GotSidebarMsg':
 					var subMsg = _v0.a.a;
-					var projectsModel = _v0.b.a;
-					return A4(
-						$author$project$Main$updateWith,
-						model,
-						$author$project$Main$Projects,
-						$author$project$Main$GotProjectsMsg,
-						A2($author$project$Pages$Projects$Root$update, subMsg, projectsModel));
-				} else {
-					return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
-				}
+					var components = model.components;
+					var barUpdate = A2($author$project$Components$Sidebar$update, subMsg, components.bar);
+					var bar = barUpdate.a;
+					var cmd = barUpdate.b;
+					return _Utils_Tuple2(
+						_Utils_update(
+							model,
+							{
+								components: _Utils_update(
+									components,
+									{bar: bar})
+							}),
+						A2($elm$core$Platform$Cmd$map, $author$project$Main$GotSidebarMsg, cmd));
+				case 'GotProjectsMsg':
+					if (_v0.b.$ === 'Projects') {
+						var subMsg = _v0.a.a;
+						var projectsModel = _v0.b.a;
+						var _v4 = A4(
+							$author$project$Main$updateWith,
+							model,
+							$author$project$Main$Projects,
+							$author$project$Main$GotProjectsMsg,
+							A2($author$project$Pages$Projects$Init$update, subMsg, projectsModel));
+						var model_ = _v4.a;
+						var cmd = _v4.b;
+						var updatedContentModel = function () {
+							var _v5 = model_.page;
+							if (_v5.$ === 'Projects') {
+								var updatedProjectsModel = _v5.a;
+								return updatedProjectsModel.contentModel;
+							} else {
+								return projectsModel.contentModel;
+							}
+						}();
+						return _Utils_Tuple2(
+							_Utils_update(
+								model_,
+								{
+									contentModel: $elm$core$Maybe$Just(updatedContentModel)
+								}),
+							cmd);
+					} else {
+						break _v0$5;
+					}
+				default:
+					break _v0$5;
+			}
 		}
+		return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
 	});
 var $elm$json$Json$Decode$value = _Json_decodeValue;
-var $elm$virtual_dom$VirtualDom$map = _VirtualDom_map;
-var $elm$html$Html$map = $elm$virtual_dom$VirtualDom$map;
-var $elm$json$Json$Encode$string = _Json_wrap;
 var $elm$html$Html$Attributes$stringProperty = F2(
 	function (key, string) {
 		return A2(
@@ -6365,17 +10005,28 @@ var $elm$html$Html$Attributes$stringProperty = F2(
 			$elm$json$Json$Encode$string(string));
 	});
 var $elm$html$Html$Attributes$class = $elm$html$Html$Attributes$stringProperty('className');
-var $elm$html$Html$div = _VirtualDom_node('div');
 var $elm$html$Html$h1 = _VirtualDom_node('h1');
-var $elm$html$Html$p = _VirtualDom_node('p');
+var $author$project$Asset$Image = function (a) {
+	return {$: 'Image', a: a};
+};
+var $author$project$Asset$image = function (filename) {
+	return $author$project$Asset$Image('/img/' + filename);
+};
+var $author$project$Asset$homeDecoration = $author$project$Asset$image('dirichlet-contour.png');
+var $elm$html$Html$img = _VirtualDom_node('img');
 var $elm$html$Html$span = _VirtualDom_node('span');
+var $elm$html$Html$Attributes$src = function (url) {
+	return A2(
+		$elm$html$Html$Attributes$stringProperty,
+		'src',
+		_VirtualDom_noJavaScriptOrHtmlUri(url));
+};
+var $author$project$Asset$src = function (_v0) {
+	var url = _v0.a;
+	return $elm$html$Html$Attributes$src(url);
+};
 var $elm$virtual_dom$VirtualDom$text = _VirtualDom_text;
 var $elm$html$Html$text = $elm$virtual_dom$VirtualDom$text;
-var $elm$core$Basics$composeL = F3(
-	function (g, f, x) {
-		return g(
-			f(x));
-	});
 var $elm$html$Html$li = _VirtualDom_node('li');
 var $elm$html$Html$ol = _VirtualDom_node('ol');
 var $elm$core$List$singleton = function (value) {
@@ -6405,26 +10056,7 @@ var $author$project$Components$HtmlList$view = F4(
 							items)))
 				]));
 	});
-var $author$project$Pages$Home$RecentItems$view = function (model) {
-	return A2(
-		$elm$html$Html$div,
-		_List_fromArray(
-			[
-				$elm$html$Html$Attributes$class('home_recent')
-			]),
-		A2(
-			$elm$core$List$map,
-			$elm$html$Html$div(
-				_List_fromArray(
-					[
-						$elm$html$Html$Attributes$class('home_recent_item')
-					])),
-			A2(
-				$elm$core$List$map,
-				A2($elm$core$Basics$composeL, $elm$core$List$singleton, $elm$html$Html$text),
-				model.recentItems)));
-};
-var $author$project$Pages$Home$Home$view = function (model) {
+var $author$project$Pages$Home$Init$view = function (model) {
 	return A2(
 		$elm$html$Html$div,
 		_List_fromArray(
@@ -6470,7 +10102,15 @@ var $author$project$Pages$Home$Home$view = function (model) {
 						_List_fromArray(
 							[
 								$elm$html$Html$text(model.about.subtitle)
-							]))
+							])),
+						A2(
+						$elm$html$Html$img,
+						_List_fromArray(
+							[
+								$author$project$Asset$src($author$project$Asset$homeDecoration),
+								$elm$html$Html$Attributes$class('home-decoration')
+							]),
+						_List_Nil)
 					])),
 				A2(
 				$elm$html$Html$div,
@@ -6498,32 +10138,12 @@ var $author$project$Pages$Home$Home$view = function (model) {
 				_List_fromArray(
 					[
 						A4($author$project$Components$HtmlList$view, false, 'default_ul_list_style', '', model.about.interests)
-					])),
-				A2(
-				$elm$html$Html$div,
-				_List_fromArray(
-					[
-						$elm$html$Html$Attributes$class('section home_recent')
-					]),
-				_List_fromArray(
-					[
-						A2(
-						$elm$html$Html$p,
-						_List_Nil,
-						_List_fromArray(
-							[
-								$elm$html$Html$text('Recent Items')
-							])),
-						$author$project$Pages$Home$RecentItems$view(model)
 					]))
 			]));
 };
 var $elm$html$Html$i = _VirtualDom_node('i');
 var $elm$html$Html$Attributes$id = $elm$html$Html$Attributes$stringProperty('id');
 var $elm$html$Html$main_ = _VirtualDom_node('main');
-var $elm$core$Basics$negate = function (n) {
-	return -n;
-};
 var $elm$html$Html$Attributes$tabindex = function (n) {
 	return A2(
 		_VirtualDom_attribute,
@@ -6568,214 +10188,582 @@ var $author$project$Pages$NotFound$view = A2(
 					$elm$html$Html$text('ϑhe page you are looking for does not exist (any longer).')
 				]))
 		]));
-var $author$project$Pages$Projects$Root$projectStageToString = function (stage) {
-	if (stage.$ === 'Early') {
-		return 'Early';
-	} else {
-		return 'Mature';
-	}
-};
-var $author$project$Pages$Projects$Root$overviewToCardModel = function (overview) {
-	return {
-		ref: $elm$core$Maybe$Just(overview.link),
-		status: $elm$core$Maybe$Just(
-			$author$project$Pages$Projects$Root$projectStageToString(overview.stage)),
-		subtitle: overview.description,
-		subtitle2: $elm$core$Maybe$Nothing,
-		tags: overview.tags,
-		title: overview.title
-	};
-};
 var $elm$html$Html$a = _VirtualDom_node('a');
+var $author$project$Pages$Projects$Init$applyQuery = F2(
+	function (query, metas) {
+		return A2(
+			$elm$core$List$filter,
+			function (r) {
+				if (query === '') {
+					return true;
+				} else {
+					var q = query;
+					return A2($elm$core$List$member, q, r.tags);
+				}
+			},
+			metas);
+	});
 var $elm$html$Html$Attributes$href = function (url) {
 	return A2(
 		$elm$html$Html$Attributes$stringProperty,
 		'href',
 		_VirtualDom_noJavaScriptUri(url));
 };
-var $elm$core$Maybe$map = F2(
-	function (f, maybe) {
-		if (maybe.$ === 'Just') {
-			var value = maybe.a;
-			return $elm$core$Maybe$Just(
-				f(value));
-		} else {
-			return $elm$core$Maybe$Nothing;
-		}
-	});
-var $elm$virtual_dom$VirtualDom$style = _VirtualDom_style;
-var $elm$html$Html$Attributes$style = $elm$virtual_dom$VirtualDom$style;
-var $author$project$Components$EmptyElement$view = A2(
+var $author$project$Asset$loading = $author$project$Asset$image('infinite-spinner.svg');
+var $elm$html$Html$nav = _VirtualDom_node('nav');
+var $author$project$Pages$Projects$Init$projectStageToString = function (stage) {
+	if (stage.$ === 'Early') {
+		return 'Early Stage';
+	} else {
+		return 'Relatively Mature';
+	}
+};
+var $author$project$Pages$Projects$Init$overviewToCardModel = function (overview) {
+	return {
+		date: overview.date,
+		ref: $elm$core$Maybe$Just(overview.link),
+		slug: overview.slug,
+		status: $elm$core$Maybe$Just(
+			$author$project$Pages$Projects$Init$projectStageToString(overview.stage)),
+		subtitle: overview.description,
+		subtitle2: $elm$core$Maybe$Nothing,
+		tags: overview.tags,
+		title: overview.title
+	};
+};
+var $elm$html$Html$p = _VirtualDom_node('p');
+var $author$project$Pages$Projects$Init$pageDescription = A2(
 	$elm$html$Html$div,
+	_List_Nil,
 	_List_fromArray(
 		[
-			A2($elm$html$Html$Attributes$style, 'display', 'none')
-		]),
-	_List_Nil);
-var $elm$core$Maybe$withDefault = F2(
-	function (_default, maybe) {
-		if (maybe.$ === 'Just') {
-			var value = maybe.a;
-			return value;
-		} else {
-			return _default;
+			$elm$html$Html$text('Below is a list of projects that I have done / am doing at the moment. '),
+			$elm$html$Html$text('Click on one to see the details. '),
+			$elm$html$Html$text('Please refer to the '),
+			A2(
+			$elm$html$Html$a,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$href('/socials')
+				]),
+			_List_fromArray(
+				[
+					$elm$html$Html$text('the contacts page')
+				])),
+			$elm$html$Html$text(' if you want to contribute')
+		]));
+var $author$project$Pages$Projects$Init$pageHeading = $elm$html$Html$text('Completed and Ongoing Projects');
+var $elm$core$List$drop = F2(
+	function (n, list) {
+		drop:
+		while (true) {
+			if (n <= 0) {
+				return list;
+			} else {
+				if (!list.b) {
+					return list;
+				} else {
+					var x = list.a;
+					var xs = list.b;
+					var $temp$n = n - 1,
+						$temp$list = xs;
+					n = $temp$n;
+					list = $temp$list;
+					continue drop;
+				}
+			}
 		}
 	});
+var $author$project$Utils$DateUtils$formatDateSimple = function (_v0) {
+	var year = _v0.a;
+	var month = _v0.b;
+	var day = _v0.c;
+	var monthStr = A2(
+		$elm$core$Maybe$withDefault,
+		'?',
+		$elm$core$List$head(
+			A2(
+				$elm$core$List$drop,
+				month - 1,
+				_List_fromArray(
+					['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']))));
+	return monthStr + (' ' + ($elm$core$String$fromInt(day) + (', ' + $elm$core$String$fromInt(year))));
+};
+var $elm$core$Maybe$map3 = F4(
+	function (func, ma, mb, mc) {
+		if (ma.$ === 'Nothing') {
+			return $elm$core$Maybe$Nothing;
+		} else {
+			var a = ma.a;
+			if (mb.$ === 'Nothing') {
+				return $elm$core$Maybe$Nothing;
+			} else {
+				var b = mb.a;
+				if (mc.$ === 'Nothing') {
+					return $elm$core$Maybe$Nothing;
+				} else {
+					var c = mc.a;
+					return $elm$core$Maybe$Just(
+						A3(func, a, b, c));
+				}
+			}
+		}
+	});
+var $author$project$Utils$DateUtils$parseDate = function (str) {
+	var _v0 = A2($elm$core$String$split, '-', str);
+	if (((_v0.b && _v0.b.b) && _v0.b.b.b) && (!_v0.b.b.b.b)) {
+		var y = _v0.a;
+		var _v1 = _v0.b;
+		var m = _v1.a;
+		var _v2 = _v1.b;
+		var d = _v2.a;
+		return A4(
+			$elm$core$Maybe$map3,
+			F3(
+				function (a, b, c) {
+					return _Utils_Tuple3(a, b, c);
+				}),
+			$elm$core$String$toInt(y),
+			$elm$core$String$toInt(m),
+			$elm$core$String$toInt(d));
+	} else {
+		return $elm$core$Maybe$Nothing;
+	}
+};
+var $author$project$Utils$DateUtils$formatYmd = function (ymd) {
+	var _v0 = $author$project$Utils$DateUtils$parseDate(ymd);
+	if (_v0.$ === 'Just') {
+		var date = _v0.a;
+		return $author$project$Utils$DateUtils$formatDateSimple(date);
+	} else {
+		return ymd;
+	}
+};
+var $elm$html$Html$h2 = _VirtualDom_node('h2');
 var $author$project$Components$Card$htmlWithMaybe = F2(
 	function (maybeStr, wrapper) {
 		var maybeHtml = A2($elm$core$Maybe$map, wrapper, maybeStr);
 		return A2($elm$core$Maybe$withDefault, $author$project$Components$EmptyElement$view, maybeHtml);
 	});
-var $author$project$Components$Card$view = function (model) {
-	return A2(
-		$elm$html$Html$div,
-		_List_fromArray(
-			[
-				$elm$html$Html$Attributes$class('card')
-			]),
-		_List_fromArray(
-			[
-				A2(
-				$elm$html$Html$h1,
-				_List_fromArray(
-					[
-						$elm$html$Html$Attributes$class('card-title')
-					]),
-				_List_fromArray(
-					[
-						$elm$html$Html$text(model.title)
-					])),
-				A2(
-				$elm$html$Html$div,
-				_List_fromArray(
-					[
-						$elm$html$Html$Attributes$class('card-subtitle')
-					]),
-				_List_fromArray(
-					[
-						$elm$html$Html$text(model.subtitle)
-					])),
-				A2(
-				$author$project$Components$Card$htmlWithMaybe,
-				model.subtitle2,
-				A2(
-					$elm$core$Basics$composeL,
+var $author$project$Components$Card$view = F2(
+	function (base, model) {
+		return A2(
+			$elm$html$Html$div,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$class('card'),
+					$elm$html$Html$Attributes$id(model.slug)
+				]),
+			_List_fromArray(
+				[
 					A2(
-						$elm$core$Basics$composeL,
-						$elm$html$Html$div(
-							_List_fromArray(
-								[
-									$elm$html$Html$Attributes$class('card-subtitle2')
-								])),
-						$elm$core$List$singleton),
-					$elm$html$Html$text)),
-				A2(
-				$author$project$Components$Card$htmlWithMaybe,
-				model.ref,
-				A2(
-					$elm$core$Basics$composeL,
-					A2(
-						$elm$core$Basics$composeL,
-						$elm$html$Html$div(
-							_List_fromArray(
-								[
-									$elm$html$Html$Attributes$class('card-link')
-								])),
-						$elm$core$List$singleton),
-					function (s) {
-						return A2(
+					$elm$html$Html$h2,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$class('card-title')
+						]),
+					_List_fromArray(
+						[
+							A2(
 							$elm$html$Html$a,
 							_List_fromArray(
 								[
-									$elm$html$Html$Attributes$href(s)
+									$elm$html$Html$Attributes$href(
+									_Utils_ap(base, model.slug))
 								]),
 							_List_fromArray(
 								[
-									$elm$html$Html$text('View')
-								]));
-					})),
-				A2(
-				$author$project$Components$Card$htmlWithMaybe,
-				model.status,
-				A2(
-					$elm$core$Basics$composeL,
+									$elm$html$Html$text(model.title)
+								]))
+						])),
+					A2(
+					$elm$html$Html$div,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$class('card-date')
+						]),
+					_List_fromArray(
+						[
+							$elm$html$Html$text(
+							$author$project$Utils$DateUtils$formatYmd(model.date))
+						])),
+					A2(
+					$elm$html$Html$div,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$class('card-subtitle')
+						]),
+					_List_fromArray(
+						[
+							$elm$html$Html$text(model.subtitle)
+						])),
+					A2(
+					$author$project$Components$Card$htmlWithMaybe,
+					model.subtitle2,
 					A2(
 						$elm$core$Basics$composeL,
-						$elm$html$Html$div(
-							_List_fromArray(
-								[
-									$elm$html$Html$Attributes$class('card-status')
-								])),
-						$elm$core$List$singleton),
-					$elm$html$Html$text)),
-				A2(
-				$elm$html$Html$ul,
-				_List_fromArray(
-					[
-						$elm$html$Html$Attributes$class('card-tags')
-					]),
-				A2(
-					$elm$core$List$map,
-					$elm$html$Html$li(
-						_List_fromArray(
-							[
-								$elm$html$Html$Attributes$class('card-tag')
-							])),
-					A2(
-						$elm$core$List$map,
-						$elm$core$List$singleton,
 						A2(
-							$elm$core$List$map,
+							$elm$core$Basics$composeL,
+							$elm$html$Html$div(
+								_List_fromArray(
+									[
+										$elm$html$Html$Attributes$class('card-subtitle2')
+									])),
+							$elm$core$List$singleton),
+						$elm$html$Html$text)),
+					A2(
+					$elm$html$Html$div,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$class('card-section')
+						]),
+					_List_fromArray(
+						[
+							A2(
+							$author$project$Components$Card$htmlWithMaybe,
+							model.status,
 							A2(
 								$elm$core$Basics$composeL,
-								$elm$html$Html$text,
-								$elm$core$Basics$append('#')),
-							model.tags))))
-			]));
-};
-var $author$project$Pages$Projects$Root$view = function (model) {
+								A2(
+									$elm$core$Basics$composeL,
+									$elm$html$Html$div(
+										_List_fromArray(
+											[
+												$elm$html$Html$Attributes$class('card-status')
+											])),
+									$elm$core$List$singleton),
+								$elm$html$Html$text)),
+							$elm$html$Html$text('|'),
+							A2(
+							$author$project$Components$Card$htmlWithMaybe,
+							model.ref,
+							A2(
+								$elm$core$Basics$composeL,
+								A2(
+									$elm$core$Basics$composeL,
+									$elm$html$Html$div(
+										_List_fromArray(
+											[
+												$elm$html$Html$Attributes$class('card-link')
+											])),
+									$elm$core$List$singleton),
+								function (s) {
+									return A2(
+										$elm$html$Html$a,
+										_List_fromArray(
+											[
+												$elm$html$Html$Attributes$href(s)
+											]),
+										_List_fromArray(
+											[
+												$elm$html$Html$text('View Source')
+											]));
+								}))
+						])),
+					A2(
+					$elm$html$Html$ul,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$class('card-tags')
+						]),
+					A2(
+						$elm$core$List$map,
+						$elm$html$Html$li(
+							_List_fromArray(
+								[
+									$elm$html$Html$Attributes$class('card-tag')
+								])),
+						A2(
+							$elm$core$List$map,
+							$elm$core$List$singleton,
+							A2(
+								$elm$core$List$map,
+								function (tag) {
+									return A2(
+										$elm$html$Html$a,
+										_List_fromArray(
+											[
+												$elm$html$Html$Attributes$href(base + ('?q=' + tag))
+											]),
+										_List_fromArray(
+											[
+												$elm$html$Html$text('#' + tag)
+											]));
+								},
+								model.tags))))
+				]));
+	});
+var $elm$html$Html$hr = _VirtualDom_node('hr');
+var $elm$core$List$repeatHelp = F3(
+	function (result, n, value) {
+		repeatHelp:
+		while (true) {
+			if (n <= 0) {
+				return result;
+			} else {
+				var $temp$result = A2($elm$core$List$cons, value, result),
+					$temp$n = n - 1,
+					$temp$value = value;
+				result = $temp$result;
+				n = $temp$n;
+				value = $temp$value;
+				continue repeatHelp;
+			}
+		}
+	});
+var $elm$core$List$repeat = F2(
+	function (n, value) {
+		return A3($elm$core$List$repeatHelp, _List_Nil, n, value);
+	});
+var $author$project$Pages$Projects$Detail$view = function (model) {
 	return A2(
 		$elm$html$Html$div,
 		_List_fromArray(
 			[
-				$elm$html$Html$Attributes$class('projects-root')
+				$elm$html$Html$Attributes$class('project-detail-super')
 			]),
 		_List_fromArray(
 			[
 				A2(
-				$elm$html$Html$p,
+				$elm$html$Html$div,
 				_List_fromArray(
 					[
-						$elm$html$Html$Attributes$class('project-sub')
+						$elm$html$Html$Attributes$class('project-detail-container')
 					]),
 				_List_fromArray(
 					[
-						$elm$html$Html$text('Nunc eleifend leo vitae magna.')
+						A2(
+						$elm$html$Html$div,
+						_List_fromArray(
+							[
+								$elm$html$Html$Attributes$class('project-detail-meta')
+							]),
+						_List_fromArray(
+							[
+								A2(
+								$elm$html$Html$h1,
+								_List_Nil,
+								_List_fromArray(
+									[
+										A2(
+										$elm$html$Html$a,
+										_List_fromArray(
+											[
+												$elm$html$Html$Attributes$href(model.meta.link)
+											]),
+										_List_fromArray(
+											[
+												$elm$html$Html$text(model.meta.title)
+											]))
+									])),
+								A2(
+								$elm$html$Html$div,
+								_List_fromArray(
+									[
+										$elm$html$Html$Attributes$class('project-detail-date')
+									]),
+								_List_fromArray(
+									[
+										$elm$html$Html$text(
+										$author$project$Utils$DateUtils$formatYmd(model.meta.date))
+									])),
+								A2($elm$html$Html$hr, _List_Nil, _List_Nil)
+							])),
+						A2(
+						$elm$html$Html$div,
+						_List_fromArray(
+							[
+								$elm$html$Html$Attributes$class('project-detail-content')
+							]),
+						_List_fromArray(
+							[model.content]))
 					])),
 				A2(
 				$elm$html$Html$div,
 				_List_fromArray(
 					[
-						$elm$html$Html$Attributes$class('project-overviews')
+						$elm$html$Html$Attributes$class('projects-detail-toc')
 					]),
-				A2(
-					$elm$core$List$map,
-					A2($elm$core$Basics$composeL, $author$project$Components$Card$view, $author$project$Pages$Projects$Root$overviewToCardModel),
-					model.overviews))
+				_List_fromArray(
+					[
+						A2(
+						$elm$html$Html$ul,
+						_List_Nil,
+						A2(
+							$elm$core$List$repeat,
+							100,
+							A2(
+								$elm$html$Html$li,
+								_List_Nil,
+								_List_fromArray(
+									[
+										$elm$html$Html$text('navItem')
+									]))))
+					]))
 			]));
+};
+var $author$project$Pages$Projects$Init$view = function (model) {
+	var loadingMessage = function () {
+		var _v1 = model.contentModel.state;
+		switch (_v1.$) {
+			case 'LoadingMeta':
+				return 'Fetching front-matter...';
+			case 'LoadingContent':
+				return 'Fetching content...';
+			case 'PrepareContent':
+				return 'Preparing content';
+			default:
+				return '';
+		}
+	}();
+	return A2(
+		$elm$html$Html$div,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class(
+				'projects-root' + ((!_Utils_eq(model.detail, $elm$core$Maybe$Nothing)) ? ' projects-detail' : ''))
+			]),
+		function () {
+			if (!_Utils_eq(model.contentModel.state, $author$project$Content$Ready)) {
+				return _List_fromArray(
+					[
+						A2(
+						$elm$html$Html$div,
+						_List_fromArray(
+							[
+								$elm$html$Html$Attributes$class('infinite-spinner')
+							]),
+						_List_fromArray(
+							[
+								A2(
+								$elm$html$Html$img,
+								_List_fromArray(
+									[
+										$author$project$Asset$src($author$project$Asset$loading),
+										$elm$html$Html$Attributes$class('infinite-spinner')
+									]),
+								_List_Nil),
+								A2(
+								$elm$html$Html$div,
+								_List_Nil,
+								_List_fromArray(
+									[
+										$elm$html$Html$text(loadingMessage)
+									]))
+							]))
+					]);
+			} else {
+				var _v0 = model.detail;
+				if (_v0.$ === 'Nothing') {
+					return _List_fromArray(
+						[
+							A2(
+							$elm$html$Html$div,
+							_List_Nil,
+							_List_fromArray(
+								[
+									A2(
+									$elm$html$Html$h1,
+									_List_fromArray(
+										[
+											$elm$html$Html$Attributes$class('project-heading')
+										]),
+									_List_fromArray(
+										[$author$project$Pages$Projects$Init$pageHeading])),
+									A2(
+									$elm$html$Html$p,
+									_List_fromArray(
+										[
+											$elm$html$Html$Attributes$class('projects-sub')
+										]),
+									_List_fromArray(
+										[$author$project$Pages$Projects$Init$pageDescription])),
+									A2(
+									$elm$html$Html$div,
+									_List_fromArray(
+										[
+											$elm$html$Html$Attributes$class('projects-overviews')
+										]),
+									A2(
+										$elm$core$List$cons,
+										((model.contentModel.query !== '') && (model.contentModel.slug === '')) ? A2(
+											$elm$html$Html$p,
+											_List_fromArray(
+												[
+													$elm$html$Html$Attributes$class('filter-info')
+												]),
+											_List_fromArray(
+												[
+													$elm$html$Html$text('Showing results tagged \'' + (model.contentModel.query + '\''))
+												])) : $author$project$Components$EmptyElement$view,
+										A2(
+											$elm$core$List$map,
+											A2(
+												$elm$core$Basics$composeL,
+												$author$project$Components$Card$view('/projects/'),
+												$author$project$Pages$Projects$Init$overviewToCardModel),
+											A2($author$project$Pages$Projects$Init$applyQuery, model.contentModel.query, model.overviews))))
+								])),
+							A2(
+							$elm$html$Html$nav,
+							_List_fromArray(
+								[
+									$elm$html$Html$Attributes$class('projects-nav')
+								]),
+							_List_fromArray(
+								[
+									A2(
+									$elm$html$Html$ul,
+									_List_fromArray(
+										[
+											$elm$html$Html$Attributes$class('projects-nav-ul'),
+											$elm$html$Html$Attributes$id('projects-nav-ul')
+										]),
+									A2(
+										$elm$core$List$map,
+										function (x) {
+											return A2(
+												$elm$html$Html$li,
+												_List_Nil,
+												_List_fromArray(
+													[
+														A2(
+														$elm$html$Html$a,
+														_List_fromArray(
+															[
+																$elm$html$Html$Attributes$href('#' + x.slug)
+															]),
+														_List_fromArray(
+															[
+																$elm$html$Html$text(x.title)
+															]))
+													]));
+										},
+										A2($author$project$Pages$Projects$Init$applyQuery, model.contentModel.query, model.overviews)))
+								]))
+						]);
+				} else {
+					var detail = _v0.a;
+					return _List_fromArray(
+						[
+							$author$project$Pages$Projects$Detail$view(detail)
+						]);
+				}
+			}
+		}());
 };
 var $author$project$Main$getPageView = function (model) {
 	var _v0 = model.page;
 	switch (_v0.$) {
 		case 'Home':
 			var homeModel = _v0.a;
-			return $author$project$Pages$Home$Home$view(homeModel);
+			return $author$project$Pages$Home$Init$view(homeModel);
 		case 'Projects':
 			var projectsModel = _v0.a;
 			return A2(
 				$elm$html$Html$map,
 				$author$project$Main$GotProjectsMsg,
-				$author$project$Pages$Projects$Root$view(projectsModel));
+				$author$project$Pages$Projects$Init$view(projectsModel));
 		default:
 			return $author$project$Pages$NotFound$view;
 	}
@@ -6872,29 +10860,6 @@ var $author$project$Components$SocialsList$view = F2(
 					$author$project$Components$SocialsList$createLink(model),
 					socials)));
 	});
-var $author$project$Components$Footer$view = function (model) {
-	return A2(
-		$elm$html$Html$div,
-		_List_fromArray(
-			[
-				$elm$html$Html$Attributes$class('footer')
-			]),
-		_List_fromArray(
-			[
-				A2(
-				$elm$html$Html$p,
-				_List_Nil,
-				_List_fromArray(
-					[
-						$elm$html$Html$text('Copyright 2026 © Amanuel Tewodros Getachew. All rights reserved.')
-					])),
-				A2(
-				$author$project$Components$SocialsList$view,
-				model.socials,
-				_List_fromArray(
-					['email', 'github', 'telegram', 'linkedin']))
-			]));
-};
 var $author$project$Components$Body$view = F2(
 	function (model, content) {
 		return A2(
@@ -6913,19 +10878,28 @@ var $author$project$Components$Body$view = F2(
 						]),
 					_List_fromArray(
 						[content])),
-					$author$project$Components$Footer$view(model.footerModel)
+					A2(
+					$elm$html$Html$div,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$class('footer')
+						]),
+					_List_fromArray(
+						[
+							A2(
+							$elm$html$Html$p,
+							_List_Nil,
+							_List_fromArray(
+								[
+									$elm$html$Html$text('Copyright 2026 © Amanuel Tewodros Getachew. All rights reserved.')
+								])),
+							A2(
+							$author$project$Components$SocialsList$view,
+							model.socials,
+							_List_fromArray(
+								['email', 'github', 'telegram', 'linkedin']))
+						]))
 				]));
-	});
-var $elm$core$List$filter = F2(
-	function (isGood, list) {
-		return A3(
-			$elm$core$List$foldr,
-			F2(
-				function (x, xs) {
-					return isGood(x) ? A2($elm$core$List$cons, x, xs) : xs;
-				}),
-			_List_Nil,
-			list);
 	});
 var $author$project$Utils$isJust = function (ma) {
 	if (ma.$ === 'Just') {
@@ -6934,12 +10908,9 @@ var $author$project$Utils$isJust = function (ma) {
 		return false;
 	}
 };
-var $author$project$Components$Sidebar$ChangeActiveLink = function (a) {
-	return {$: 'ChangeActiveLink', a: a};
-};
 var $author$project$Components$Sidebar$linkToDesc = function (link) {
 	var path = A2($elm$core$String$split, '/', link);
-	_v0$4:
+	_v0$5:
 	while (true) {
 		if (path.b && (path.a === '')) {
 			if (path.b.b && (!path.b.b.b)) {
@@ -6956,11 +10927,14 @@ var $author$project$Components$Sidebar$linkToDesc = function (link) {
 					case 'resources':
 						var _v4 = path.b;
 						return $elm$core$Maybe$Just('links');
+					case 'socials':
+						var _v5 = path.b;
+						return $elm$core$Maybe$Just('find me');
 					default:
-						break _v0$4;
+						break _v0$5;
 				}
 			} else {
-				break _v0$4;
+				break _v0$5;
 			}
 		} else {
 			return $elm$core$Maybe$Nothing;
@@ -6968,7 +10942,7 @@ var $author$project$Components$Sidebar$linkToDesc = function (link) {
 	}
 	var paths = path.b;
 	return $elm$core$Maybe$Just(
-		'🗏 /' + A2($elm$core$String$join, '/', paths));
+		A2($elm$core$String$join, '/', paths));
 };
 var $elm$virtual_dom$VirtualDom$Normal = function (a) {
 	return {$: 'Normal', a: a};

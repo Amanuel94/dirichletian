@@ -1,6 +1,5 @@
 module Pages.Init exposing (..)
 
-import Json.Decode exposing (Decoder, Value, field,  string, decodeValue)
 import Browser exposing (..)
 import Browser.Navigation as Nav
 import Browser.Dom as Dom
