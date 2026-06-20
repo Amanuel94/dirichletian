@@ -25,12 +25,12 @@ type alias Model =
 type alias Msg = Detail.Msg
       
 -- init 
-init : String -> String -> String -> String -> Maybe Content.Model -> ( Model, Cmd Msg )
-init source slug query fragment maybeContentModel =
+init : String -> String -> String -> String -> Maybe Content.Model -> Content.Page -> ( Model, Cmd Msg )
+init source slug query fragment maybeContentModel contentPage =
     let
         ( contentModel, contentCmd ) = Content.getOrCreate
                                             source slug query fragment
-                                            Content.Projects maybeContentModel
+                                            contentPage maybeContentModel
         model = Model
                     (List.map metaToOverview contentModel.metas)
                     Nothing
@@ -84,9 +84,9 @@ view model heading description root =
                              _
                                  -> ""
     in
-        div [ class (if model.detail /= Nothing then " pages-detail" else "pages-root") ] <|
+        div [ class (if model.detail /= Nothing then "pages-detail" else "pages-root") ] <|
             if model.contentModel.state /= Content.Ready then
-                [ div [ class "infinite-spinner"] [ img [ Asset.src Asset.loading, class "infinite-spinner"][]
+                [ div [ class "infinite-spinner"] [ img [ Asset.src Asset.loading][]
                                                   , div [  ] [ text loadingMessage ]
                                                   ]
                 ]

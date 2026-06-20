@@ -26,7 +26,7 @@ type alias Meta =
     }
     
 type LoadingState  = LoadingContent | LoadingMeta | PrepareContent | Ready
-type Page = Projects | Blog | Other
+type Page = Projects | Blog | Notes | Other
 type alias Model =
     { state : LoadingState
     , metas : List Meta

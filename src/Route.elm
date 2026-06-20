@@ -23,13 +23,14 @@ parser =
         [ Parser.map Home Parser.top
         , Parser.map (ContentRoute Projects Nothing) (s "projects" <?> Query.string "q" )
         , Parser.map (\r-> ContentRoute Projects (Just r) Nothing ) (s "projects" </> string)
-        , Parser.map (\r p -> ContentRoute Projects (Just r) (if p == "" then Nothing else (Just p))) (s "projects" </> string </> string ) , Parser.map Socials (s "socials")
+        , Parser.map (\r p -> ContentRoute Projects (Just r) (if p == "" then Nothing else (Just p))) (s "projects" </> string </> string ) 
         , Parser.map (ContentRoute Blog Nothing) (s "blog" <?> Query.string "q" )
         , Parser.map (\r-> ContentRoute Blog (Just r) Nothing ) (s "blog" </> string)
-        , Parser.map (\r p -> ContentRoute Blog (Just r) (if p == "" then Nothing else (Just p))) (s "blog" </> string </> string ) , Parser.map Socials (s "socials")
+        , Parser.map (\r p -> ContentRoute Blog (Just r) (if p == "" then Nothing else (Just p))) (s "blog" </> string </> string )
         , Parser.map (ContentRoute Notes Nothing) (s "notes" <?> Query.string "q" )
         , Parser.map (\r-> ContentRoute Notes (Just r) Nothing ) (s "notes" </> string)
-        , Parser.map (\r p -> ContentRoute Notes (Just r) (if p == "" then Nothing else (Just p))) (s "notes" </> string </> string ) , Parser.map Socials (s "socials")
+        , Parser.map (\r p -> ContentRoute Notes (Just r) (if p == "" then Nothing else (Just p))) (s "notes" </> string </> string )
+        , Parser.map Socials (s "socials")
         ]
 
 

@@ -5,7 +5,7 @@ import Html exposing (Html, text, div, a)
 import Html.Attributes exposing (href)
 
 import Content
-import Pages.Projects.Detail as Detail exposing (..)
+import Pages.Blog.Detail as Detail exposing (..)
 import Pages.Detail exposing (Msg(..))
 import Pages.Init as Init exposing (..)
 
@@ -24,7 +24,7 @@ init : Value -> String -> String -> String -> Maybe Content.Model -> ( Model, Cm
 init flags slug query fragment maybeContentModel =
     let
         source = decodeSource flags
-        ( model, cmd ) = Init.init source slug query fragment maybeContentModel
+        ( model, cmd ) = Init.init source slug query fragment maybeContentModel Content.Blog
     in
        ( model, cmd )
 

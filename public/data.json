@@ -13,6 +13,6 @@
     },
     "decoration": "banner-2.png",
     "projects-source": "/content/projects/",
-    "blog-source": "/content/blog",
-    "notes-source": "/content/notes"
+    "blog-source": "/content/blog/",
+    "notes-source": "/content/notes/"
 }

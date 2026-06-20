@@ -13,11 +13,11 @@ import Components.Sidebar as Sidebar exposing (..)
 import Pages.Home.Init as Home
 import Pages.Projects.Init as Projects
 import Pages.Blog.Init as Blog
+import Pages.Notes.Init as Notes
 import Pages.Init as BasePage
 import Pages.NotFound as NotFound
 import Route exposing (Route)
 import Content
-import Ports exposing (scrollEventListener)
 
 -- model
 
@@ -32,6 +32,7 @@ type Page
     | Home Home.Model
     | Projects Projects.Model
     | Blog Blog.Model
+    | Notes Notes.Model
 
 type alias Model =
     { components : Components
@@ -89,8 +90,8 @@ changeRouteTo maybeRoute components navKey flags fragment maybeContentModel =
                         query = Maybe.withDefault "" maybeQuery
                         ( init_, pageName, msgName ) = initializer page
                         ( pageModel, pageCmd ) = init_ flags
-                                                                slug query fragment
-                                                                maybeContentModel
+                                                       slug query fragment
+                                                       maybeContentModel
 
                    in
                     ( partial maybeContentModel (pageName pageModel)
@@ -110,8 +111,8 @@ initializer page =
             ( Projects.init, Projects, GotProjectsMsg)
         Route.Blog ->
             ( Blog.init, Blog, GotBlogMsg)
-        _ ->
-            ( Projects.init, Projects, GotProjectsMsg)
+        Route.Notes ->
+            ( Notes.init, Notes, GotNotesMsg)
 
 type Msg
     = ChangedUrl Url
@@ -120,6 +121,7 @@ type Msg
     | GotSidebarMsg Sidebar.Msg
     | GotProjectsMsg Projects.Msg
     | GotBlogMsg Blog.Msg
+    | GotNotesMsg Notes.Msg
     | GotScroll
     | NoOp String
 
@@ -191,6 +193,19 @@ update msg model =
                 , cmd
                 )
 
+        ( GotNotesMsg subMsg, Notes notesModel ) ->
+            let
+                ( model_, cmd) = Notes.update subMsg notesModel
+                                    |> updateWith model Notes GotNotesMsg
+                updatedContentModel = case model_.page of
+                                           Notes updatedNotesModel
+                                               -> updatedNotesModel.contentModel
+                                           _
+                                               -> notesModel.contentModel
+            in
+                ( { model_ | contentModel = Just updatedContentModel  }
+                , cmd
+                )
         ( _, _ ) ->
             (model, Cmd.none) 
                 
@@ -229,6 +244,9 @@ getPageView model =
         Blog blogModel
             -> Blog.view blogModel
                  |> Html.map GotBlogMsg
+        Notes notesModel
+            -> Notes.view notesModel
+                 |> Html.map GotNotesMsg
         NotFound
             -> NotFound.view     
 -- 

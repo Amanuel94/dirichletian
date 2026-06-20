@@ -1,52 +1,47 @@
-module Pages.Blog.Init exposing (..)
+module Pages.Notes.Init exposing (..)
 
 import Json.Decode exposing (Decoder, Value, field,  string, decodeValue)
 import Html exposing (Html, text, div, a)
 import Html.Attributes exposing (href)
 
 import Content
-import Pages.Projects.Detail as Detail exposing (..)
+import Pages.Notes.Detail as Detail exposing (..)
 import Pages.Detail exposing (Msg(..))
-import Pages.Init as Init exposing (..)
+import Pages.Init as BaseInit exposing (..)
 
-type alias Model = Init.Model
+type alias Model = BaseInit.Model
 type alias Msg = Detail.Msg
 
-projectsHeading : Html Msg
-projectsHeading = text "Write-ups"
+notesHeading : Html Msg
+notesHeading = text "Notes"
 
-projectsDescription : Html Msg
-projectsDescription = div [ ]
-                  [ text "Below is a list of projects that I have done / am doing at the moment. "
-                  , text "Click on one to see the details. "
-                  , text "Please refer to the "
-                  , a [ href "/socials" ] [ text "the contacts page" ]
-                  , text " if you want to contribute"
-                  ]
+notesDescription : Html Msg
+notesDescription = div [ ]
+                  [ text "My personal collection of notes from texts on technical topics" ]
       
 -- init 
 init : Value -> String -> String -> String -> Maybe Content.Model -> ( Model, Cmd Msg )
 init flags slug query fragment maybeContentModel =
     let
         source = decodeSource flags
-        ( model, cmd ) = Init.init source slug query fragment maybeContentModel
+        ( model, cmd ) = BaseInit.init source slug query fragment maybeContentModel Content.Notes
     in
-       ( model, cmd )
+        ( model, cmd )
 
 
 -- update
 update : Msg -> Model -> (Model, Cmd Msg) 
 update msg model =
-    Init.update msg model
+    BaseInit.update msg model
 
 -- view
 view : Model -> Html Msg
 view model =
-    Init.view model projectsHeading projectsDescription "/projects/"
+    BaseInit.view model notesHeading notesDescription "/notes/"
 
 sourceDecoder : Decoder String
 sourceDecoder =
-    (field "projects-source" string)
+    (field "notes-source" string)
             
 decodeSource : Value -> String
 decodeSource flags =
