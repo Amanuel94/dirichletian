@@ -14,8 +14,8 @@ import Task
 type Route
     = Home
     | Projects (Maybe String) (Maybe String)
-    | Blog (Maybe String)
-    | Links
+    | Blog (Maybe String) (Maybe String)
+    | Notes (Maybe String) (Maybe String)
     | Socials
 
 
@@ -26,9 +26,12 @@ parser =
         , Parser.map (Projects Nothing) (s "projects" <?> Query.string "q" )
         , Parser.map (\r-> Projects (Just r) Nothing ) (s "projects" </> string)
         , Parser.map (\r p -> Projects (Just r) (if p == "" then Nothing else (Just p))) (s "projects" </> string </> string )
-        , Parser.map (Blog Nothing) (s "blog")
-        , Parser.map Blog <| Parser.map Just (s "blog" </> string)
-        , Parser.map Links (s "resources")
+        , Parser.map (Blog Nothing) (s "projects" <?> Query.string "q" )
+        , Parser.map (\r-> Blog (Just r) Nothing ) (s "projects" </> string)
+        , Parser.map (\r p -> Blog (Just r) (if p == "" then Nothing else (Just p))) (s "projects" </> string </> string )
+        , Parser.map (Notes Nothing) (s "projects" <?> Query.string "q" )
+        , Parser.map (\r-> Notes (Just r) Nothing ) (s "projects" </> string)
+        , Parser.map (\r p -> Notes (Just r) (if p == "" then Nothing else (Just p))) (s "projects" </> string </> string )
         , Parser.map Socials (s "socials")
         ]
 
@@ -86,12 +89,13 @@ routeToPieces page =
             case maybeStr of
                 Just str -> [ "projects", str ]
                 Nothing -> [ "projects" ]
-        Blog maybeStr ->
+        Blog maybeStr _ ->
             case maybeStr of
                 Just str -> [ "blog", str ]
                 Nothing -> [ "blog" ]
-        Links ->
-            [ "resources" ]
-
+        Notes maybeStr _ ->
+            case maybeStr of
+                Just str -> [ "notes", str ]
+                Nothing -> [ "notes" ]
         Socials ->
             ["socials"]

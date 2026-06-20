@@ -295,7 +295,7 @@ function build_toc(fullpath, toc_filename, defaults_filename)
 
    cmd = string.format("%s --template %s", cmd, TOC_TEMPLATE_PATH)
 
-   cmd = cmd .. " -o " .. toc_filename
+   cmd = cmd .. " -o " .. toc_filename .. ".html"
    cmd = cmd .. " -i " .. fullpath
    log("Executing " .. cmd, "info")
 
