@@ -12,6 +12,8 @@ import Components.Body as Body
 import Components.Sidebar as Sidebar exposing (..)
 import Pages.Home.Init as Home
 import Pages.Projects.Init as Projects
+import Pages.Blog.Init as Blog
+import Pages.Init as BasePage
 import Pages.NotFound as NotFound
 import Route exposing (Route)
 import Content
@@ -29,6 +31,7 @@ type Page
     = NotFound
     | Home Home.Model
     | Projects Projects.Model
+    | Blog Blog.Model
 
 type alias Model =
     { components : Components
@@ -80,23 +83,35 @@ changeRouteTo maybeRoute components navKey flags fragment maybeContentModel =
                 -> ( partial Nothing NotFound, hook )
             Just Route.Home
                 -> ( partial Nothing (Home homeModel), Cmd.none )
-            Just (Route.Projects maybeSlug maybeQuery)
+            Just ( Route.ContentRoute page maybeSlug maybeQuery)
                 -> let
                         slug = Maybe.withDefault "" maybeSlug
                         query = Maybe.withDefault "" maybeQuery
-                        ( projectsModel, projectsCmd ) = Projects.init flags
-                                                                       slug query fragment
-                                                                       maybeContentModel
+                        ( init_, pageName, msgName ) = initializer page
+                        ( pageModel, pageCmd ) = init_ flags
+                                                                slug query fragment
+                                                                maybeContentModel
 
                    in
-                    ( partial maybeContentModel (Projects projectsModel)
-                    , Cmd.batch [ Cmd.map GotProjectsMsg projectsCmd
+                    ( partial maybeContentModel (pageName pageModel)
+                    , Cmd.batch [ Cmd.map msgName pageCmd
                                 , hook
                                 ]
                     )
             _
                 -> (partial Nothing NotFound, hook)
 
+type alias InitType msg = (Value -> String -> String -> String -> (Maybe Content.Model) -> ( BasePage.Model, Cmd msg)) 
+
+initializer : Route.ContentPage ->  (InitType BasePage.Msg, (BasePage.Model -> Page), (BasePage.Msg -> Msg))
+initializer page =
+    case page of
+        Route.Projects ->
+            ( Projects.init, Projects, GotProjectsMsg)
+        Route.Blog ->
+            ( Blog.init, Blog, GotBlogMsg)
+        _ ->
+            ( Projects.init, Projects, GotProjectsMsg)
 
 type Msg
     = ChangedUrl Url
@@ -104,6 +119,7 @@ type Msg
     | ChangedPage String
     | GotSidebarMsg Sidebar.Msg
     | GotProjectsMsg Projects.Msg
+    | GotBlogMsg Blog.Msg
     | GotScroll
     | NoOp String
 
@@ -161,6 +177,20 @@ update msg model =
                 , cmd
                 )
 
+        ( GotBlogMsg subMsg, Blog blogModel ) ->
+            let
+                ( model_, cmd) = Blog.update subMsg blogModel
+                                    |> updateWith model Blog GotBlogMsg
+                updatedContentModel = case model_.page of
+                                           Blog updatedBlogModel
+                                               -> updatedBlogModel.contentModel
+                                           _
+                                               -> blogModel.contentModel
+            in
+                ( { model_ | contentModel = Just updatedContentModel  }
+                , cmd
+                )
+
         ( _, _ ) ->
             (model, Cmd.none) 
                 
@@ -196,6 +226,9 @@ getPageView model =
         Projects projectsModel
             -> Projects.view projectsModel
                  |> Html.map GotProjectsMsg
+        Blog blogModel
+            -> Blog.view blogModel
+                 |> Html.map GotBlogMsg
         NotFound
             -> NotFound.view     
 -- 

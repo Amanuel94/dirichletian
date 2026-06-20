@@ -5603,9 +5603,6 @@ var $author$project$Main$Components = F2(
 var $author$project$Main$ChangedPage = function (a) {
 	return {$: 'ChangedPage', a: a};
 };
-var $author$project$Main$GotProjectsMsg = function (a) {
-	return {$: 'GotProjectsMsg', a: a};
-};
 var $author$project$Main$Home = function (a) {
 	return {$: 'Home', a: a};
 };
@@ -5615,9 +5612,6 @@ var $author$project$Main$Model = F5(
 		return {components: components, contentModel: contentModel, flags: flags, key: key, page: page};
 	});
 var $author$project$Main$NotFound = {$: 'NotFound'};
-var $author$project$Main$Projects = function (a) {
-	return {$: 'Projects', a: a};
-};
 var $elm$core$Platform$Cmd$batch = _Platform_batch;
 var $author$project$Pages$Home$Init$Model = function (about) {
 	return {about: about};
@@ -5656,17 +5650,21 @@ var $author$project$Pages$Home$Init$init = function (flags) {
 	var about = $author$project$Pages$Home$Init$decodeAbout(flags);
 	return $author$project$Pages$Home$Init$Model(about);
 };
-var $author$project$Pages$Projects$Detail$GotContentMsg = function (a) {
-	return {$: 'GotContentMsg', a: a};
+var $author$project$Main$Blog = function (a) {
+	return {$: 'Blog', a: a};
 };
-var $author$project$Pages$Projects$Init$Model = F3(
-	function (overviews, detail, contentModel) {
-		return {contentModel: contentModel, detail: detail, overviews: overviews};
-	});
-var $author$project$Content$Projects = {$: 'Projects'};
-var $author$project$Pages$Projects$Init$sourceDecoder = A2($elm$json$Json$Decode$field, 'projects-source', $elm$json$Json$Decode$string);
-var $author$project$Pages$Projects$Init$decodeSource = function (flags) {
-	var resultSource = A2($elm$json$Json$Decode$decodeValue, $author$project$Pages$Projects$Init$sourceDecoder, flags);
+var $author$project$Main$GotBlogMsg = function (a) {
+	return {$: 'GotBlogMsg', a: a};
+};
+var $author$project$Main$GotProjectsMsg = function (a) {
+	return {$: 'GotProjectsMsg', a: a};
+};
+var $author$project$Main$Projects = function (a) {
+	return {$: 'Projects', a: a};
+};
+var $author$project$Pages$Blog$Init$sourceDecoder = A2($elm$json$Json$Decode$field, 'blog-source', $elm$json$Json$Decode$string);
+var $author$project$Pages$Blog$Init$decodeSource = function (flags) {
+	var resultSource = A2($elm$json$Json$Decode$decodeValue, $author$project$Pages$Blog$Init$sourceDecoder, flags);
 	if (resultSource.$ === 'Ok') {
 		var src = resultSource.a;
 		return src;
@@ -5674,6 +5672,14 @@ var $author$project$Pages$Projects$Init$decodeSource = function (flags) {
 		return '';
 	}
 };
+var $author$project$Pages$Detail$GotContentMsg = function (a) {
+	return {$: 'GotContentMsg', a: a};
+};
+var $author$project$Pages$Init$Model = F3(
+	function (overviews, detail, contentModel) {
+		return {contentModel: contentModel, detail: detail, overviews: overviews};
+	});
+var $author$project$Content$Projects = {$: 'Projects'};
 var $author$project$Content$FetchContent = F2(
 	function (a, b) {
 		return {$: 'FetchContent', a: a, b: b};
@@ -6548,6 +6554,15 @@ var $author$project$Content$NoOp = function (a) {
 };
 var $author$project$Content$PrepareContent = {$: 'PrepareContent'};
 var $author$project$Content$Ready = {$: 'Ready'};
+var $elm$core$Maybe$andThen = F2(
+	function (callback, maybeValue) {
+		if (maybeValue.$ === 'Just') {
+			var value = maybeValue.a;
+			return callback(value);
+		} else {
+			return $elm$core$Maybe$Nothing;
+		}
+	});
 var $elm$core$Basics$neq = _Utils_notEqual;
 var $elm$virtual_dom$VirtualDom$node = function (tag) {
 	return _VirtualDom_node(
@@ -8882,7 +8897,11 @@ var $author$project$Content$update = F2(
 			case 'GotToc':
 				var slug = msg.a;
 				var tocRaw = msg.b;
-				return (!_Utils_eq(model.slug, slug)) ? _Utils_Tuple2(model, $elm$core$Platform$Cmd$none) : _Utils_Tuple2(
+				return (!_Utils_eq(model.slug, slug)) ? _Utils_Tuple2(
+					_Utils_update(
+						model,
+						{toc: $elm$core$Maybe$Nothing}),
+					$elm$core$Platform$Cmd$none) : _Utils_Tuple2(
 					_Utils_update(
 						model,
 						{
@@ -8925,6 +8944,15 @@ var $author$project$Content$update = F2(
 				var hasExt = 1 < $elm$core$List$length(
 					A2($elm$core$String$split, '.', query));
 				var contentMeta = A2($author$project$Content$selectMeta, slug, model.metas);
+				var hasToc = A2(
+					$elm$core$Maybe$withDefault,
+					false,
+					A2(
+						$elm$core$Maybe$andThen,
+						function ($) {
+							return $.toc;
+						},
+						contentMeta));
 				return (!$elm$core$List$length(model.metas)) ? _Utils_Tuple2(
 					_Utils_update(
 						model,
@@ -8935,7 +8963,12 @@ var $author$project$Content$update = F2(
 						_Utils_ap(model.source, $author$project$Common$metaFilename))) : _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{query: query, slug: slug, state: $author$project$Content$LoadingContent}),
+						{
+							query: query,
+							slug: slug,
+							state: $author$project$Content$LoadingContent,
+							toc: (!_Utils_eq(model.slug, slug)) ? $elm$core$Maybe$Nothing : model.toc
+						}),
 					((slug === '') || (_Utils_eq(model.slug, slug) && (_Utils_eq(model.query, query) && (!_Utils_eq(model.raw, $elm$core$Maybe$Nothing))))) ? A2(
 						$elm$core$Task$perform,
 						$author$project$Content$GotContent,
@@ -8953,10 +8986,10 @@ var $author$project$Content$update = F2(
 										_Utils_ap(
 											(query !== '') ? ('/' + query) : '',
 											hasExt ? '' : '.html')))),
-								A2(
+								hasToc ? A2(
 								$author$project$Api$fetch,
 								$author$project$Content$GotToc(slug),
-								model.source + ('toc/' + (slug + (((query !== '') ? ('/' + query) : '') + (hasExt ? '' : '.html')))))
+								model.source + ('toc/' + (slug + (((query !== '') ? ('/' + query) : '') + (hasExt ? '' : '.html'))))) : $elm$core$Platform$Cmd$none
 							])));
 			case 'DoScroll':
 				var dom = msg.a;
@@ -9004,54 +9037,102 @@ var $author$project$Content$getOrCreate = F6(
 		}
 	});
 var $elm$core$Platform$Cmd$map = _Platform_map;
-var $author$project$Pages$Projects$Detail$Early = {$: 'Early'};
-var $author$project$Pages$Projects$Detail$Mature = {$: 'Mature'};
-var $author$project$Pages$Projects$Init$metaToOverview = function (meta) {
-	var projectStage = ($elm$core$String$toLower(meta.status) === 'early') ? $author$project$Pages$Projects$Detail$Early : $author$project$Pages$Projects$Detail$Mature;
+var $author$project$Pages$Detail$Early = {$: 'Early'};
+var $author$project$Pages$Detail$Mature = {$: 'Mature'};
+var $author$project$Pages$Init$metaToOverview = function (meta) {
+	var projectStage = ($elm$core$String$toLower(meta.status) === 'early') ? $author$project$Pages$Detail$Early : $author$project$Pages$Detail$Mature;
 	return {date: meta.date, description: meta.description, link: meta.link, slug: meta.slug, stage: projectStage, tags: meta.tags, title: meta.title};
 };
-var $author$project$Pages$Projects$Init$init = F5(
-	function (flags, slug, query, fragment, maybeContentModel) {
-		var source = $author$project$Pages$Projects$Init$decodeSource(flags);
+var $author$project$Pages$Init$init = F5(
+	function (source, slug, query, fragment, maybeContentModel) {
 		var _v0 = A6($author$project$Content$getOrCreate, source, slug, query, fragment, $author$project$Content$Projects, maybeContentModel);
 		var contentModel = _v0.a;
 		var contentCmd = _v0.b;
 		var model = A3(
-			$author$project$Pages$Projects$Init$Model,
-			A2($elm$core$List$map, $author$project$Pages$Projects$Init$metaToOverview, contentModel.metas),
+			$author$project$Pages$Init$Model,
+			A2($elm$core$List$map, $author$project$Pages$Init$metaToOverview, contentModel.metas),
 			$elm$core$Maybe$Nothing,
 			contentModel);
 		return _Utils_Tuple2(
 			model,
-			A2($elm$core$Platform$Cmd$map, $author$project$Pages$Projects$Detail$GotContentMsg, contentCmd));
+			A2($elm$core$Platform$Cmd$map, $author$project$Pages$Detail$GotContentMsg, contentCmd));
 	});
+var $author$project$Pages$Blog$Init$init = F5(
+	function (flags, slug, query, fragment, maybeContentModel) {
+		var source = $author$project$Pages$Blog$Init$decodeSource(flags);
+		var _v0 = A5($author$project$Pages$Init$init, source, slug, query, fragment, maybeContentModel);
+		var model = _v0.a;
+		var cmd = _v0.b;
+		return _Utils_Tuple2(model, cmd);
+	});
+var $author$project$Pages$Projects$Init$sourceDecoder = A2($elm$json$Json$Decode$field, 'projects-source', $elm$json$Json$Decode$string);
+var $author$project$Pages$Projects$Init$decodeSource = function (flags) {
+	var resultSource = A2($elm$json$Json$Decode$decodeValue, $author$project$Pages$Projects$Init$sourceDecoder, flags);
+	if (resultSource.$ === 'Ok') {
+		var src = resultSource.a;
+		return src;
+	} else {
+		return '';
+	}
+};
+var $author$project$Pages$Projects$Init$init = F5(
+	function (flags, slug, query, fragment, maybeContentModel) {
+		var source = $author$project$Pages$Projects$Init$decodeSource(flags);
+		var _v0 = A5($author$project$Pages$Init$init, source, slug, query, fragment, maybeContentModel);
+		var model = _v0.a;
+		var cmd = _v0.b;
+		return _Utils_Tuple2(model, cmd);
+	});
+var $author$project$Main$initializer = function (page) {
+	switch (page.$) {
+		case 'Projects':
+			return _Utils_Tuple3($author$project$Pages$Projects$Init$init, $author$project$Main$Projects, $author$project$Main$GotProjectsMsg);
+		case 'Blog':
+			return _Utils_Tuple3($author$project$Pages$Blog$Init$init, $author$project$Main$Blog, $author$project$Main$GotBlogMsg);
+		default:
+			return _Utils_Tuple3($author$project$Pages$Projects$Init$init, $author$project$Main$Projects, $author$project$Main$GotProjectsMsg);
+	}
+};
 var $author$project$Route$routeToPieces = function (page) {
 	switch (page.$) {
 		case 'Home':
 			return _List_Nil;
-		case 'Projects':
-			var maybeStr = page.a;
-			if (maybeStr.$ === 'Just') {
-				var str = maybeStr.a;
-				return _List_fromArray(
-					['projects', str]);
-			} else {
-				return _List_fromArray(
-					['projects']);
+		case 'ContentRoute':
+			switch (page.a.$) {
+				case 'Projects':
+					var _v1 = page.a;
+					var maybeStr = page.b;
+					if (maybeStr.$ === 'Just') {
+						var str = maybeStr.a;
+						return _List_fromArray(
+							['projects', str]);
+					} else {
+						return _List_fromArray(
+							['projects']);
+					}
+				case 'Blog':
+					var _v3 = page.a;
+					var maybeStr = page.b;
+					if (maybeStr.$ === 'Just') {
+						var str = maybeStr.a;
+						return _List_fromArray(
+							['blog', str]);
+					} else {
+						return _List_fromArray(
+							['blog']);
+					}
+				default:
+					var _v5 = page.a;
+					var maybeStr = page.b;
+					if (maybeStr.$ === 'Just') {
+						var str = maybeStr.a;
+						return _List_fromArray(
+							['notes', str]);
+					} else {
+						return _List_fromArray(
+							['notes']);
+					}
 			}
-		case 'Blog':
-			var maybeStr = page.a;
-			if (maybeStr.$ === 'Just') {
-				var str = maybeStr.a;
-				return _List_fromArray(
-					['blog', str]);
-			} else {
-				return _List_fromArray(
-					['blog']);
-			}
-		case 'Links':
-			return _List_fromArray(
-				['resources']);
 		default:
 			return _List_fromArray(
 				['socials']);
@@ -9220,24 +9301,29 @@ var $author$project$Main$changeRouteTo = F6(
 							$elm$core$Maybe$Nothing,
 							$author$project$Main$Home(homeModel)),
 						$elm$core$Platform$Cmd$none);
-				case 'Projects':
+				case 'ContentRoute':
 					var _v2 = maybeRoute.a;
-					var maybeSlug = _v2.a;
-					var maybeQuery = _v2.b;
+					var page = _v2.a;
+					var maybeSlug = _v2.b;
+					var maybeQuery = _v2.c;
 					var slug = A2($elm$core$Maybe$withDefault, '', maybeSlug);
 					var query = A2($elm$core$Maybe$withDefault, '', maybeQuery);
-					var _v3 = A5($author$project$Pages$Projects$Init$init, flags, slug, query, fragment, maybeContentModel);
-					var projectsModel = _v3.a;
-					var projectsCmd = _v3.b;
+					var _v3 = $author$project$Main$initializer(page);
+					var init_ = _v3.a;
+					var pageName = _v3.b;
+					var msgName = _v3.c;
+					var _v4 = A5(init_, flags, slug, query, fragment, maybeContentModel);
+					var pageModel = _v4.a;
+					var pageCmd = _v4.b;
 					return _Utils_Tuple2(
 						A2(
 							partial,
 							maybeContentModel,
-							$author$project$Main$Projects(projectsModel)),
+							pageName(pageModel)),
 						$elm$core$Platform$Cmd$batch(
 							_List_fromArray(
 								[
-									A2($elm$core$Platform$Cmd$map, $author$project$Main$GotProjectsMsg, projectsCmd),
+									A2($elm$core$Platform$Cmd$map, msgName, pageCmd),
 									hook
 								])));
 				default:
@@ -9366,14 +9452,13 @@ var $elm$url$Url$Parser$parse = F2(
 					url.fragment,
 					$elm$core$Basics$identity)));
 	});
-var $author$project$Route$Blog = function (a) {
-	return {$: 'Blog', a: a};
-};
-var $author$project$Route$Links = {$: 'Links'};
-var $author$project$Route$Projects = F2(
-	function (a, b) {
-		return {$: 'Projects', a: a, b: b};
+var $author$project$Route$Blog = {$: 'Blog'};
+var $author$project$Route$ContentRoute = F3(
+	function (a, b, c) {
+		return {$: 'ContentRoute', a: a, b: b, c: c};
 	});
+var $author$project$Route$Notes = {$: 'Notes'};
+var $author$project$Route$Projects = {$: 'Projects'};
 var $author$project$Route$Socials = {$: 'Socials'};
 var $elm$url$Url$Parser$Parser = function (a) {
 	return {$: 'Parser', a: a};
@@ -9577,7 +9662,7 @@ var $author$project$Route$parser = $elm$url$Url$Parser$oneOf(
 			A2($elm$url$Url$Parser$map, $author$project$Route$Home, $elm$url$Url$Parser$top),
 			A2(
 			$elm$url$Url$Parser$map,
-			$author$project$Route$Projects($elm$core$Maybe$Nothing),
+			A2($author$project$Route$ContentRoute, $author$project$Route$Projects, $elm$core$Maybe$Nothing),
 			A2(
 				$elm$url$Url$Parser$questionMark,
 				$elm$url$Url$Parser$s('projects'),
@@ -9585,7 +9670,8 @@ var $author$project$Route$parser = $elm$url$Url$Parser$oneOf(
 			A2(
 			$elm$url$Url$Parser$map,
 			function (r) {
-				return A2(
+				return A3(
+					$author$project$Route$ContentRoute,
 					$author$project$Route$Projects,
 					$elm$core$Maybe$Just(r),
 					$elm$core$Maybe$Nothing);
@@ -9598,7 +9684,8 @@ var $author$project$Route$parser = $elm$url$Url$Parser$oneOf(
 			$elm$url$Url$Parser$map,
 			F2(
 				function (r, p) {
-					return A2(
+					return A3(
+						$author$project$Route$ContentRoute,
 						$author$project$Route$Projects,
 						$elm$core$Maybe$Just(r),
 						(p === '') ? $elm$core$Maybe$Nothing : $elm$core$Maybe$Just(p));
@@ -9609,22 +9696,80 @@ var $author$project$Route$parser = $elm$url$Url$Parser$oneOf(
 				A2($elm$url$Url$Parser$slash, $elm$url$Url$Parser$string, $elm$url$Url$Parser$string))),
 			A2(
 			$elm$url$Url$Parser$map,
-			$author$project$Route$Blog($elm$core$Maybe$Nothing),
-			$elm$url$Url$Parser$s('blog')),
+			$author$project$Route$Socials,
+			$elm$url$Url$Parser$s('socials')),
 			A2(
 			$elm$url$Url$Parser$map,
-			$author$project$Route$Blog,
+			A2($author$project$Route$ContentRoute, $author$project$Route$Blog, $elm$core$Maybe$Nothing),
 			A2(
-				$elm$url$Url$Parser$map,
-				$elm$core$Maybe$Just,
-				A2(
-					$elm$url$Url$Parser$slash,
-					$elm$url$Url$Parser$s('blog'),
-					$elm$url$Url$Parser$string))),
+				$elm$url$Url$Parser$questionMark,
+				$elm$url$Url$Parser$s('blog'),
+				$elm$url$Url$Parser$Query$string('q'))),
 			A2(
 			$elm$url$Url$Parser$map,
-			$author$project$Route$Links,
-			$elm$url$Url$Parser$s('resources')),
+			function (r) {
+				return A3(
+					$author$project$Route$ContentRoute,
+					$author$project$Route$Blog,
+					$elm$core$Maybe$Just(r),
+					$elm$core$Maybe$Nothing);
+			},
+			A2(
+				$elm$url$Url$Parser$slash,
+				$elm$url$Url$Parser$s('blog'),
+				$elm$url$Url$Parser$string)),
+			A2(
+			$elm$url$Url$Parser$map,
+			F2(
+				function (r, p) {
+					return A3(
+						$author$project$Route$ContentRoute,
+						$author$project$Route$Blog,
+						$elm$core$Maybe$Just(r),
+						(p === '') ? $elm$core$Maybe$Nothing : $elm$core$Maybe$Just(p));
+				}),
+			A2(
+				$elm$url$Url$Parser$slash,
+				$elm$url$Url$Parser$s('blog'),
+				A2($elm$url$Url$Parser$slash, $elm$url$Url$Parser$string, $elm$url$Url$Parser$string))),
+			A2(
+			$elm$url$Url$Parser$map,
+			$author$project$Route$Socials,
+			$elm$url$Url$Parser$s('socials')),
+			A2(
+			$elm$url$Url$Parser$map,
+			A2($author$project$Route$ContentRoute, $author$project$Route$Notes, $elm$core$Maybe$Nothing),
+			A2(
+				$elm$url$Url$Parser$questionMark,
+				$elm$url$Url$Parser$s('notes'),
+				$elm$url$Url$Parser$Query$string('q'))),
+			A2(
+			$elm$url$Url$Parser$map,
+			function (r) {
+				return A3(
+					$author$project$Route$ContentRoute,
+					$author$project$Route$Notes,
+					$elm$core$Maybe$Just(r),
+					$elm$core$Maybe$Nothing);
+			},
+			A2(
+				$elm$url$Url$Parser$slash,
+				$elm$url$Url$Parser$s('notes'),
+				$elm$url$Url$Parser$string)),
+			A2(
+			$elm$url$Url$Parser$map,
+			F2(
+				function (r, p) {
+					return A3(
+						$author$project$Route$ContentRoute,
+						$author$project$Route$Notes,
+						$elm$core$Maybe$Just(r),
+						(p === '') ? $elm$core$Maybe$Nothing : $elm$core$Maybe$Just(p));
+				}),
+			A2(
+				$elm$url$Url$Parser$slash,
+				$elm$url$Url$Parser$s('notes'),
+				A2($elm$url$Url$Parser$slash, $elm$url$Url$Parser$string, $elm$url$Url$Parser$string))),
 			A2(
 			$elm$url$Url$Parser$map,
 			$author$project$Route$Socials,
@@ -9695,7 +9840,7 @@ var $author$project$Components$Sidebar$linksPartial = _List_fromArray(
 		$author$project$Common$Link('/'),
 		$author$project$Common$Link('/projects'),
 		$author$project$Common$Link('/blog'),
-		$author$project$Common$Link('/resources'),
+		$author$project$Common$Link('/notes'),
 		$author$project$Common$Link('/socials')
 	]);
 var $author$project$Components$Sidebar$init = function (str) {
@@ -9799,10 +9944,6 @@ var $author$project$Components$Sidebar$update = F2(
 				}),
 			$elm$core$Platform$Cmd$none);
 	});
-var $author$project$Pages$Projects$Detail$NoOp = function (a) {
-	return {$: 'NoOp', a: a};
-};
-var $elm$browser$Browser$Dom$getViewportOf = _Browser_getViewportOf;
 var $elm$virtual_dom$VirtualDom$map = _VirtualDom_map;
 var $elm$html$Html$map = $elm$virtual_dom$VirtualDom$map;
 var $elm$core$Maybe$map = F2(
@@ -9815,66 +9956,54 @@ var $elm$core$Maybe$map = F2(
 			return $elm$core$Maybe$Nothing;
 		}
 	});
-var $elm$browser$Browser$Dom$setViewportOf = _Browser_setViewportOf;
 var $elm$core$List$sortBy = _List_sortBy;
+var $author$project$Pages$Init$update = F2(
+	function (msg, model) {
+		var contentMsg = msg.a;
+		var key = (model.contentModel.query !== '') ? (model.contentModel.slug + '/index') : model.contentModel.slug;
+		var contentIndex = A2($author$project$Content$selectMeta, key, model.contentModel.metas);
+		var _v1 = A2($author$project$Content$update, contentMsg, model.contentModel);
+		var contentModel = _v1.a;
+		var contentCmd = _v1.b;
+		var _v2 = _Utils_Tuple2(contentModel.metas, contentModel.dom);
+		var indices = _v2.a;
+		var content = _v2.b;
+		var detail = A2(
+			$elm$core$Maybe$map,
+			function (overview) {
+				return {
+					content: A2($elm$html$Html$map, $author$project$Pages$Detail$GotContentMsg, content),
+					meta: overview,
+					toc: A2(
+						$elm$core$Maybe$map,
+						$elm$html$Html$map($author$project$Pages$Detail$GotContentMsg),
+						contentModel.toc)
+				};
+			},
+			A2($elm$core$Maybe$map, $author$project$Pages$Init$metaToOverview, contentIndex));
+		return _Utils_Tuple2(
+			_Utils_update(
+				model,
+				{
+					contentModel: contentModel,
+					detail: detail,
+					overviews: $elm$core$List$reverse(
+						A2(
+							$elm$core$List$sortBy,
+							function ($) {
+								return $.date;
+							},
+							A2($elm$core$List$map, $author$project$Pages$Init$metaToOverview, indices)))
+				}),
+			A2($elm$core$Platform$Cmd$map, $author$project$Pages$Detail$GotContentMsg, contentCmd));
+	});
+var $author$project$Pages$Blog$Init$update = F2(
+	function (msg, model) {
+		return A2($author$project$Pages$Init$update, msg, model);
+	});
 var $author$project$Pages$Projects$Init$update = F2(
 	function (msg, model) {
-		switch (msg.$) {
-			case 'GotContentMsg':
-				var contentMsg = msg.a;
-				var key = (model.contentModel.query !== '') ? (model.contentModel.slug + '/index') : model.contentModel.slug;
-				var contentIndex = A2($author$project$Content$selectMeta, key, model.contentModel.metas);
-				var _v1 = A2($author$project$Content$update, contentMsg, model.contentModel);
-				var contentModel = _v1.a;
-				var contentCmd = _v1.b;
-				var _v2 = _Utils_Tuple2(contentModel.metas, contentModel.dom);
-				var indices = _v2.a;
-				var content = _v2.b;
-				var detail = A2(
-					$elm$core$Maybe$map,
-					function (overview) {
-						return {
-							content: A2($elm$html$Html$map, $author$project$Pages$Projects$Detail$GotContentMsg, content),
-							meta: overview,
-							toc: A2(
-								$elm$core$Maybe$map,
-								$elm$html$Html$map($author$project$Pages$Projects$Detail$GotContentMsg),
-								contentModel.toc)
-						};
-					},
-					A2($elm$core$Maybe$map, $author$project$Pages$Projects$Init$metaToOverview, contentIndex));
-				return _Utils_Tuple2(
-					_Utils_update(
-						model,
-						{
-							contentModel: contentModel,
-							detail: detail,
-							overviews: $elm$core$List$reverse(
-								A2(
-									$elm$core$List$sortBy,
-									function ($) {
-										return $.date;
-									},
-									A2($elm$core$List$map, $author$project$Pages$Projects$Init$metaToOverview, indices)))
-						}),
-					A2($elm$core$Platform$Cmd$map, $author$project$Pages$Projects$Detail$GotContentMsg, contentCmd));
-			case 'RepositionNav':
-				return (!_Utils_eq(model.detail, $elm$core$Maybe$Nothing)) ? _Utils_Tuple2(model, $elm$core$Platform$Cmd$none) : _Utils_Tuple2(
-					model,
-					A2(
-						$elm$core$Task$attempt,
-						function (_v3) {
-							return $author$project$Pages$Projects$Detail$NoOp('Reposition Done');
-						},
-						A2(
-							$elm$core$Task$andThen,
-							function (vp) {
-								return A3($elm$browser$Browser$Dom$setViewportOf, 'projects-nav-ul', 0, 0);
-							},
-							$elm$browser$Browser$Dom$getViewportOf('projects-nav-ul'))));
-			default:
-				return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
-		}
+		return A2($author$project$Pages$Init$update, msg, model);
 	});
 var $author$project$Components$Sidebar$ChangeActiveLink = function (a) {
 	return {$: 'ChangeActiveLink', a: a};
@@ -9900,7 +10029,7 @@ var $author$project$Main$updateWith = F4(
 var $author$project$Main$update = F2(
 	function (msg, model) {
 		var _v0 = _Utils_Tuple2(msg, model.page);
-		_v0$5:
+		_v0$6:
 		while (true) {
 			switch (_v0.a.$) {
 				case 'ClickedLink':
@@ -9988,208 +10117,58 @@ var $author$project$Main$update = F2(
 								}),
 							cmd);
 					} else {
-						break _v0$5;
+						break _v0$6;
+					}
+				case 'GotBlogMsg':
+					if (_v0.b.$ === 'Blog') {
+						var subMsg = _v0.a.a;
+						var blogModel = _v0.b.a;
+						var _v6 = A4(
+							$author$project$Main$updateWith,
+							model,
+							$author$project$Main$Blog,
+							$author$project$Main$GotBlogMsg,
+							A2($author$project$Pages$Blog$Init$update, subMsg, blogModel));
+						var model_ = _v6.a;
+						var cmd = _v6.b;
+						var updatedContentModel = function () {
+							var _v7 = model_.page;
+							if (_v7.$ === 'Blog') {
+								var updatedBlogModel = _v7.a;
+								return updatedBlogModel.contentModel;
+							} else {
+								return blogModel.contentModel;
+							}
+						}();
+						return _Utils_Tuple2(
+							_Utils_update(
+								model_,
+								{
+									contentModel: $elm$core$Maybe$Just(updatedContentModel)
+								}),
+							cmd);
+					} else {
+						break _v0$6;
 					}
 				default:
-					break _v0$5;
+					break _v0$6;
 			}
 		}
 		return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
 	});
 var $elm$json$Json$Decode$value = _Json_decodeValue;
-var $elm$html$Html$Attributes$stringProperty = F2(
-	function (key, string) {
-		return A2(
-			_VirtualDom_property,
-			key,
-			$elm$json$Json$Encode$string(string));
-	});
-var $elm$html$Html$Attributes$class = $elm$html$Html$Attributes$stringProperty('className');
-var $elm$html$Html$h1 = _VirtualDom_node('h1');
-var $author$project$Asset$Image = function (a) {
-	return {$: 'Image', a: a};
-};
-var $author$project$Asset$image = function (filename) {
-	return $author$project$Asset$Image('/img/' + filename);
-};
-var $author$project$Asset$homeDecoration = $author$project$Asset$image('dirichlet-contour.png');
-var $elm$html$Html$img = _VirtualDom_node('img');
-var $elm$html$Html$span = _VirtualDom_node('span');
-var $elm$html$Html$Attributes$src = function (url) {
-	return A2(
-		$elm$html$Html$Attributes$stringProperty,
-		'src',
-		_VirtualDom_noJavaScriptOrHtmlUri(url));
-};
-var $author$project$Asset$src = function (_v0) {
-	var url = _v0.a;
-	return $elm$html$Html$Attributes$src(url);
-};
 var $elm$virtual_dom$VirtualDom$text = _VirtualDom_text;
 var $elm$html$Html$text = $elm$virtual_dom$VirtualDom$text;
-var $elm$html$Html$li = _VirtualDom_node('li');
-var $elm$html$Html$ol = _VirtualDom_node('ol');
-var $elm$core$List$singleton = function (value) {
-	return _List_fromArray(
-		[value]);
-};
-var $elm$html$Html$ul = _VirtualDom_node('ul');
-var $author$project$Components$HtmlList$view = F4(
-	function (ordered, className, def, items) {
-		return A2(
-			$elm$html$Html$div,
-			_List_Nil,
-			_List_fromArray(
-				[
-					A2(
-					ordered ? $elm$html$Html$ol : $elm$html$Html$ul,
-					_List_fromArray(
-						[
-							$elm$html$Html$Attributes$class(className)
-						]),
-					A2(
-						$elm$core$List$map,
-						$elm$html$Html$li(_List_Nil),
-						A2(
-							$elm$core$List$map,
-							A2($elm$core$Basics$composeL, $elm$core$List$singleton, $elm$html$Html$text),
-							items)))
-				]));
-	});
-var $author$project$Pages$Home$Init$view = function (model) {
-	return A2(
-		$elm$html$Html$div,
-		_List_fromArray(
-			[
-				$elm$html$Html$Attributes$class('homepage')
-			]),
-		_List_fromArray(
-			[
-				A2(
-				$elm$html$Html$div,
-				_List_fromArray(
-					[
-						$elm$html$Html$Attributes$class('home_me section')
-					]),
-				_List_fromArray(
-					[
-						A2(
-						$elm$html$Html$h1,
-						_List_fromArray(
-							[
-								$elm$html$Html$Attributes$class('title')
-							]),
-						_List_fromArray(
-							[
-								A2(
-								$elm$html$Html$span,
-								_List_fromArray(
-									[
-										$elm$html$Html$Attributes$class('logo')
-									]),
-								_List_fromArray(
-									[
-										$elm$html$Html$text('𝔡')
-									])),
-								$elm$html$Html$text(model.about.title)
-							])),
-						A2(
-						$elm$html$Html$div,
-						_List_fromArray(
-							[
-								$elm$html$Html$Attributes$class('subtitle')
-							]),
-						_List_fromArray(
-							[
-								$elm$html$Html$text(model.about.subtitle)
-							])),
-						A2(
-						$elm$html$Html$img,
-						_List_fromArray(
-							[
-								$author$project$Asset$src($author$project$Asset$homeDecoration),
-								$elm$html$Html$Attributes$class('home-decoration')
-							]),
-						_List_Nil)
-					])),
-				A2(
-				$elm$html$Html$div,
-				_List_fromArray(
-					[
-						$elm$html$Html$Attributes$class('logo-container')
-					]),
-				_List_Nil),
-				A2(
-				$elm$html$Html$div,
-				_List_fromArray(
-					[
-						$elm$html$Html$Attributes$class('about_me section')
-					]),
-				_List_fromArray(
-					[
-						$elm$html$Html$text(model.about.about)
-					])),
-				A2(
-				$elm$html$Html$div,
-				_List_fromArray(
-					[
-						$elm$html$Html$Attributes$class('section')
-					]),
-				_List_fromArray(
-					[
-						A4($author$project$Components$HtmlList$view, false, 'default_ul_list_style', '', model.about.interests)
-					]))
-			]));
-};
-var $elm$html$Html$i = _VirtualDom_node('i');
-var $elm$html$Html$Attributes$id = $elm$html$Html$Attributes$stringProperty('id');
-var $elm$html$Html$main_ = _VirtualDom_node('main');
-var $elm$html$Html$Attributes$tabindex = function (n) {
-	return A2(
-		_VirtualDom_attribute,
-		'tabIndex',
-		$elm$core$String$fromInt(n));
-};
-var $author$project$Pages$NotFound$view = A2(
-	$elm$html$Html$main_,
+var $author$project$Pages$Blog$Init$blogDescription = A2(
+	$elm$html$Html$div,
+	_List_Nil,
 	_List_fromArray(
 		[
-			$elm$html$Html$Attributes$id('content'),
-			$elm$html$Html$Attributes$class('container'),
-			$elm$html$Html$Attributes$tabindex(-1)
-		]),
-	_List_fromArray(
-		[
-			A2(
-			$elm$html$Html$h1,
-			_List_fromArray(
-				[
-					$elm$html$Html$Attributes$class('not-found-header')
-				]),
-			_List_fromArray(
-				[
-					A2(
-					$elm$html$Html$i,
-					_List_fromArray(
-						[
-							$elm$html$Html$Attributes$class('fa fa-exclamation-triangle')
-						]),
-					_List_Nil),
-					$elm$html$Html$text(' 404')
-				])),
-			A2(
-			$elm$html$Html$div,
-			_List_fromArray(
-				[
-					$elm$html$Html$Attributes$class('not-found')
-				]),
-			_List_fromArray(
-				[
-					$elm$html$Html$text('ϑhe page you are looking for does not exist (any longer).')
-				]))
+			$elm$html$Html$text('My find-outs and opinions on stuff')
 		]));
+var $author$project$Pages$Blog$Init$blogHeading = $elm$html$Html$text('Write-ups');
 var $elm$html$Html$a = _VirtualDom_node('a');
-var $author$project$Pages$Projects$Init$applyQuery = F2(
+var $author$project$Pages$Init$applyQuery = F2(
 	function (query, metas) {
 		return A2(
 			$elm$core$List$filter,
@@ -10203,28 +10182,46 @@ var $author$project$Pages$Projects$Init$applyQuery = F2(
 			},
 			metas);
 	});
+var $elm$html$Html$Attributes$stringProperty = F2(
+	function (key, string) {
+		return A2(
+			_VirtualDom_property,
+			key,
+			$elm$json$Json$Encode$string(string));
+	});
+var $elm$html$Html$Attributes$class = $elm$html$Html$Attributes$stringProperty('className');
+var $elm$html$Html$h1 = _VirtualDom_node('h1');
 var $elm$html$Html$Attributes$href = function (url) {
 	return A2(
 		$elm$html$Html$Attributes$stringProperty,
 		'href',
 		_VirtualDom_noJavaScriptUri(url));
 };
+var $elm$html$Html$Attributes$id = $elm$html$Html$Attributes$stringProperty('id');
+var $elm$html$Html$img = _VirtualDom_node('img');
+var $elm$html$Html$li = _VirtualDom_node('li');
+var $author$project$Asset$Image = function (a) {
+	return {$: 'Image', a: a};
+};
+var $author$project$Asset$image = function (filename) {
+	return $author$project$Asset$Image('/img/' + filename);
+};
 var $author$project$Asset$loading = $author$project$Asset$image('infinite-spinner.svg');
 var $elm$html$Html$nav = _VirtualDom_node('nav');
-var $author$project$Pages$Projects$Init$projectStageToString = function (stage) {
+var $author$project$Pages$Init$projectStageToString = function (stage) {
 	if (stage.$ === 'Early') {
 		return 'Early Stage';
 	} else {
 		return 'Relatively Mature';
 	}
 };
-var $author$project$Pages$Projects$Init$overviewToCardModel = function (overview) {
+var $author$project$Pages$Init$overviewToCardModel = function (overview) {
 	return {
 		date: overview.date,
 		ref: $elm$core$Maybe$Just(overview.link),
 		slug: overview.slug,
 		status: $elm$core$Maybe$Just(
-			$author$project$Pages$Projects$Init$projectStageToString(overview.stage)),
+			$author$project$Pages$Init$projectStageToString(overview.stage)),
 		subtitle: overview.description,
 		subtitle2: $elm$core$Maybe$Nothing,
 		tags: overview.tags,
@@ -10232,27 +10229,17 @@ var $author$project$Pages$Projects$Init$overviewToCardModel = function (overview
 	};
 };
 var $elm$html$Html$p = _VirtualDom_node('p');
-var $author$project$Pages$Projects$Init$pageDescription = A2(
-	$elm$html$Html$div,
-	_List_Nil,
-	_List_fromArray(
-		[
-			$elm$html$Html$text('Below is a list of projects that I have done / am doing at the moment. '),
-			$elm$html$Html$text('Click on one to see the details. '),
-			$elm$html$Html$text('Please refer to the '),
-			A2(
-			$elm$html$Html$a,
-			_List_fromArray(
-				[
-					$elm$html$Html$Attributes$href('/socials')
-				]),
-			_List_fromArray(
-				[
-					$elm$html$Html$text('the contacts page')
-				])),
-			$elm$html$Html$text(' if you want to contribute')
-		]));
-var $author$project$Pages$Projects$Init$pageHeading = $elm$html$Html$text('Completed and Ongoing Projects');
+var $elm$html$Html$Attributes$src = function (url) {
+	return A2(
+		$elm$html$Html$Attributes$stringProperty,
+		'src',
+		_VirtualDom_noJavaScriptOrHtmlUri(url));
+};
+var $author$project$Asset$src = function (_v0) {
+	var url = _v0.a;
+	return $elm$html$Html$Attributes$src(url);
+};
+var $elm$html$Html$ul = _VirtualDom_node('ul');
 var $elm$core$List$drop = F2(
 	function (n, list) {
 		drop:
@@ -10345,6 +10332,10 @@ var $author$project$Components$Card$htmlWithMaybe = F2(
 		var maybeHtml = A2($elm$core$Maybe$map, wrapper, maybeStr);
 		return A2($elm$core$Maybe$withDefault, $author$project$Components$EmptyElement$view, maybeHtml);
 	});
+var $elm$core$List$singleton = function (value) {
+	return _List_fromArray(
+		[value]);
+};
 var $author$project$Components$Card$view = F2(
 	function (base, model) {
 		return A2(
@@ -10494,33 +10485,14 @@ var $author$project$Components$Card$view = F2(
 				]));
 	});
 var $elm$html$Html$hr = _VirtualDom_node('hr');
-var $elm$core$List$repeatHelp = F3(
-	function (result, n, value) {
-		repeatHelp:
-		while (true) {
-			if (n <= 0) {
-				return result;
-			} else {
-				var $temp$result = A2($elm$core$List$cons, value, result),
-					$temp$n = n - 1,
-					$temp$value = value;
-				result = $temp$result;
-				n = $temp$n;
-				value = $temp$value;
-				continue repeatHelp;
-			}
-		}
-	});
-var $elm$core$List$repeat = F2(
-	function (n, value) {
-		return A3($elm$core$List$repeatHelp, _List_Nil, n, value);
-	});
-var $author$project$Pages$Projects$Detail$view = function (model) {
+var $author$project$Pages$Detail$view = function (model) {
+	var hasToc = _Utils_eq(model.toc, $elm$core$Maybe$Nothing) ? false : true;
 	return A2(
 		$elm$html$Html$div,
 		_List_fromArray(
 			[
-				$elm$html$Html$Attributes$class('project-detail-super')
+				$elm$html$Html$Attributes$class(
+				'page-detail-super' + (hasToc ? '' : ' page-detail-super-without-toc'))
 			]),
 		_List_fromArray(
 			[
@@ -10528,7 +10500,7 @@ var $author$project$Pages$Projects$Detail$view = function (model) {
 				$elm$html$Html$div,
 				_List_fromArray(
 					[
-						$elm$html$Html$Attributes$class('project-detail-container')
+						$elm$html$Html$Attributes$class('page-detail-container')
 					]),
 				_List_fromArray(
 					[
@@ -10536,7 +10508,7 @@ var $author$project$Pages$Projects$Detail$view = function (model) {
 						$elm$html$Html$div,
 						_List_fromArray(
 							[
-								$elm$html$Html$Attributes$class('project-detail-meta')
+								$elm$html$Html$Attributes$class('page-detail-meta')
 							]),
 						_List_fromArray(
 							[
@@ -10560,7 +10532,7 @@ var $author$project$Pages$Projects$Detail$view = function (model) {
 								$elm$html$Html$div,
 								_List_fromArray(
 									[
-										$elm$html$Html$Attributes$class('project-detail-date')
+										$elm$html$Html$Attributes$class('page-detail-date')
 									]),
 								_List_fromArray(
 									[
@@ -10573,184 +10545,374 @@ var $author$project$Pages$Projects$Detail$view = function (model) {
 						$elm$html$Html$div,
 						_List_fromArray(
 							[
-								$elm$html$Html$Attributes$class('project-detail-content')
+								$elm$html$Html$Attributes$class('page-detail-content')
 							]),
 						_List_fromArray(
 							[model.content]))
 					])),
-				A2(
-				$elm$html$Html$div,
-				_List_fromArray(
-					[
-						$elm$html$Html$Attributes$class('projects-detail-toc')
-					]),
-				_List_fromArray(
-					[
-						A2(
-						$elm$html$Html$ul,
-						_List_Nil,
-						A2(
-							$elm$core$List$repeat,
-							100,
-							A2(
-								$elm$html$Html$li,
-								_List_Nil,
-								_List_fromArray(
-									[
-										$elm$html$Html$text('navItem')
-									]))))
-					]))
-			]));
-};
-var $author$project$Pages$Projects$Init$view = function (model) {
-	var loadingMessage = function () {
-		var _v1 = model.contentModel.state;
-		switch (_v1.$) {
-			case 'LoadingMeta':
-				return 'Fetching front-matter...';
-			case 'LoadingContent':
-				return 'Fetching content...';
-			case 'PrepareContent':
-				return 'Preparing content';
-			default:
-				return '';
-		}
-	}();
-	return A2(
-		$elm$html$Html$div,
-		_List_fromArray(
-			[
-				$elm$html$Html$Attributes$class(
-				'projects-root' + ((!_Utils_eq(model.detail, $elm$core$Maybe$Nothing)) ? ' projects-detail' : ''))
-			]),
-		function () {
-			if (!_Utils_eq(model.contentModel.state, $author$project$Content$Ready)) {
-				return _List_fromArray(
-					[
-						A2(
+				function () {
+				var _v0 = model.toc;
+				if (_v0.$ === 'Nothing') {
+					return $author$project$Components$EmptyElement$view;
+				} else {
+					var toc = _v0.a;
+					return A2(
 						$elm$html$Html$div,
 						_List_fromArray(
 							[
-								$elm$html$Html$Attributes$class('infinite-spinner')
+								$elm$html$Html$Attributes$class('pages-detail-toc')
 							]),
 						_List_fromArray(
 							[
 								A2(
-								$elm$html$Html$img,
+								$elm$html$Html$p,
 								_List_fromArray(
 									[
-										$author$project$Asset$src($author$project$Asset$loading),
-										$elm$html$Html$Attributes$class('infinite-spinner')
+										$elm$html$Html$Attributes$class('pages-detail-toc-label')
 									]),
-								_List_Nil),
+								_List_fromArray(
+									[
+										$elm$html$Html$text('Table of Contents')
+									])),
+								toc
+							]));
+				}
+			}()
+			]));
+};
+var $author$project$Pages$Init$view = F4(
+	function (model, heading, description, root) {
+		var loadingMessage = function () {
+			var _v1 = model.contentModel.state;
+			switch (_v1.$) {
+				case 'LoadingMeta':
+					return 'Fetching front-matter...';
+				case 'LoadingContent':
+					return 'Fetching content...';
+				case 'PrepareContent':
+					return 'Preparing content';
+				default:
+					return '';
+			}
+		}();
+		return A2(
+			$elm$html$Html$div,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$class(
+					(!_Utils_eq(model.detail, $elm$core$Maybe$Nothing)) ? ' pages-detail' : 'pages-root')
+				]),
+			function () {
+				if (!_Utils_eq(model.contentModel.state, $author$project$Content$Ready)) {
+					return _List_fromArray(
+						[
+							A2(
+							$elm$html$Html$div,
+							_List_fromArray(
+								[
+									$elm$html$Html$Attributes$class('infinite-spinner')
+								]),
+							_List_fromArray(
+								[
+									A2(
+									$elm$html$Html$img,
+									_List_fromArray(
+										[
+											$author$project$Asset$src($author$project$Asset$loading),
+											$elm$html$Html$Attributes$class('infinite-spinner')
+										]),
+									_List_Nil),
+									A2(
+									$elm$html$Html$div,
+									_List_Nil,
+									_List_fromArray(
+										[
+											$elm$html$Html$text(loadingMessage)
+										]))
+								]))
+						]);
+				} else {
+					var _v0 = model.detail;
+					if (_v0.$ === 'Nothing') {
+						return _List_fromArray(
+							[
 								A2(
 								$elm$html$Html$div,
 								_List_Nil,
 								_List_fromArray(
 									[
-										$elm$html$Html$text(loadingMessage)
-									]))
-							]))
-					]);
-			} else {
-				var _v0 = model.detail;
-				if (_v0.$ === 'Nothing') {
-					return _List_fromArray(
-						[
-							A2(
-							$elm$html$Html$div,
-							_List_Nil,
-							_List_fromArray(
-								[
-									A2(
-									$elm$html$Html$h1,
-									_List_fromArray(
-										[
-											$elm$html$Html$Attributes$class('project-heading')
-										]),
-									_List_fromArray(
-										[$author$project$Pages$Projects$Init$pageHeading])),
-									A2(
-									$elm$html$Html$p,
-									_List_fromArray(
-										[
-											$elm$html$Html$Attributes$class('projects-sub')
-										]),
-									_List_fromArray(
-										[$author$project$Pages$Projects$Init$pageDescription])),
-									A2(
-									$elm$html$Html$div,
-									_List_fromArray(
-										[
-											$elm$html$Html$Attributes$class('projects-overviews')
-										]),
-									A2(
-										$elm$core$List$cons,
-										((model.contentModel.query !== '') && (model.contentModel.slug === '')) ? A2(
-											$elm$html$Html$p,
-											_List_fromArray(
-												[
-													$elm$html$Html$Attributes$class('filter-info')
-												]),
-											_List_fromArray(
-												[
-													$elm$html$Html$text('Showing results tagged \'' + (model.contentModel.query + '\''))
-												])) : $author$project$Components$EmptyElement$view,
 										A2(
-											$elm$core$List$map,
-											A2(
-												$elm$core$Basics$composeL,
-												$author$project$Components$Card$view('/projects/'),
-												$author$project$Pages$Projects$Init$overviewToCardModel),
-											A2($author$project$Pages$Projects$Init$applyQuery, model.contentModel.query, model.overviews))))
-								])),
-							A2(
-							$elm$html$Html$nav,
-							_List_fromArray(
-								[
-									$elm$html$Html$Attributes$class('projects-nav')
-								]),
-							_List_fromArray(
-								[
-									A2(
-									$elm$html$Html$ul,
-									_List_fromArray(
-										[
-											$elm$html$Html$Attributes$class('projects-nav-ul'),
-											$elm$html$Html$Attributes$id('projects-nav-ul')
-										]),
-									A2(
-										$elm$core$List$map,
-										function (x) {
-											return A2(
-												$elm$html$Html$li,
-												_List_Nil,
+										$elm$html$Html$h1,
+										_List_fromArray(
+											[
+												$elm$html$Html$Attributes$class('page-heading')
+											]),
+										_List_fromArray(
+											[heading])),
+										A2(
+										$elm$html$Html$p,
+										_List_fromArray(
+											[
+												$elm$html$Html$Attributes$class('pages-sub')
+											]),
+										_List_fromArray(
+											[description])),
+										A2(
+										$elm$html$Html$div,
+										_List_fromArray(
+											[
+												$elm$html$Html$Attributes$class('pages-overviews')
+											]),
+										A2(
+											$elm$core$List$cons,
+											((model.contentModel.query !== '') && (model.contentModel.slug === '')) ? A2(
+												$elm$html$Html$p,
 												_List_fromArray(
 													[
-														A2(
-														$elm$html$Html$a,
-														_List_fromArray(
-															[
-																$elm$html$Html$Attributes$href('#' + x.slug)
-															]),
-														_List_fromArray(
-															[
-																$elm$html$Html$text(x.title)
-															]))
-													]));
-										},
-										A2($author$project$Pages$Projects$Init$applyQuery, model.contentModel.query, model.overviews)))
-								]))
-						]);
-				} else {
-					var detail = _v0.a;
-					return _List_fromArray(
-						[
-							$author$project$Pages$Projects$Detail$view(detail)
-						]);
+														$elm$html$Html$Attributes$class('filter-info')
+													]),
+												_List_fromArray(
+													[
+														$elm$html$Html$text('Showing results tagged \'' + (model.contentModel.query + '\''))
+													])) : $author$project$Components$EmptyElement$view,
+											A2(
+												$elm$core$List$map,
+												A2(
+													$elm$core$Basics$composeL,
+													$author$project$Components$Card$view(root),
+													$author$project$Pages$Init$overviewToCardModel),
+												A2($author$project$Pages$Init$applyQuery, model.contentModel.query, model.overviews))))
+									])),
+								A2(
+								$elm$html$Html$nav,
+								_List_fromArray(
+									[
+										$elm$html$Html$Attributes$class('pages-nav')
+									]),
+								_List_fromArray(
+									[
+										A2(
+										$elm$html$Html$ul,
+										_List_fromArray(
+											[
+												$elm$html$Html$Attributes$class('pages-nav-ul'),
+												$elm$html$Html$Attributes$id('pages-nav-ul')
+											]),
+										A2(
+											$elm$core$List$map,
+											function (x) {
+												return A2(
+													$elm$html$Html$li,
+													_List_Nil,
+													_List_fromArray(
+														[
+															A2(
+															$elm$html$Html$a,
+															_List_fromArray(
+																[
+																	$elm$html$Html$Attributes$href('#' + x.slug)
+																]),
+															_List_fromArray(
+																[
+																	$elm$html$Html$text(x.title)
+																]))
+														]));
+											},
+											A2($author$project$Pages$Init$applyQuery, model.contentModel.query, model.overviews)))
+									]))
+							]);
+					} else {
+						var detail = _v0.a;
+						return _List_fromArray(
+							[
+								$author$project$Pages$Detail$view(detail)
+							]);
+					}
 				}
-			}
-		}());
+			}());
+	});
+var $author$project$Pages$Blog$Init$view = function (model) {
+	return A4($author$project$Pages$Init$view, model, $author$project$Pages$Blog$Init$blogHeading, $author$project$Pages$Blog$Init$blogDescription, '/blog/');
+};
+var $author$project$Asset$homeDecoration = $author$project$Asset$image('dirichlet-contour.png');
+var $elm$html$Html$span = _VirtualDom_node('span');
+var $elm$html$Html$ol = _VirtualDom_node('ol');
+var $author$project$Components$HtmlList$view = F4(
+	function (ordered, className, def, items) {
+		return A2(
+			$elm$html$Html$div,
+			_List_Nil,
+			_List_fromArray(
+				[
+					A2(
+					ordered ? $elm$html$Html$ol : $elm$html$Html$ul,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$class(className)
+						]),
+					A2(
+						$elm$core$List$map,
+						$elm$html$Html$li(_List_Nil),
+						A2(
+							$elm$core$List$map,
+							A2($elm$core$Basics$composeL, $elm$core$List$singleton, $elm$html$Html$text),
+							items)))
+				]));
+	});
+var $author$project$Pages$Home$Init$view = function (model) {
+	return A2(
+		$elm$html$Html$div,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('homepage')
+			]),
+		_List_fromArray(
+			[
+				A2(
+				$elm$html$Html$div,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('home_me section')
+					]),
+				_List_fromArray(
+					[
+						A2(
+						$elm$html$Html$h1,
+						_List_fromArray(
+							[
+								$elm$html$Html$Attributes$class('title')
+							]),
+						_List_fromArray(
+							[
+								A2(
+								$elm$html$Html$span,
+								_List_fromArray(
+									[
+										$elm$html$Html$Attributes$class('logo')
+									]),
+								_List_fromArray(
+									[
+										$elm$html$Html$text('𝔡')
+									])),
+								$elm$html$Html$text(model.about.title)
+							])),
+						A2(
+						$elm$html$Html$div,
+						_List_fromArray(
+							[
+								$elm$html$Html$Attributes$class('subtitle')
+							]),
+						_List_fromArray(
+							[
+								$elm$html$Html$text(model.about.subtitle)
+							])),
+						A2(
+						$elm$html$Html$img,
+						_List_fromArray(
+							[
+								$author$project$Asset$src($author$project$Asset$homeDecoration),
+								$elm$html$Html$Attributes$class('home-decoration')
+							]),
+						_List_Nil)
+					])),
+				A2(
+				$elm$html$Html$div,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('logo-container')
+					]),
+				_List_Nil),
+				A2(
+				$elm$html$Html$div,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('about_me section')
+					]),
+				_List_fromArray(
+					[
+						$elm$html$Html$text(model.about.about)
+					])),
+				A2(
+				$elm$html$Html$div,
+				_List_fromArray(
+					[
+						$elm$html$Html$Attributes$class('section')
+					]),
+				_List_fromArray(
+					[
+						A4($author$project$Components$HtmlList$view, false, 'default_ul_list_style', '', model.about.interests)
+					]))
+			]));
+};
+var $elm$html$Html$i = _VirtualDom_node('i');
+var $elm$html$Html$main_ = _VirtualDom_node('main');
+var $elm$html$Html$Attributes$tabindex = function (n) {
+	return A2(
+		_VirtualDom_attribute,
+		'tabIndex',
+		$elm$core$String$fromInt(n));
+};
+var $author$project$Pages$NotFound$view = A2(
+	$elm$html$Html$main_,
+	_List_fromArray(
+		[
+			$elm$html$Html$Attributes$id('content'),
+			$elm$html$Html$Attributes$class('container'),
+			$elm$html$Html$Attributes$tabindex(-1)
+		]),
+	_List_fromArray(
+		[
+			A2(
+			$elm$html$Html$h1,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$class('not-found-header')
+				]),
+			_List_fromArray(
+				[
+					A2(
+					$elm$html$Html$i,
+					_List_fromArray(
+						[
+							$elm$html$Html$Attributes$class('fa fa-exclamation-triangle')
+						]),
+					_List_Nil),
+					$elm$html$Html$text(' 404')
+				])),
+			A2(
+			$elm$html$Html$div,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$class('not-found')
+				]),
+			_List_fromArray(
+				[
+					$elm$html$Html$text('ϑhe page you are looking for does not exist (any longer).')
+				]))
+		]));
+var $author$project$Pages$Projects$Init$projectsDescription = A2(
+	$elm$html$Html$div,
+	_List_Nil,
+	_List_fromArray(
+		[
+			$elm$html$Html$text('Below is a list of projects that I have done / am doing at the moment. '),
+			$elm$html$Html$text('Click on one to see the details. '),
+			$elm$html$Html$text('Please refer to the '),
+			A2(
+			$elm$html$Html$a,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$href('/socials')
+				]),
+			_List_fromArray(
+				[
+					$elm$html$Html$text('the contacts page')
+				])),
+			$elm$html$Html$text(' if you want to contribute')
+		]));
+var $author$project$Pages$Projects$Init$projectsHeading = $elm$html$Html$text('Completed and Ongoing Projects');
+var $author$project$Pages$Projects$Init$view = function (model) {
+	return A4($author$project$Pages$Init$view, model, $author$project$Pages$Projects$Init$projectsHeading, $author$project$Pages$Projects$Init$projectsDescription, '/projects/');
 };
 var $author$project$Main$getPageView = function (model) {
 	var _v0 = model.page;
@@ -10764,6 +10926,12 @@ var $author$project$Main$getPageView = function (model) {
 				$elm$html$Html$map,
 				$author$project$Main$GotProjectsMsg,
 				$author$project$Pages$Projects$Init$view(projectsModel));
+		case 'Blog':
+			var blogModel = _v0.a;
+			return A2(
+				$elm$html$Html$map,
+				$author$project$Main$GotBlogMsg,
+				$author$project$Pages$Blog$Init$view(blogModel));
 		default:
 			return $author$project$Pages$NotFound$view;
 	}
@@ -10924,9 +11092,9 @@ var $author$project$Components$Sidebar$linkToDesc = function (link) {
 					case 'blog':
 						var _v3 = path.b;
 						return $elm$core$Maybe$Just('write-ups');
-					case 'resources':
+					case 'notes':
 						var _v4 = path.b;
-						return $elm$core$Maybe$Just('links');
+						return $elm$core$Maybe$Just('notes');
 					case 'socials':
 						var _v5 = path.b;
 						return $elm$core$Maybe$Just('find me');

@@ -12,5 +12,7 @@
         "linkedin": "https://linkedin.com/amanuel-tewodros"
     },
     "decoration": "banner-2.png",
-    "projects-source": "/content/projects/"
+    "projects-source": "/content/projects/",
+    "blog-source": "/content/blog",
+    "notes-source": "/content/notes"
 }

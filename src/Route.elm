@@ -1,4 +1,4 @@
-module Route exposing (Route(..) , fromUrl, href, replaceUrl, routeToTask, root)
+module Route exposing (Route(..), ContentPage(..) , fromUrl, href, replaceUrl, routeToTask, root)
 
 import Browser.Navigation as Nav
 import Html exposing (Attribute)
@@ -10,12 +10,10 @@ import Task
 
 -- ROUTING
 
-
+type ContentPage = Projects | Blog | Notes
 type Route
     = Home
-    | Projects (Maybe String) (Maybe String)
-    | Blog (Maybe String) (Maybe String)
-    | Notes (Maybe String) (Maybe String)
+    | ContentRoute ContentPage (Maybe String) (Maybe String)
     | Socials
 
 
@@ -23,16 +21,15 @@ parser : Parser (Route -> a) a
 parser =
     oneOf
         [ Parser.map Home Parser.top
-        , Parser.map (Projects Nothing) (s "projects" <?> Query.string "q" )
-        , Parser.map (\r-> Projects (Just r) Nothing ) (s "projects" </> string)
-        , Parser.map (\r p -> Projects (Just r) (if p == "" then Nothing else (Just p))) (s "projects" </> string </> string )
-        , Parser.map (Blog Nothing) (s "projects" <?> Query.string "q" )
-        , Parser.map (\r-> Blog (Just r) Nothing ) (s "projects" </> string)
-        , Parser.map (\r p -> Blog (Just r) (if p == "" then Nothing else (Just p))) (s "projects" </> string </> string )
-        , Parser.map (Notes Nothing) (s "projects" <?> Query.string "q" )
-        , Parser.map (\r-> Notes (Just r) Nothing ) (s "projects" </> string)
-        , Parser.map (\r p -> Notes (Just r) (if p == "" then Nothing else (Just p))) (s "projects" </> string </> string )
-        , Parser.map Socials (s "socials")
+        , Parser.map (ContentRoute Projects Nothing) (s "projects" <?> Query.string "q" )
+        , Parser.map (\r-> ContentRoute Projects (Just r) Nothing ) (s "projects" </> string)
+        , Parser.map (\r p -> ContentRoute Projects (Just r) (if p == "" then Nothing else (Just p))) (s "projects" </> string </> string ) , Parser.map Socials (s "socials")
+        , Parser.map (ContentRoute Blog Nothing) (s "blog" <?> Query.string "q" )
+        , Parser.map (\r-> ContentRoute Blog (Just r) Nothing ) (s "blog" </> string)
+        , Parser.map (\r p -> ContentRoute Blog (Just r) (if p == "" then Nothing else (Just p))) (s "blog" </> string </> string ) , Parser.map Socials (s "socials")
+        , Parser.map (ContentRoute Notes Nothing) (s "notes" <?> Query.string "q" )
+        , Parser.map (\r-> ContentRoute Notes (Just r) Nothing ) (s "notes" </> string)
+        , Parser.map (\r p -> ContentRoute Notes (Just r) (if p == "" then Nothing else (Just p))) (s "notes" </> string </> string ) , Parser.map Socials (s "socials")
         ]
 
 
@@ -85,15 +82,15 @@ routeToPieces page =
     case page of
         Home ->
             []
-        Projects maybeStr _ ->
+        ContentRoute Projects maybeStr _ ->
             case maybeStr of
                 Just str -> [ "projects", str ]
                 Nothing -> [ "projects" ]
-        Blog maybeStr _ ->
+        ContentRoute Blog maybeStr _ ->
             case maybeStr of
                 Just str -> [ "blog", str ]
                 Nothing -> [ "blog" ]
-        Notes maybeStr _ ->
+        ContentRoute Notes maybeStr _ ->
             case maybeStr of
                 Just str -> [ "notes", str ]
                 Nothing -> [ "notes" ]
