@@ -1,0 +1,47 @@
+
+<nav id="sitenav">
+<div class="sitenav">
+<span class="navlink">
+<span class="navlink-label">Up:</span> <a href="1-notes-on-category-theory.html" accesskey="u" rel="up">Notes on Category Theory</a>
+</span>
+<span class="navlink">
+<span class="navlink-label">Top:</span> <a href="index.html" accesskey="t" rel="top"></a>
+</span>
+</div>
+<div class="sitenav">
+<span class="navlink">
+<span class="navlink-label">Next:</span> <a href="1.5-duality-principle.html" accesskey="n" rel="next">Duality Principle</a>
+</span>
+<span class="navlink">
+<span class="navlink-label">Previous:</span> <a href="1.3-functors.html" accesskey="p" rel="previous">Functors</a>
+</span>
+</div>
+</nav>
+<h2 data-number="1.4" id="natural-transformations">Natural
+Transformations</h2>
+<p><strong> Definition 4 (Natural Transformations): </strong> A map
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>:</mo><mi>F</mi><mo>→</mo><mi>G</mi></mrow><annotation encoding="application/x-tex">\tau:F \rightarrow G</annotation></semantics></math>
+is called a natural transformation if it assigns to each object
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>∈</mo><mi mathvariant="fraktur">ℭ</mi></mrow><annotation encoding="application/x-tex">X \in \mathfrak{C}</annotation></semantics></math>
+a morphism
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mi>X</mi></msub><annotation encoding="application/x-tex">\tau_{X}</annotation></semantics></math>
+such that the following diagram commutes:</p>
+<p><img src="/img/hilbert-wu-notes-raw_diagram1.svg" /> Example: In
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="fraktur">𝔇</mi><mi>K</mi></msub><annotation encoding="application/x-tex">\mathfrak{D}_{K}</annotation></semantics></math>,
+we have</p>
+<p><img src="/img/hilbert-wu-notes-raw_diagram2.svg" /> where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>↦</mo><mover><mi>v</mi><mo accent="true">̃</mo></mover></mrow><annotation encoding="application/x-tex">v \mapsto \widetilde{v}</annotation></semantics></math>
+is the isomorphism between
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
+and the double dual space
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>V</mi><mrow><mi>*</mi><mo>*</mo></mrow></msup><annotation encoding="application/x-tex">V^{\ast \ast}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>f</mi><mrow><mi>*</mi><mo>*</mo></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>v</mi><mrow><mi>*</mi><mo>*</mo></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>v</mi><mrow><mi>*</mi><mo>*</mo></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>f</mi><mo>*</mo></msup><mo stretchy="false" form="prefix">(</mo><mi>ϕ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\left( f^{\ast \ast}\left( v^{\ast \ast} \right) \right)(\phi) = v^{\ast \ast}\left( f^{\ast}(\phi) \right)</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>f</mi><mo>*</mo></msup><annotation encoding="application/x-tex">f^{\ast}</annotation></semantics></math>
+is the dual map of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>∈</mo><msup><mi>W</mi><mo>*</mo></msup></mrow><annotation encoding="application/x-tex">\phi \in W^{\ast}</annotation></semantics></math>.
+Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>:</mo><mrow><mi mathvariant="normal">id</mi><mo>&#8289;</mo></mrow><mo>→</mo><mo stretchy="false" form="prefix">(</mo><mi>*</mi><mi>*</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\tau:\operatorname{id} \rightarrow ( \ast \ast )</annotation></semantics></math>.</p>

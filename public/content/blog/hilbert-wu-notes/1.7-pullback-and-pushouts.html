@@ -1,0 +1,116 @@
+
+<nav id="sitenav">
+<div class="sitenav">
+<span class="navlink">
+<span class="navlink-label">Up:</span> <a href="1-notes-on-category-theory.html" accesskey="u" rel="up">Notes on Category Theory</a>
+</span>
+<span class="navlink">
+<span class="navlink-label">Top:</span> <a href="index.html" accesskey="t" rel="top"></a>
+</span>
+</div>
+<div class="sitenav">
+<span class="navlink">
+<span class="navlink-label">Next:</span> <a href="1.8-adjoint-functors.html" accesskey="n" rel="next">Adjoint Functors</a>
+</span>
+<span class="navlink">
+<span class="navlink-label">Previous:</span> <a href="1.6-products-and-coproducts.html" accesskey="p" rel="previous">Products and Coproducts</a>
+</span>
+</div>
+</nav>
+<h2 data-number="1.7" id="pullback-and-pushouts">Pullback and
+Pushouts</h2>
+<p><strong>Definition 10 (Pullback and Pushout)</strong>: A pullback of
+the diagram</p>
+<p><img src="/img/hilbert-wu-notes-raw_diagram6.svg" /></p>
+<p>is the commutative square</p>
+<p><img src="/img/hilbert-wu-notes-raw_diagram7.svg" /></p>
+<p>such that the following universal property holds:</p>
+<p><img src="/img/hilbert-wu-notes-raw_diagram8.svg" /></p>
+<p>A pushback of the diagram</p>
+<p><img src="/img/hilbert-wu-notes-raw_diagram9.svg" /></p>
+<p>is the commutative square</p>
+<p><img src="/img/hilbert-wu-notes-raw_diagram10.svg" /></p>
+<p>such that the following universal property holds:</p>
+<p><img src="/img/hilbert-wu-notes-raw_diagram11.svg" /></p>
+<p>The pullback is similar to the product in the following way. Consider
+a category
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="fraktur">ℭ</mi><annotation encoding="application/x-tex">\mathfrak{C}</annotation></semantics></math>.
+Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>
+be an object in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="fraktur">ℭ</mi><annotation encoding="application/x-tex">\mathfrak{C}</annotation></semantics></math>.
+Then define the category
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="fraktur">ℭ</mi><mi>/</mi><mi>Y</mi></mrow><annotation encoding="application/x-tex">\mathfrak{C}/Y</annotation></semantics></math>
+as the category of morphisms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>:</mo><mi>X</mi><mo>→</mo><mi>Y</mi></mrow><annotation encoding="application/x-tex">f:X \rightarrow Y</annotation></semantics></math>
+for all
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>∈</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> Ob</mtext></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="fraktur">ℭ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">X \in \text{ Ob}\left( \mathfrak{C} \right)</annotation></semantics></math>.
+The morphisms of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="fraktur">ℭ</mi><mi>/</mi><mi>Y</mi></mrow><annotation encoding="application/x-tex">\mathfrak{C}/Y</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>:</mo><mi>φ</mi><mo>→</mo><mi>ψ</mi></mrow><annotation encoding="application/x-tex">f:\varphi \rightarrow \psi</annotation></semantics></math>
+are the morphisms such that the following diagram commutes: <span
+data-align="center"> <img
+src="/img/hilbert-wu-notes-raw_diagram12.svg" /> </span></p>
+<p>Then the pullback of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>φ</mi><annotation encoding="application/x-tex">\varphi</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ψ</mi><annotation encoding="application/x-tex">\psi</annotation></semantics></math>
+in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="fraktur">ℭ</mi><annotation encoding="application/x-tex">\mathfrak{C}</annotation></semantics></math>
+is the product of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>φ</mi><annotation encoding="application/x-tex">\varphi</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ψ</mi><annotation encoding="application/x-tex">\psi</annotation></semantics></math>
+in the category
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="fraktur">ℭ</mi><mi>/</mi><mi>Y</mi></mrow><annotation encoding="application/x-tex">\mathfrak{C}/Y</annotation></semantics></math>.</p>
+<p><strong>Theorem 3</strong>: Suppose
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="fraktur">ℭ</mi><annotation encoding="application/x-tex">\mathfrak{C}</annotation></semantics></math>
+is a category with zero and consider the following pullback diagram of
+the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϕ</mi><mn>1</mn></msub><mo>:</mo><msub><mi>X</mi><mn>1</mn></msub><mo>→</mo><mi>Y</mi></mrow><annotation encoding="application/x-tex">\phi_{1}:X_{1} \rightarrow Y</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϕ</mi><mn>2</mn></msub><mo>:</mo><msub><mi>X</mi><mn>2</mn></msub><mo>→</mo><mi>Y</mi></mrow><annotation encoding="application/x-tex">\phi_{2}:X_{2} \rightarrow Y</annotation></semantics></math>:</p>
+<p><img src="/img/hilbert-wu-notes-raw_diagram13.svg" /> then the
+following statements are true:</p>
+<ol class="incremental" type="i">
+<li><p>If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+is a kernel of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ψ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\psi_{2}</annotation></semantics></math>,
+then
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\phi_{1}</annotation></semantics></math>
+has a kernel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ψ</mi><mn>1</mn></msub><mi>κ</mi></mrow><annotation encoding="application/x-tex">\psi_{1}\kappa</annotation></semantics></math>.</p></li>
+<li><p>If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+is a kernel of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\phi_{1}</annotation></semantics></math>,
+then
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><msub><mi>ψ</mi><mn>1</mn></msub><mi>κ</mi></mrow><annotation encoding="application/x-tex">\lambda = \psi_{1}\kappa</annotation></semantics></math>
+for some kernel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ψ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\psi_{2}</annotation></semantics></math>.</p></li>
+</ol>
+<p><em>Sketch of proof</em>: On can use the pullback property that if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϕ</mi><mn>1</mn></msub><mi>α</mi><mo>=</mo><msub><mi>ϕ</mi><mn>2</mn></msub><mi>β</mi></mrow><annotation encoding="application/x-tex">\phi_{1}\alpha = \phi_{2}\beta</annotation></semantics></math>,
+then there is a unique morphism
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>:</mo><mi>−</mi><mo>→</mo><msub><mi>X</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\kappa: - \rightarrow X_{0}</annotation></semantics></math>,
+that makes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ψ</mi><mn>1</mn></msub><mi>κ</mi></mrow><annotation encoding="application/x-tex">\psi_{1}\kappa</annotation></semantics></math>
+a kernel of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\phi_{1}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+a kernel of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\phi_{1}</annotation></semantics></math>.</p>
+<p><strong>Proposition 2</strong>: In
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="fraktur">𝔄</mi><mi mathvariant="fraktur">𝔟</mi></mrow><annotation encoding="application/x-tex">\mathfrak{Ab}</annotation></semantics></math>,
+the diagram</p>
+<p><img src="/img/hilbert-wu-notes-raw_diagram14.svg" /> is pullback if
+and only if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>ψ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat{\psi}</annotation></semantics></math>
+is the kernel of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>ϕ</mi><mo accent="true">̃</mo></mover><annotation encoding="application/x-tex">\widetilde{\phi}</annotation></semantics></math>
+in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><msup><mo>↣</mo><mover><mi>ψ</mi><mo accent="true">̂</mo></mover></msup><msub><mi>X</mi><mn>1</mn></msub><mo>⊕</mo><msub><mi>X</mi><mn>2</mn></msub><msup><mo>→</mo><mover><mi>ϕ</mi><mo accent="true">̃</mo></mover></msup><mi>Y</mi></mrow><annotation encoding="application/x-tex">A \rightarrowtail^{\hat{\psi}}X_{1} \oplus X_{2} \rightarrow^{\widetilde{\phi}}Y</annotation></semantics></math></p>

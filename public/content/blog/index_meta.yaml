@@ -1,0 +1,65 @@
+-
+ status: mature
+ title: Gitattributes
+ tags: 
+  - git
+  - vcs
+ date: 2026-04-18
+ description: setup and customization of Odoo ERP to setup online payment
+ resname: https:/exmaple.com/dirichletian
+ slug: gitattributes2
+-
+ description: Vestibulum convallis, lorem a tempus semper, dui dui euismod elit, vitae placerat urna tortor vitae lacus.
+ status: mature
+ date: 2026-06-10
+ title: Store
+ slug: store
+ resname: https:/exmaple.com/dirichletian
+ tags: 
+  - store
+-
+ slug: gitattributes
+ date: 2026-04-18
+ tags: 
+  - git
+  - vcs
+ title: Gitattributes
+ resname: https:/exmaple.com/dirichletian
+ status: mature
+ description: setup and customization of Odoo ERP to setup online payment
+-
+ date: 2026-06-03
+ resname: https:/exmaple.com/dirichletian
+ status: mature
+ slug: prog
+ tags: 
+  - python
+  - elm
+  - dev
+ title: Prog
+ description: Vestibulum convallis, lorem a tempus semper, dui dui euismod elit, vitae placerat urna tortor vitae lacus.
+-
+ TAGS: :dev:odoo:payment:
+ date: 2026-04-18
+ title: Odoo (17) Payment Module
+ resname: https:/exmaple.com/dirichletian
+ status: mature
+ description: setup and customization of Odoo ERP to setup online payment
+ toc: true
+ slug: odoo-payment
+ tags: 
+  - python
+  - payment
+  - odoo
+-
+ resname: https://exampe.com
+ status: mature
+ paginate: true
+ slug: hilbert-wu-notes/index
+ title: Notes on Category Theory
+ tags: 
+  - category theory
+  - math
+  - algebra
+ description: Collected from Hilbert and Wu’s Modern Algebra
+ date: 2026-06-15

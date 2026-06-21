@@ -1,0 +1,63 @@
+
+<nav id="sitenav">
+<div class="sitenav">
+<span class="navlink">
+<span class="navlink-label">Up:</span> <a href="1-notes-on-category-theory.html" accesskey="u" rel="up">Notes on Category Theory</a>
+</span>
+<span class="navlink">
+<span class="navlink-label">Top:</span> <a href="index.html" accesskey="t" rel="top"></a>
+</span>
+</div>
+<div class="sitenav">
+<span class="navlink">
+<span class="navlink-label">Next:</span> <a href="1.3-functors.html" accesskey="n" rel="next">Functors</a>
+</span>
+<span class="navlink">
+<span class="navlink-label">Previous:</span> <a href="1.1-notations.html" accesskey="p" rel="previous">Notations</a>
+</span>
+</div>
+</nav>
+<h2 data-number="1.2" id="categories">Categories</h2>
+<p><strong>Axioms of Categories</strong>:</p>
+<ol class="incremental">
+<li><p><em>The sets
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="fraktur">ℭ</mi><mo stretchy="false" form="prefix">(</mo><mi>A</mi><mo>,</mo><mi>B</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathfrak{C}(A,B)</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="fraktur">ℭ</mi><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>,</mo><mi>D</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathfrak{C}(C,D)</annotation></semantics></math>
+are disjoint unless
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>A</mi><mo>,</mo><mi>B</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>,</mo><mi>D</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(A,B) = (C,D)</annotation></semantics></math>.</em></p></li>
+<li><p><em><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>:</mo><mi>A</mi><mo>→</mo><mi>B</mi><mo>,</mo><mi>g</mi><mo>:</mo><mi>B</mi><mo>→</mo><mi>C</mi><mo>,</mo><mi>h</mi><mo>:</mo><mi>C</mi><mo>→</mo><mi>D</mi></mrow><annotation encoding="application/x-tex">f:A \rightarrow B,g:B \rightarrow C,h:C \rightarrow D</annotation></semantics></math>,
+then
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>g</mi><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>h</mi><mi>g</mi><mo stretchy="false" form="postfix">)</mo><mi>f</mi></mrow><annotation encoding="application/x-tex">h(gf) = (hg)f</annotation></semantics></math></em></p></li>
+</ol>
+<ol class="incremental" start="3">
+<li><p><em>For any object
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>,
+there is an identity morphism
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mn>1</mn><mi>A</mi></msub><mo>:</mo><mi>A</mi><mo>→</mo><mi>A</mi></mrow><annotation encoding="application/x-tex">1_{A}:A \rightarrow A</annotation></semantics></math></em>
+such that for any other two morphisms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>:</mo><mi>A</mi><mo>→</mo><mi>B</mi><mo>,</mo><mi>g</mi><mo>:</mo><mi>C</mi><mo>→</mo><mi>A</mi></mrow><annotation encoding="application/x-tex">f:A \rightarrow B,g:C \rightarrow A</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><msub><mn>1</mn><mi>A</mi></msub><mo>=</mo><mi>f</mi><mo>,</mo><msub><mn>1</mn><mi>A</mi></msub><mi>g</mi><mo>=</mo><mi>g</mi></mrow><annotation encoding="application/x-tex">f1_{A} = f,1_{A}g = g</annotation></semantics></math>.</p></li>
+</ol>
+<p><strong>Definition 1 (Initial and Terminal Objects):</strong> An
+object
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+is said to be <em>initial</em>, if the set of morphisms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="fraktur">ℭ</mi><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>,</mo><mi>−</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathfrak{C}(I, - )</annotation></semantics></math>
+is a singleton. An object
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+is said to be <em>terminal (coinitial)</em> if the set of morphisms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="fraktur">ℭ</mi><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mo>,</mo><mi>T</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathfrak{C}( - ,T)</annotation></semantics></math>
+is a singleton, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>
+is any object in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="fraktur">ℭ</mi><annotation encoding="application/x-tex">\mathfrak{C}</annotation></semantics></math>.
+If an object is both inital and terminal it is called a zero.</p>
+<p>Example:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">{</mo><mo stretchy="true" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\left\{ \right\}</annotation></semantics></math>
+is the initial object in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="fraktur">𝔖</mi><annotation encoding="application/x-tex">\mathfrak{S}</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>
+is the zero object in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="fraktur">𝔊</mi><annotation encoding="application/x-tex">\mathfrak{G}</annotation></semantics></math>.<br />
+Remark: A zero object is also called <em>universal</em>.</p>
