@@ -15,7 +15,7 @@ import Html.Attributes exposing ( class
 import Json.Decode exposing (Decoder
                             , field
                             , decodeValue
-                            , map4
+                            , map3
                             , string
                             , list
                             , Value)
@@ -24,6 +24,7 @@ import Common exposing (..)
 import Components.HtmlList as HtmlList
 import Html.Attributes exposing (default)
 import Route
+import Markdown
 import Asset
 
 -- model
@@ -31,7 +32,6 @@ type alias About =
     { title : String
     , subtitle : String
     , about : String
-    , interests : List String
     } 
 
 type alias Model =
@@ -64,8 +64,7 @@ view model =
                                     ]
                             
                            , div [ class "logo-container" ] [ ] 
-                           , div [ class "about_me section" ] [ text model.about.about ] 
-                           , div [ class "section" ] [ HtmlList.view False "default_ul_list_style" "" model.about.interests]
+                           , Markdown.toHtml [ class "about_me section" ] model.about.about
                            ]
 rootDecoder : Decoder About
 rootDecoder =
@@ -73,17 +72,16 @@ rootDecoder =
 
 homeDecoder : Decoder About 
 homeDecoder =
-    map4  About
+    map3  About
         (field "title" string)
         (field "subtitle" string)
         (field "about" string)
-        (field "interests" (list string))
         
 decodeAbout : Value -> About
 decodeAbout value =
     let
         res = decodeValue rootDecoder value 
-        fallback = About "" "" "" [] 
+        fallback = About "" "" ""
     in
         case res of
             Ok homeMe -> homeMe
