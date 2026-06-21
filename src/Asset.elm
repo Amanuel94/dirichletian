@@ -21,10 +21,13 @@ loading : Image
 loading =
     image "infinite-spinner.svg"
 
+-- homeDecoration : Image
+-- homeDecoration =
+--     image "dirichlet-contour.png"
+
 homeDecoration : Image
 homeDecoration =
-    image "dirichlet-contour.png"
-
+    image "dirichlet-portrait-trace-slow.gif"
 
 decoration : String -> Image
 decoration filename =

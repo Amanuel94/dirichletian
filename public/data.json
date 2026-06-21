@@ -2,8 +2,7 @@
     "home": {
         "title": "iricletian",
         "subtitle": "Amanuel Tewodros Getachew",
-        "about": "Suscipit perspiciatis mollitia quis ipsum. Ullam est aliquid sed voluptates placeat sint. Rerum culpa eius reiciendis tenetur quo maiores illum. Et autem eligendi sed porro voluptatem. Libero enim quasi delectus omnis culpa totam corrupti. Omnis fuga sunt ",
-        "interests": ["Combinatorics", "Algorithms", "Algebra", "Functional Programming", "Emacs", "Backend"]
+        "about": "_Selam_,\nI am **Amanuel**, a software engineer situated in Addis Ababa, Ethiopia.\n\nAs probably evident from the name and theme of this site, I am particulary enthusiastic about computer science and mathematics. I am 2024 CS graduate from Addis Ababa University with 2 years professional experience in _backend-heavy fullstack web development_. I have dipped my toes in a multitude of areas including _machine learing_, _bots and automation_, _low-level development_, _graphics development_, _proof-of-concept implementations_ and [more](/projects).\n\nI also enjoy exploring purely mathematical areas, especially _algebra and discrete mathematics_. Currently, I am pursuing a research in _combinatorics_, particulary _Symmetric Polynomials_ characterizing [parking functions](https://en.wikipedia.org/wiki/Parking_function) and related structures enumerated by the _Catalan numbers_. I am open to [discuss](/socials) my findings more. I also share my notes in the [here](/notes).\n\n I am a believer of typed systems and FP. I am eager to collaborate on projects involving/expanding this paradigm.\n\nI love Emacs."
     },
     "socials" : {
         "github": "https://github.com/Amanuel94",
