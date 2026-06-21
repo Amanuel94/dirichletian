@@ -128,12 +128,10 @@
     --sidebar-width: 11%;
     --content-width: 89%;
     --newsletter-width: 70%;
-
 }
 
 * {
     box-sizing: border-box;
-
 }
 
 pre, code {
@@ -172,8 +170,6 @@ a {
     width: 75vw;
     max-width: var(--container-width);
     min-width: var(--container-width);
-    
-
 }
 
 html {
@@ -345,7 +341,7 @@ html::-webkit-scrollbar {
 .default_ul_list_style {
     list-style-type: none;
     display: flex;
-    flex-wrap: wrap; 
+    flex-wrap: wrap;
     gap: 16px;
 }
 .default_ul_list_style > li {
@@ -361,7 +357,7 @@ html::-webkit-scrollbar {
 }
 
 .home_recent div {
-    color: var(--fg-sec); 
+    color: var(--fg-sec);
 }
 
 .not-found-header {
@@ -465,7 +461,7 @@ html::-webkit-scrollbar {
 }
 
 .pages-detail-toc-label {
-    
+
 }
 
 .pages-main {
@@ -527,7 +523,6 @@ embed-matter img {
 }
 
 /* Table of contents — arrow markers with nested sub-items */
-
 #TOC {
   list-style: none;
   padding: 0;
@@ -638,7 +633,7 @@ embed-matter img {
     background-color: var(--bg-dim);
     transform: scale(0.98);
 }
-/* /\* tango *\/ */
+/* tango */
 /* code span.al { color: #ef2929; }  */
 /* code span.an { color: #8f5902; font-weight: bold; font-style: italic; }  */
 /* code span.at { color: #204a87; }  */
@@ -660,7 +655,7 @@ embed-matter img {
 /* code span.kw { color: #204a87; font-weight: bold; }  */
 /* code span.op { color: #ce5c00; font-weight: bold; }  */
 
-/* /\* espresso *\/ */
+/* espresso */
 /* code span.al { color: #ffff00; } */
 /* code span.an { color: #0066ff; font-weight: bold; font-style: italic; } */
 /* code span.at { } */
@@ -689,7 +684,7 @@ embed-matter img {
 /* code span.vs { color: #049b0a; } */
 /* code span.wa { color: #ffff00; font-weight: bold; } */
 
-/* /\* zenburn *\/ */
+/* zenburn */
 /* code span.al { color: #ffcfaf; }  */
 /* code span.an { color: #7f9f7f; font-weight: bold; }  */
 /* code span.at { }  */
@@ -716,7 +711,7 @@ embed-matter img {
 /* code span.sc { color: #dca3a3; }  */
 /* code span.ss { color: #cc9393; }  */
 /* code span.st { color: #cc9393; }  */
-/* code span.va { }  */
+/* code span.va { } */
 /* code span.vs { color: #cc9393; }  */
 /* code span.wa { color: #7f9f7f; font-weight: bold; }  */
 
@@ -745,3 +740,161 @@ code span.st { color: #008080; }
 code span.va { }
 code span.vs { color: #008080; }
 code span.wa { color: #008000; font-weight: bold; }
+/* Responsive design for mobile devices */
+@media only screen and (max-width: 768px) {
+  body {
+    flex-direction: column;
+  }
+  .sidebar {
+    position: relative;
+    width: 100%;
+    min-height: auto;
+    padding: var(--pad-auto) 0;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+  }
+  .sidebar-links {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+  .sidebar-link-item {
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    width: auto;
+  }
+  .sidebar-link-item a {
+    margin: 0;
+    padding: 0;
+  }
+  .sidebar-node {
+    display: none;
+  }
+  .container {
+    margin-left: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+  /* Hide page-specific navigations */
+  .pages-nav,
+  .pages-detail-toc {
+    display: none !important;
+  }
+  /* Ensure page details view does not overflow */
+  .pages-main,
+  .page-detail-super,
+  .container {
+    overflow-x: hidden;
+  }
+  /* Adjust page details layout for small screens */
+  .pages-main {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .page-detail-super,
+  .page-detail-super-without-toc {
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: var(--pad-auto);
+    padding-right: var(--pad-auto);
+  }
+  /* Ensure inner content fits */
+  .page-detail-container,
+  .page-detail-meta,
+  .page-detail-content,
+  .page-detail-date,
+  .filter-info {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  /* Prevent overflow from inner elements like pre, code, images */
+  .page-detail-content {
+    overflow-x: auto;
+    word-wrap: break-word;
+  }
+  /* Ensure inner content fits */
+  .page-detail-meta,
+  .page-detail-date,
+  .filter-info {
+    max-width: 100%;
+  }
+  /* Adjust homepage etc */
+  .homepage {
+    max-width: 90%;
+    margin: auto;
+  }
+  .home_me {
+    width: 100%;
+  }
+  .title {
+    font-size: 24px;
+  }
+  .subtitle {
+    font-size: 12px;
+  }
+  .logo {
+    font-size: 5rem;
+  }
+  .logo-container,
+  .home-decoration {
+    display: none;
+  }
+  /* Card section etc */
+  .card-section {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pages-root {
+    flex-direction: column;
+  }
+}
+
+/* Extra small screens */
+@media only screen and (max-width: 480px) {
+  :root {
+    --font-size: 12px;
+    --pad-auto: 10px;
+  }
+  .title {
+    font-size: 20px;
+  }
+  .logo {
+    font-size: 4rem;
+  }
+  .contact-form input,
+  .contact-form textarea,
+  .contact-form button {
+    width: 100%;
+  }
+  /* Further reduce padding for very small screens */
+  .page-detail-super {
+    padding-left: calc(var(--pad-auto) * 0.5);
+    padding-right: calc(var(--pad-auto) * 0.5);
+  }
+}
+
+/* Target specific dimension like 412px width */
+@media only screen and (max-width: 412px) {
+  :root {
+    --pad-auto: 8px;
+  }
+  .title {
+    font-size: 18px;
+  }
+  .logo {
+    font-size: 3.5rem;
+  }
+  .page-detail-super {
+    padding-left: var(--pad-auto);
+    padding-right: var(--pad-auto);
+  }
+}
