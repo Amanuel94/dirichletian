@@ -150,6 +150,8 @@ html, body {
   font-size: var(--font-size);
   overflow-x: hidden;
   overflow-y: scroll;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 body {
@@ -480,7 +482,7 @@ html::-webkit-scrollbar {
     overflow-x: hidden;
     overflow-y: scroll;
     position: fixed;
-    padding-right: 1rem;
+    padding-right: 5rem;
     right: 0rem;
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -563,9 +565,10 @@ embed-matter img {
 }
 
 .socials-container {
-    width: 100%;
     padding: auto;
-    font-size: 1.5rem;
+    font-size: 1rem;
+    width: 50vw;
+    margin: auto;
 }
 
 .socials-desc {
@@ -573,7 +576,7 @@ embed-matter img {
 }
 
 .socials-list {
-    list-style-type: none;
+    list-style-type: "> ";
     width: 100%;
     margin: auto;
     font-family: var(--font-mono);
@@ -583,6 +586,58 @@ embed-matter img {
  font-size: 1.5rem;
 }
 
+.contact-form {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    margin-top: 1rem;
+    gap: 0.75rem;
+}
+
+.contact-me {
+    margin-top: 2rem;
+}
+
+.contact-form-section {
+    margin-bottom: 0.5rem;
+}
+
+.contact-form input,
+.contact-form textarea,
+.contact-form button {
+    width: 50%;
+    background-color: black;
+    color: var(--fg-main);
+    font-family: var(--font-sans);
+    border: 1px solid var(--fg-main);
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.1s ease;
+}
+
+.contact-form input {
+    height: 2rem;
+}
+
+.contact-form input:focus,
+.contact-form textarea:focus {
+    outline: none;
+    border-color: var(--fg-main);
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+.contact-form button {
+    cursor: pointer;
+}
+
+.contact-form button:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.contact-form button:active {
+    background-color: var(--bg-dim);
+    transform: scale(0.98);
+}
 /* /\* tango *\/ */
 /* code span.al { color: #ef2929; }  */
 /* code span.an { color: #8f5902; font-weight: bold; font-style: italic; }  */

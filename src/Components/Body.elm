@@ -1,6 +1,6 @@
 module Components.Body exposing (init, Model, view) 
 
-import Html exposing (Html,div, text, img, p)
+import Html exposing (Html,div, text, img, p, br)
 import Html.Attributes exposing (class)
 
 import Components.SocialsList as SocialsList
@@ -22,12 +22,7 @@ init flags =
 view : Model -> (Html msg) -> Html msg
 view model content =
     div[ class "container"] [ div [ class "main" ] [ content]
-                            , div [ class "footer" ][ p[][ text "Copyright 2026 © Amanuel Tewodros Getachew. All rights reserved." ]
-                                                    , SocialsList.view model.socials  [ "email"
-                                                                                      , "github"
-                                                                                      , "telegram"
-                                                                                      , "linkedin"
-                                                                                      ]
+                            , div [ class "footer" ][ p[][ text "Copyright 2026 © Amanuel Tewodros Getachew. All rights reserved. Made with Elm" ]
                                                     ]
 
                             ]
