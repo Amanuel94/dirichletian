@@ -331,7 +331,7 @@ html::-webkit-scrollbar {
 
 .home-decoration {
     position: absolute;
-    opacity: 5%;
+    opacity: 10%;
     max-height: 100vh;
     right: -4rem;
     top: -7rem;
@@ -436,7 +436,7 @@ html::-webkit-scrollbar {
     display: flex;
     flex-direction: row;
     width: 75%;
-    padding-left: 2rem;
+    margin: auto;
 }
 .pages-root > div {
     width: 100%;

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node scripts/build.js",
+    "build": "node --openssl-legacy-provider scripts/build.js",
     "start": "node --openssl-legacy-provider scripts/start.js --no-browser",
     "content": "lua scripts/content-builder.lua",
     "make": "elm make",
