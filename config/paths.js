@@ -76,7 +76,7 @@ module.exports = {
   entry: resolveApp('./src/index.js'),
   appBuild: resolveApp('./build'),
   elmJson: resolveApp('./elm.json'),
-  elm: require.resolve('/usr/local/bin/elm'),
+  elm: require('child_process').execSync('which elm').toString().trim(),
   publicUrl: getPublicUrl(config),
   servedPath: getServedPath(config),
   proxy: config.proxy,
