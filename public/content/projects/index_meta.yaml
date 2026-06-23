@@ -1,65 +1,13 @@
 -
+ date: 2025-03-17
+ description: Modular education management system designed to streamline various operations within educational institutions using microservices
+ resname: https://github.com/Amanuel94/CustomEd
+ title: CustomEd
+ tags: 
+  - microservices
+  - asp.net
+  - csharp
+  - lms
+ slug: customed
+ status: mature
  toc: true
- TAGS: :dev:odoo:payment:
- resname: https:/exmaple.com/dirichletian
- tags: 
-  - python
-  - payment
-  - odoo
- status: mature
- title: Odoo (17) Payment Module
- date: 2026-04-18
- description: setup and customization of Odoo ERP to setup online payment
- slug: odoo-payment
--
- description: setup and customization of Odoo ERP to setup online payment
- date: 2026-04-18
- tags: 
-  - git
-  - vcs
- resname: https:/exmaple.com/dirichletian
- title: Gitattributes
- status: mature
- slug: gitattributes2
--
- resname: https:/exmaple.com/dirichletian
- tags: 
-  - git
-  - vcs
- description: setup and customization of Odoo ERP to setup online payment
- title: Gitattributes
- date: 2026-04-18
- slug: gitattributes
- status: mature
--
- tags: 
-  - python
-  - elm
-  - dev
- title: Prog
- status: mature
- date: 2026-06-03
- slug: prog
- resname: https:/exmaple.com/dirichletian
- description: Vestibulum convallis, lorem a tempus semper, dui dui euismod elit, vitae placerat urna tortor vitae lacus.
--
- resname: https:/exmaple.com/dirichletian
- tags: 
-  - store
- title: Store
- date: 2026-06-10
- status: mature
- description: Vestibulum convallis, lorem a tempus semper, dui dui euismod elit, vitae placerat urna tortor vitae lacus.
- slug: store
--
- title: Notes on Category Theory
- tags: 
-  - category theory
-  - math
-  - algebra
- description: Collected from Hilbert and Wu’s Modern Algebra
- slug: hilbert-wu-notes/index
- date: 2026-06-15
- resname: https://exampe.com
- status: mature
- paginate: true

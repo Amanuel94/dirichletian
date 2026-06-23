@@ -442,7 +442,7 @@ html::-webkit-scrollbar {
     display: flex;
     flex-direction: row;
     max-width: 65%;
-    margin-left: 3rem;
+    margin: auto;
 }
 
 .page-detail-super-without-toc {
@@ -451,13 +451,14 @@ html::-webkit-scrollbar {
 
 .pages-detail-toc {
     position: fixed;
-    right: 0rem;
+    right: 3rem;
     max-height: 90vh;
     max-width: 25%;
     overflow-y: scroll ;
     scrollbar-width: none;
     -ms-overflow-style: none;
     font-family: var(--font-mono);
+    font-size: .81rem;
 }
 
 .pages-detail-toc-label {
@@ -520,13 +521,12 @@ embed-matter img {
     display: block;
     align-self:  center;
     margin: auto;
+    max-width: 100%;
 }
 
 /* Table of contents — arrow markers with nested sub-items */
 #TOC {
   list-style: none;
-  padding: 0;
-  margin: 0;
 }
 
 #TOC li {

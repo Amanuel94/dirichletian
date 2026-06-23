@@ -11,3 +11,5 @@ standalone: true
 embed-resources: true
 log-file: static/logs/convert.log
 toc: true
+resource-path:
+  - public/img

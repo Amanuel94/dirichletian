@@ -5,3 +5,7 @@ elm.js
 /.agent-shell/
 /static/logs/
 /_typst_tmp/
+/_tikz_tmp/
+/build/
+/index.html
+/notes.org

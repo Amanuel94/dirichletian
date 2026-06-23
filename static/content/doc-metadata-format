@@ -1,0 +1,9 @@
+title: title
+date: yyyy-mm-dd
+paginate: true | false
+tags:
+    - tag
+description: desc
+resname: external
+slug: paginated/index
+status: 
