@@ -137,6 +137,10 @@
 pre, code {
     font-family: var(--font-mono);
     font-size: .8rem;
+    background-color: #111111;
+}
+pre {
+    padding: 5px;
 }
 
 html, body {
@@ -442,7 +446,7 @@ html::-webkit-scrollbar {
     display: flex;
     flex-direction: row;
     max-width: 65%;
-    margin: auto;
+    margin-left: 2rem;
 }
 
 .page-detail-super-without-toc {
@@ -633,6 +637,7 @@ embed-matter img {
     background-color: var(--bg-dim);
     transform: scale(0.98);
 }
+
 /* tango */
 /* code span.al { color: #ef2929; }  */
 /* code span.an { color: #8f5902; font-weight: bold; font-style: italic; }  */

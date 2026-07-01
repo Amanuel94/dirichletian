@@ -5,7 +5,6 @@
 #+status: mature
 #+resname: https://github.com/Amanuel94/CustomEd
 #+slug: customed
-#+toc: true
 ** Overview
 :PROPERTIES:
 :CUSTOM_ID: overview

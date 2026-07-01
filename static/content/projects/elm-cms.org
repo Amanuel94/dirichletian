@@ -1,0 +1,52 @@
+#+title: Elm CMS
+#+date: 2026-07-01
+#+tags: :elm:cms:scripting:web:node:ssg:
+#+description: An simple content managmement system for elm with pandoc backend
+#+status: mature
+#+resname: https://github.com/Amanuel94/dirichletian
+#+slug: elm-cms
+
+This is a simple implementation of content managment system using vanilla elm and javascript.
+** How It Works
+The filesystem of content documents inside the directory =static/content/= is recursively mapped to filesystem of =html5= content and =yaml= frontmatter using [[https://pandoc.org/][pandoc]]. Images and attachments are indexed by a separate lua script to =public/img/=. The output is then fetched on an Elm single-page application and lazy loaded to a section of the page.
+
+To parallelize conversion of documents, the lua script that handles the conversion uses [[https://gist.github.com/max1220/c19ccd4d90ed32d41b879eba727cbcbd][non-blocking =popen=]] invocations which makes all conversions take place in approximately cost of one.  
+** Supported Content Formats
+- emacs org mode
+- tex
+- typst
+** Examples
+This personal site is developed on top of this project.
+** How to Use 
+ 1. Clone the repository
+ 2. Populate your [[https://orgmode.org/][Org]], [[https://www.latex-project.org/][Latex]] and [[https://typst.app/][Typst]] documents per your discretion organization inside the =pubic/content=. A script will run and create an equivlent html file in the public For your typst and latex documents, create a =meta= sub directory where you can create meta data for each of your content. The name of the meta data should match that of the documents except for the extension. Below are the metadata definition keywords for org mode and both tex and typ docs.   
+     #+begin_src org
+     #+title: title
+     #+date: yyyy-mm-dd
+     #+tags: :tag:
+     #+description: desc
+     #+status: early | mature
+     #+resname: exernal link
+     #+slug: filename
+     #+end_src
+         
+     #+begin_src yaml
+  
+     title: title
+     date: yyyy-mm-dd
+     paginate: true | false
+     tags:
+         - tag
+     description: desc
+     resname: external
+     slug: paginated/index
+     status: 
+  
+     #+end_src
+
+ 3. Put the documents don't want pandoc not to parse in this directory like bibtex files inside the =ignore= directioy. Document specific pandoc options like =--toc= can also be provided inside the =options= directory. 
+ 4. Typst and Latex documents sometimes use external diagramming packages that pandoc can't parse. For those cases, you should always run the corresponding scripts inside =static/scripts= from the project's root. The scripts convert those sections to svg files inside =public/img= and regurgitate a new tex/typ document with the library code replaced with path to the svg diagramms.
+ 5. Run
+    #+begin_src bash
+     npm run content
+    #+end_src

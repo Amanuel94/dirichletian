@@ -14,7 +14,7 @@
 - styles with ~--css~ variable
 * DONE generate org content
 * DONE generate tex content
-* LOOP generate typst content
+* DONE generate typst content
 - Note taken on [2026-05-16 Sat 00:25] \\
   struggles with thirdparty packages
 * DONE generate meta

@@ -1,0 +1,67 @@
+#+title: Matalog
+#+date: 2025-06-09
+#+tags: :typscript:react:web:express:redux:fullstack:node:
+#+description: A fullstack application built with react/redux and express 
+#+resname: https://github.com/Amanuel94/songs
+#+slug: matalog
+#+status: early 
+
+This repository contains a simple CRUD full-stack app for managing song
+data using MERN stack. Here is a list of features included:
+
+1. CRUD operations on songs
+2. Authentication and Authorization
+3. Frontend and API pagination
+4. Song Data Statistics
+5. Data Aggregation with MongoDB
+
+** Screenshot
+:PROPERTIES:
+:CUSTOM_ID: screenshot
+:END:
+Below is a screenshot of the app in action:
+
+[[./matalog/image_2025-06-09_22-06-40.png]]
+[[./matalog/image_2025-06-09_22-08-05.png]]
+[[./matalog/image_2025-06-09_22-14-57.png]]
+[[./matalog/image_2025-06-09_22-35-18.png]]
+
+*** 1. Install dependencies:
+Go to the =server= folder, and run =install=.
+
+#+begin_example
+cd ./server
+npm i
+#+end_example
+
+Go to the =client= folder, and run =install=.
+
+#+begin_example
+cd ./client
+npm i
+#+end_example
+
+*** 2. Prepare MongoDB:
+:PROPERTIES:
+:CUSTOM_ID: prepare-mongodb
+:END:
+Prepare your MongoDB database (using
+[[https://www.mongodb.com/cloud/atlas][Atlas]], or
+[[https://github.com/benelferink/mern-template/wiki/Install-MongoDB-Community-Server-(MacOS)][Community]]).
+Then configure your database within =server/src/constants/index.js= (or
+=server/src/.env=), by configuring the =MONGO_URI= variable.
+
+*** 3. Start applications:
+Go to the =server= folder, and run =dev=.
+
+#+begin_example
+cd ./server
+npm run dev
+#+end_example
+
+Go to the =client= folder, and run =dev=.
+
+#+begin_example
+cd ./client
+npm run dev
+#+end_example
