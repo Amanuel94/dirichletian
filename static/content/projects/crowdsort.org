@@ -5,10 +5,11 @@
 #+status: mature
 #+resname: https://github.com/Amanuel94/crowdsort
 #+slug: crowdsort
+#+toc: true
 
 [[./crowdsort/peek.gif]]
 
-** Description
+* Description
 This project serves as a proof-of-concept for implementing
 parallel-sorting algorithms to enhance crowd-sourcing tasks.
 Specifically, it leverages the theory of
@@ -20,7 +21,7 @@ and scalability in crowd-sourcing workflows. Currently, only
 [[https://en.wikipedia.org/wiki/Batcher_odd%E2%80%93even_mergesort][Batcher-Even-Odd Merge Sort]]
 is supported.
 
-** Architecture
+* Architecture
 :PROPERTIES:
 :CUSTOM_ID: architecture
 :END:
@@ -42,7 +43,7 @@ components:
    concurrent comparision by units (called Comparators) which may take
    variable amount of time to yield a result.
 
-** How It All Works
+* How It All Works
 :PROPERTIES:
 :CUSTOM_ID: how-it-all-works
 :END:
@@ -69,7 +70,7 @@ Section 5.3.4.
 
 The overall process can be explained in a few steps.
 
-*** Step 1: Registration
+** Step 1: Registration
 :PROPERTIES:
 :CUSTOM_ID: step-1-registration
 :END:
@@ -81,7 +82,7 @@ via this method. The client also provides the comparator modules. The
 =io= also wraps these inputs by the =Comparator= interface that defines
 =CompareEntries= method whose logic can be defined by a client.
 
-*** Step 2: Pair Generation
+** Step 2: Pair Generation
 :PROPERTIES:
 :CUSTOM_ID: step-2-pair-generation
 :END:
@@ -93,7 +94,7 @@ queues them in data structures called =Connector=s. These data
 structures will be issued ids along with the corresponding =Wire= pairs.
 The ids will be used to ease the dependency graph implementation.
 
-*** Step 3: Dependency Graph Creation
+** Step 3: Dependency Graph Creation
 :PROPERTIES:
 :CUSTOM_ID: step-3-dependency-graph-creation
 :END:
@@ -104,7 +105,7 @@ have one-way dependency which is modeled using a
 in this implementation. This will help the dispatcher not worry about
 false comparision result due to delayed comparator outputs.
 
-*** Step 4: Task Assignment
+** Step 4: Task Assignment
 :PROPERTIES:
 :CUSTOM_ID: step-4-task-assignment
 :END:
@@ -115,11 +116,11 @@ capacity is decided by the client. The =Comparator= are assigned based
 on their task count (prioritizing those that did less number of tasks)
 and for that an mutex-protected priority queue is implemented.
 
-** Use Cases
+* Use Cases
 :PROPERTIES:
 :CUSTOM_ID: use-cases
 :END:
-*** Data Ranking
+** Data Ranking
 :PROPERTIES:
 :CUSTOM_ID: data-ranking
 :END:
@@ -131,7 +132,7 @@ recommendations based on these rankings are delivered in a timely
 manner. This makes it ideal for applications like market research,
 product ranking, or social media trend analysis.
 
-*** Labeling Tasks
+** Labeling Tasks
 :PROPERTIES:
 :CUSTOM_ID: labeling-tasks
 :END:
@@ -140,7 +141,7 @@ distiniction between examples is more difficult than relative
 categorization, CrowdSort can be used to distribute a more robust
 crowdsorcing labelling.
 
-*** Workforce Optimization
+** Workforce Optimization
 :PROPERTIES:
 :CUSTOM_ID: workforce-optimization
 :END:
@@ -151,7 +152,7 @@ can be ranked and distributed based on urgency or importance, maximizing
 the productivity of distributed teams while maintaining consistency and
 fairness in task allocation.
 
-** Example
+* Example
 :PROPERTIES:
 :CUSTOM_ID: example
 :END:
@@ -168,7 +169,7 @@ implementation was done having any
 [[https://en.wikipedia.org/wiki/Total_order][linearly ordered set]] of
 items in mind.
 
-** Usage
+* Usage
 :PROPERTIES:
 :CUSTOM_ID: usage
 :END:

@@ -1,0 +1,147 @@
+#+title: On the Workings of Payment Module in an ERP system
+#+date: 2026-04-18
+#+tags: :odoo:erp:payment:python:
+#+description: The archcitectural setup and control flow of Odoo 17+ standard payment module.
+#+slug: payment-module-odoo
+#+toc: true
+#+resname: /blog/payment-module-odoo
+
+* Introduction
+This is a brief exposition on how the ~payment~ standard module was designed for version 17(+) and how it works. Information is gathered from the module's code as well as that of ~payment_demo~, ~payment.demo~, ~payment_stripe~ and ~sale~.   
+* Architecture/Design
+** Models
+Note: Usually ~payment.provider~ and ~payment.transactions~ are inherited and overwritten for most simple providers.
+*** ~payment.provider~ <<payment.provider>>
+The fundamental model for payment integration in Odoo is ~payment.provider~ defined in ~payment/models~. It defines basic configurations that are the same for all
+transactions to be done by a particular payment provider such as API keys, supported fields/features etc. Configuration for this model can be found under the configuration menu in sales and invoicing at least.
+
+Below are some fields that are common/necessary to configure when setting up a common paymeny provider in Odoo.
+1. ~code~: This a ~Selection~ that should be extended to make provider-specific flows. It will be passed inside model methods and javascript functions to perform actions based on this fields value.
+    #+BEGIN_SRC python
+    code = fields.Selection(
+        string="Code",
+        help="The technical code of this payment provider.",
+        selection=[('none', "No Provider Set")],
+        default='none',
+        required=True,
+    )
+    #+END_SRC
+2. ~state~: Also ~Selection~ among ~disabled~, ~enabled~, ~test~.
+3. ~payment_method_ids~: This is also a necessary ~One2many~ field with ~payment.method~ to let portal users to perform payments using this payment provider. See [[payment.method]].
+4. API fields: This is provider-specific and defined in custom ~payment.provider~ definition/extension. Eg. Stripe use both public and private API keys.  
+5. ~allow_tokenization~: This is a ~Boolean~ that determines whether or not payment tokenization is supported for this payment provider. For more details, see [[payment.token]]
+6. ~inline_form_view_id~ <<inline_form_view_id>>: This is a ~Char~ representing the ~xml_id~ Odoo uses to render the payment fields on portals. Look at [[payment_form_templates][payment_form_templates]] for the definitions.
+   #+begin_src python
+    inline_form_view_id = fields.Many2one(
+        string="Inline Form Template", comodel_name='ir.ui.view',
+        help="The template rendering the inline payment form when making a direct payment",
+        domain=[('type', '=', 'qweb')],
+        ondelete='restrict',
+    )
+   #+end_src 
+7. ~token_inline_form_view_id~: similar to ~inline_form_view_id~ but for tokenization form.
+8. Message fields: ~pre_msg~, ~pending_msg~, ~auth_msg~, ~done_msg~, ~cancel_msg~. returned by [[get_post_processing_values][~get_post_processing_values~]].
+
+The above fields can be created with ~noupdate="1"~ using an XML datafile perhaps except for ~state~. Below are some other important processing methods.
+
+1. ~compute_available_currency_ids()~: compute for ~available_currency_ids~ depending on ~code~. 
+2. ~_compute_feature_support_fields()~: compute for ~support_express_checkout~, ~support_manual_capture~, ~support_refund~, ~support_tokenization~.  
+
+Besides the above standard methods, one might define provider specific methods for making requests and verifying webhooks in here. 
+*** ~payment.transaction <<payment.transaction>>~
+Once provider is configured, transactions will use its data to perform payments, valiations, notifications etc. This is the model that is specific per sales order. As with [[payment.provider][~payment.provider~]] it has a handful of field and methods:
+
+ 1. ~provider_id~: ~Many2one~ field with ~paymeny.provider~. 
+ 2. ~reference~: This is an *indexed* ~Char~ that is used to identify transaction uniquely from notifications.
+    #+begin_src python
+    reference = fields.Char(
+        string="Reference", help="The internal reference of the transaction", readonly=True,
+        required=True)  # Already has an index from the UNIQUE SQL constraint.
+    #+end_src
+ 3. ~amount~: ~Monetary~ field that dictates payment amount. 
+ 4. ~currency_id~ 
+ 5. ~token_id~: For providers with ~allow_tokeniztion~ set to true.
+ 6. ~state~
+ 7. ~tokenize~: ~Boolean~ to create a ~payment.token~ should be created on post processing.
+ 8. ~operation~: ~Selection~ field that determines the type/mode of payment
+    #+begin_src python
+    operation = fields.Selection(  # This should not be trusted if the state is draft or pending.
+        string="Operation",
+        selection=[
+            ('online_redirect', "Online payment with redirection"),
+            ('online_direct', "Online direct payment"),
+            ('online_token', "Online payment by token"),
+            ('validation', "Validation of the payment method"),
+            ('offline', "Offline payment by token"),
+            ('refund', "Refund"),
+        ],
+        readonly=True,
+        index=True,
+    )
+    #+end_src 
+
+Besides the above, it rarely possible that one might want to extend more fields but not impossible. For example, ~payment_paypal~ already has ~paypal_type~ defined here.
+
+1. ~_get_specific_create_values(provider_code, values)~: Usually controllers are responsible to create transcactions with [[_create_transaction][~_create_transaction~]] method. If you define custom fields in ~payment.transaction~ such as ~paypal_type~, you can not set its values directly from controllers because write fields are guarded by the static method [[_validate_transaction_kwargs][~_validate_transaction_kwargs~]]. However, ~create_transaction~ allows you to pass ~custom_create_values~ which you can filter based on code in this method. 
+2. ~_get_post_processing_values()~ <<get_post_processing_values>> : used to display the status of transaction. This method must be overwritten by payment provider to handle transaction status display. 
+3. ~_get_specific_processing_values(processing_values)~: custom transaction processing values
+4. ~_get_specific_rendering_values(processing_values~: Return a dict of provider-specific values used to render the redirect form. Applicable when flow is ~'redirect'~.
+5. ~_handle_notification_data(provider_code, notification_data~: obtains transaction from data and calls [[_process_notification_data][~_process_notification_data~]] and then ~_execute_callback~ This method is called by controllers by webhooks/endpoints.
+6. ~_process_notification_data~(notification_data)~ <<_process_notification_data>>: This method is used to update transaction state and provider reference. A provider must overwrite.
+*** ~payment.method~ <<payment.method>>
+This model represents the different payment methods a provider offers. It is particulary important model for direct payments as it is used to generate the inline form selection. This models shares most of its configurations with the providers it is set to via ~provider_ids~ fields. 
+*** ~payment.token~ <<payment.token>>
+**** TODO For providers that allow tokenization 
+** Views
+*** ~payment_form_templates.xml~ <<payment_form_templates>>
+Here a quite common usecase of Odoo payments, that is, generated payment links and eCommerce checkouts are handled. The main component is the ~form~ element with ~o_paymeny_form~ id. Its operations are defined in the javascript widget ~publicWidget~ in ~@payment/js/payment_form.js~.
+
+This template is provided with ~paymeny_methods_sudo~ which is set on the payment context upon selection of which it renderes the corresponding ~payment.method.form~ template which inturn calls the [[inline_form_view_id][~inline_form_view_id~]] defined in the ~payment.provider~ model.
+#+begin_src nxml
+...
+<t t-set="inline_form_xml_id" t-value="provider_sudo.inline_form_view_id.xml_id"/>
+...
+<!-- === Inline form === -->
+<div t-if="inline_form_xml_id"
+        name="o_payment_inline_form"
+        class="position-relative d-none"
+>
+    <t t-call="{{inline_form_xml_id}}"/>
+</div>
+...
+#+end_src        
+
+*** ~payment_form.js~ <<payment_form_js>>
+This file defines a ~publicWidget~ that interacts with the element with id ~o_payment_form~ which the form element. Payment flow is set up by providers using ~_setPaymentFlow~ function before payment is initiated.
+
+Payment is initiated by ~_submitForm~ function which calls ~_initiatePaymentFlow~. This first fetches transaction processing values from ~this.paymentContext['transactionRoute']~ again set by the controller responsible for the current view, in paricular [[pay_route][the ~/payment/pay~ route]]. This will [[_create_transaction][create a transaction]] and returns its processing values. Depending on the flow, ~_initiatePaymenFlow~ will then dispatch the ~_process<Flow>Flow~ witht he processsing values. For example, for direct flows, ~_processDirectFlow(providerCode, paymentOptionId, paymentMethodCode, processingValues)~ is dispatched. Providers should overwrite this functions to handle payments, for example, by calling RESTAPI endpoints.
+*** ~post_processing.js~ <<post_processing.js>>
+After payment is intitiated, the ~_processDirectFlow~ method is supposed to redirect the user to ~/payment/status~ which is controllerd by ~post_processing.js~. The ~_poll~ method polls the [[status_poll_route][~/payment/status/poll~ route]] with ~setTimeout~ ~timeout~ parameter set to ~0~ to update the processed transaction status and renders the ~payment.transactionDetails~ template.
+** Controllers
+As with controllers in other systems, controllers in this usecase handle the interaction of the models and the views. The majoirity of payments through portal should be be handled by ~payment.PaymentPortal~.
+
+*** ~/payment/pay~ <<pay_route>>
+This is where a generated payment lead to. It sets the payment context for the portal templates which are then used to compute  ~transactionRouteParams~ and initate payment flow upon dispatch of ~_submitForm~. It should be noted that this could be modify the rendering values returned by the endpoint using [[_get_extra_payment_form_values][~_get_extra_payment_form_values~]] such as the transaction route.
+*** ~/payment/transaction~ <<transaction_route>>
+ This is the default transaction route ~_initiatePaymentFlow~ calls unless updated by [[_get_extra_payment_form_values][~_get_extra_payment_form_values~]]. It creates a transaction and returns its processing values to be processed by ~_process<Flow>Flow~ method in ~payment_form.js~.
+*** ~/payment/status~ <<status_route>>
+renders ~payment.payment_status~ template which is controlled by [[post_processing.js][~post_processing.js~]].
+*** ~/payment/status/poll~ <<status_poll_route>>
+ Returns the monitored transactions processing values. The monitored transaction id is obtained from the session as it was set by [[_create_transaction][~_create_transaction~]] method.
+
+ All the above routes are found in ~payment.PaymentPortal~ controller class except for the last one which is found inside ~payment.PaymentPostProcessing~ constroller class. The following helper methods are located inside ~payment.PaymentPortal~ class.
+ 
+*** ~_get_extra_payment_form_values~ <<_get_extra_payment_form_values>>
+*** ~_create_transaction~ <<_create_transaction>>
+ This creates a draft transaction based on provided values which includes a dict ~custom_create_values~. 
+*** ~_validate_transaction_kwargs~ <<_validate_transaction_kwargs>>
+Checks the ~kwargs~ passed to the [[transaction_route][~/pay/transaction~ route]] are whitelisted.
+* Flow
+A sample usecase of third-party payment is portal payment of sales order through generated payment link.
+1. User clicks on 'Generate Payment Link'. This generates [[pay_route][~/payment/route~ link]] with access token 
+2. The generated link opens the portal template ~payment.pay~ which calls the [[payment_form_templates][payment.payment_form template]] that contains the available payment methods. User selects the radio button of the payment method of interest.
+3. Then the ~inline_form_view_id~ is called to generate a custom inline form for the provider. User fills in details and clicks 'Pay'.
+4. This dispatches ~_submitForm~ action which initiates payment and calls the transaction route from the payment context set by ~/payment/pay~. 
+5. Transaction route returns with new transaction's processing values which is then used to process the transaction and redirect the user to ~/payment/status~.
+* Conclusion
+This is the standard design and flow of the payment module in Odoo 17. More features such as webhooks can be integrated avoid polling.

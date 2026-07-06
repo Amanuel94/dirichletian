@@ -1,0 +1,12 @@
+-
+ resname: /
+ toc: true
+ description: The archcitectural setup and control flow of Odoo 17+ standard payment module.
+ title: On the Workings of Payment Module in an ERP system
+ slug: payment-module-odoo
+ tags: 
+  - odoo
+  - erp
+  - payment
+  - python
+ date: 2026-04-18

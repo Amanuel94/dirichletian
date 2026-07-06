@@ -20,11 +20,9 @@ data using MERN stack. Here is a list of features included:
 :CUSTOM_ID: screenshot
 :END:
 Below is a screenshot of the app in action:
-
-[[./matalog/image_2025-06-09_22-06-40.png]]
-[[./matalog/image_2025-06-09_22-08-05.png]]
-[[./matalog/image_2025-06-09_22-14-57.png]]
-[[./matalog/image_2025-06-09_22-35-18.png]]
+    [[./matalog/image_2025-06-09_22-06-40.png]]
+    [[./matalog/image_2025-06-09_22-08-05.png]]
+    [[./matalog/image_2025-06-09_22-14-57.png]]
 
 *** 1. Install dependencies:
 Go to the =server= folder, and run =install=.

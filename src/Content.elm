@@ -20,7 +20,7 @@ type alias Meta =
     , description: String 
     , link: String
     , tags: List String
-    , status: String
+    , status: Maybe String
     , slug : String
     , toc: Maybe Bool
     }
@@ -225,7 +225,7 @@ decodeMeta =
         (field "description" string)
         (field "resname" string)
         (field "tags" (list string))
-        (field "status" string)
+        (maybe (field "status" string))
         (field "slug" string)
         (maybe (field "toc" bool))
 

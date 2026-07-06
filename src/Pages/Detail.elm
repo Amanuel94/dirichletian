@@ -13,7 +13,7 @@ type Stage = Early | Mature
 type alias Overview =
     { title : String
     , description : String
-    , stage : Stage
+    , stage : Maybe Stage
     , link : String
     , tags : List String
     , date : String

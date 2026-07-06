@@ -32,7 +32,7 @@ view base model =
              div [ class "card-status" ] << List.singleton << text 
                 |> htmlWithMaybe model.status
 
-            , text "|"
+            , htmlWithMaybe (Maybe.map (\_ -> "|") model.status) (\s -> text s)
             , div [ class "card-link" ] << List.singleton
                 << (\s -> a [ href s ] [ text "View Source" ]) 
                 |> htmlWithMaybe model.ref

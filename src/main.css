@@ -7,6 +7,12 @@
   font-family: CascadiaCode;
   src: url(../public/fonts/CascadiaCode.woff2);
 }
+@font-face {
+  font-family: OperatorMono;
+  src: url(../public/fonts/OperatorMono-Book.otf);
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400;1,700&display=swap');
 
 /* exported from ef-dark emacs theme */
 :root {
@@ -120,7 +126,8 @@
     --bg-inactive: var(--bg-main);
     --fg-sec : var(--magenta-warmer);
 
-    --font-sans: MathJax_SansSerif;
+    /* --font-sans: MathJax_SansSerif; */
+    --font-sans: OperatorMono;
     --font-mono: CascadiaCode;
 
     --pad-auto: 15px;
@@ -477,6 +484,7 @@ html::-webkit-scrollbar {
 .pages-nav {
     height: 100%;
     min-width: 20%;
+    max-width:20%;
     max-height: 90vh;
     padding: 0;
     margin:0;
@@ -526,6 +534,7 @@ embed-matter img {
     align-self:  center;
     margin: auto;
     max-width: 100%;
+    margin-top: 2rem;
 }
 
 /* Table of contents — arrow markers with nested sub-items */

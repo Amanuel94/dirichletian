@@ -133,7 +133,7 @@ overviewToCardModel overview =
     { title = overview.title 
     , subtitle = overview.description
     , subtitle2 = Nothing
-    , status = Just (projectStageToString overview.stage)
+    , status = Maybe.map projectStageToString overview.stage
 
     , ref = Just overview.link 
     , tags = overview.tags
@@ -152,10 +152,11 @@ projectStageToString stage =
 metaToOverview : Content.Meta -> Overview
 metaToOverview meta =
      let
-        projectStage = if String.toLower meta.status == "early" then
-                           Early
-                        else
-                           Mature
+        projectStage = Maybe.map ( \arg ->  if String.toLower arg == "early" then
+                                                Early
+                                         else
+                                                Mature
+                                 ) meta.status
      in 
       { title = meta.title
       , description = meta.description 
