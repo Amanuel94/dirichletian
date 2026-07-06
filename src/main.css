@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap');
 @font-face {
   font-family: MathJax_SansSerif;
   src: url(../public/fonts/MathJax_SansSerif-Regular.otf);
@@ -127,7 +128,7 @@
     --fg-sec : var(--magenta-warmer);
 
     /* --font-sans: MathJax_SansSerif; */
-    --font-sans: OperatorMono;
+    --font-sans: "Open Sans";
     --font-mono: CascadiaCode;
 
     --pad-auto: 15px;
@@ -457,6 +458,7 @@ html::-webkit-scrollbar {
 }
 
 .page-detail-super-without-toc {
+    max-width: 80%;
     margin: auto;
 }
 
@@ -464,7 +466,7 @@ html::-webkit-scrollbar {
     position: fixed;
     right: 3rem;
     max-height: 90vh;
-    max-width: 25%;
+    max-width: 20%;
     overflow-y: scroll ;
     scrollbar-width: none;
     -ms-overflow-style: none;

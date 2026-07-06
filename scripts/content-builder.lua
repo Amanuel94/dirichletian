@@ -226,6 +226,7 @@ function build(fullpath, output_filename, defaults_filename, opts_filepath)
 
    cmd = cmd .. " -o " .. output_filename
    cmd = cmd .. " -i " .. fullpath
+   cmd = cmd .. " --quiet"
    log("Executing " .. cmd, "info")
 
    if path.exists(output_filename) and path.isdir(output_filename) then

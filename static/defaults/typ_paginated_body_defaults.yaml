@@ -9,4 +9,4 @@ sandbox: false
 split-level: 2
 toc: true
 resource-path:
-  - public/img
+  - public/img/

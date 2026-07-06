@@ -1,0 +1,62 @@
+<p>This is a simple implementation of content managment system using
+vanilla elm and javascript.</p>
+<h2 id="how-it-works">How It Works</h2>
+<p>The filesystem of content documents inside the directory <code class="verbatim">static/content/</code> is recursively mapped to
+filesystem of <code class="verbatim">html5</code> content and <code class="verbatim">yaml</code> frontmatter using <a href="https://pandoc.org/">pandoc</a>. Images and attachments are
+indexed by a separate lua script to <code class="verbatim">public/img/</code>. The output is then fetched on an
+Elm single-page application and lazy loaded to a section of the
+page.</p>
+<p>To parallelize conversion of documents, the lua script that handles
+the conversion uses <a href="https://gist.github.com/max1220/c19ccd4d90ed32d41b879eba727cbcbd">non-blocking
+<code class="verbatim">popen</code></a> invocations which makes all
+conversions take place in approximately cost of one.</p>
+<h2 id="supported-content-formats">Supported Content Formats</h2>
+<ul class="incremental">
+<li>emacs org mode</li>
+<li>tex</li>
+<li>typst</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<p>This personal site is developed on top of this project.</p>
+<h2 id="how-to-use">How to Use</h2>
+<ol class="incremental">
+<li><p>Clone the repository</p></li>
+<li><p>Populate your <a href="https://orgmode.org/">Org</a>, <a href="https://www.latex-project.org/">Latex</a> and <a href="https://typst.app/">Typst</a> documents per your discretion
+organization inside the <code class="verbatim">pubic/content</code>. A
+script will run and create an equivlent html file in the public For your
+typst and latex documents, create a <code class="verbatim">meta</code>
+sub directory where you can create meta data for each of your content.
+The name of the meta data should match that of the documents except for
+the extension. Below are the metadata definition keywords for org mode
+and both tex and typ docs.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode org"><code class="sourceCode orgmode"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>#+title: title</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>#+date: yyyy-mm-dd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>#+tags: :tag:</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>#+description: desc</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>#+status: early | mature</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>#+resname: exernal link</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>#+slug: filename</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">title</span><span class="kw">:</span><span class="at"> title</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">date</span><span class="kw">:</span><span class="at"> yyyy-mm-dd</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">paginate</span><span class="kw">:</span><span class="at"> true | false</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="fu">tags</span><span class="kw">:</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> tag</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">description</span><span class="kw">:</span><span class="at"> desc</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="fu">resname</span><span class="kw">:</span><span class="at"> external</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="fu">slug</span><span class="kw">:</span><span class="at"> paginated/index</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="fu">status</span><span class="kw">:</span><span class="at"> </span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span></code></pre></div></li>
+<li><p>Put the documents don’t want pandoc not to parse in this
+directory like bibtex files inside the <code class="verbatim">ignore</code> directioy. Document specific pandoc
+options like <code class="verbatim">--toc</code> can also be provided
+inside the <code class="verbatim">options</code> directory.</p></li>
+<li><p>Typst and Latex documents sometimes use external diagramming
+packages that pandoc can’t parse. For those cases, you should always run
+the corresponding scripts inside <code class="verbatim">static/scripts</code> from the project’s root. The
+scripts convert those sections to svg files inside <code class="verbatim">public/img</code> and regurgitate a new tex/typ
+document with the library code replaced with path to the svg
+diagramms.</p></li>
+<li><p>Run</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> run content</span></code></pre></div></li>
+</ol>

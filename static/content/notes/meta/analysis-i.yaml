@@ -1,0 +1,12 @@
+title: Notes on Mathematical Analysis I
+date: 2023-01-01
+paginate: true
+tags:
+    - math
+    - analysis
+    - proofs
+description: First part of my notes on Tom Apostol's Mathematical Analysis
+resname: https://github.com/Amanuel94/math-dumps/blob/main/analysis/notes/Analysis-I.pdf
+slug: analysis-i/index
+status: mature 
+toc: false

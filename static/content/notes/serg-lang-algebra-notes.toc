@@ -1,0 +1,18 @@
+\contentsline {section}{\numberline {0.1}Groups}{3}{section.0.1}%
+\contentsline {subsubsection}{Properties of Common Non-Abelian Groups}{5}{section*.2}%
+\contentsline {subsubsection}{Notes on Category Theory}{5}{section*.3}%
+\contentsline {section}{\numberline {0.2}Rings}{6}{section.0.2}%
+\contentsline {subsubsection}{Principal Ideal Domains and Unique Factorization}{8}{section*.5}%
+\contentsline {section}{\numberline {0.3}Modules}{9}{section.0.3}%
+\contentsline {subsubsection}{Dual Space and Dual Module}{15}{section*.10}%
+\contentsline {subsubsection}{Modules over Principal Ideal Domains}{16}{section*.11}%
+\contentsline {subsubsection}{Direct and Inverse Limits}{18}{section*.12}%
+\contentsline {section}{\numberline {0.4}Polynomials}{18}{section.0.4}%
+\contentsline {subsubsection}{Polynomials over a Factorial Ring}{19}{section*.13}%
+\contentsline {subsubsection}{Critera of Irreducibility}{20}{section*.14}%
+\contentsline {subsubsection}{Hilbert's Theorem}{21}{section*.15}%
+\contentsline {subsubsection}{Partial Fractions}{21}{section*.16}%
+\contentsline {subsubsection}{Symmetric Polynomials}{21}{section*.17}%
+\contentsline {subsubsection}{Mason-Stothers Theorem and The \(abc\) Conjecture}{22}{section*.18}%
+\contentsline {subsubsection}{The Resultant}{22}{section*.19}%
+\contentsline {subsubsection}{Power Series}{23}{section*.20}%

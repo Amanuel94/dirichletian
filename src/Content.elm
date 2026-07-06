@@ -202,7 +202,7 @@ computeMetas slug query metas
 selectMeta : String -> List Meta -> Maybe Meta
 selectMeta key metas
     = metas
-      |> List.filter (\x -> x.slug == key)
+      |> List.filter (\x -> x.slug == key || x.slug == key ++ "/index")
       |> List.head
 
 isNewContent : String -> String -> Model -> Bool
