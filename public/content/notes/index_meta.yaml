@@ -1,0 +1,100 @@
+-
+ title: Dedekind Rings
+ tags: 
+  - algebra
+  - proofs
+  - rings
+  - dedekind
+ date: 2025-08-16
+ resname: /notes/dedekind-rings
+ description: Solutions to Serg Lang’s Chapter II Exercises on Dedeking Rings
+ slug: dedekind-rings
+-
+ title: Lang Algebra Chapter III Solutions
+ tags: 
+  - algebra
+  - proofs
+  - modules
+  - lang
+ description: My solutions to Serg Lang’s Graduate Algebra Exercises on Module Theory (Chapter III)
+ date: 2025-09-15
+ resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/ex-solutions/serg-lang-iii-solns.pdf
+ slug: serg-lang-iii-solns
+-
+ description: My notes on Serg Lang’s Graduate Algebra
+ toc: false
+ author: 
+  - Amanuel Tewodros
+ tags: 
+  - algebra
+  - proofs
+  - groups
+  - modules
+  - polynomials
+  - lang
+ paginate: true
+ slug: serg-lang-algebra-notes/index
+ date: 2025-10-04
+ resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/notes-on-serge-lang-algebra/tex/main.pdf
+ title: Notes on Serge Lang’s Algebra
+-
+ resname: https://github.com/Amanuel94/math-dumps/blob/main/analysis/notes/Analysis-I.pdf
+ tags: 
+  - math
+  - analysis
+  - proofs
+ slug: analysis-ii/index
+ toc: false
+ title: Mathematical Analysis by Tom M. Apostol(condensed) part 2
+ date: 2023-01-01
+ status: mature
+ description: Second part of my notes on Tom Apostol’s Mathematical Analysis
+ paginate: true
+-
+ date: 2025-10-20
+ description: My solutions to Serg Lang’s Graduate Algebra Exercises on Polynomials (Chapter IV)
+ title: Lang Algebra Chapter IV Solutions
+ slug: serg-lang-iv-solns
+ tags: 
+  - algebra
+  - proofs
+  - modules
+  - lang
+ resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/ex-solutions/serg-lang-iv-solns.pdf
+-
+ date: 2025-06-24
+ description: Notes on System Programming Essentials With Go by Alex Rios
+ toc: true
+ tags: 
+  - go
+  - lowlevel
+  - algorithms
+  - sorting
+  - multithreading
+ slug: sys-programming-with-go
+ title: System Programming With Go
+ resname: /notes/sys-programming-with-go
+-
+ date: 2026-01-23
+ toc: false
+ slug: hilton-wu-notes/index
+ description: My notes on Fourth Chapter of Hilton and Wu’s A Course in Modern Algebra
+ tags: 
+  - category-theory
+  - algebra
+ paginate: true
+ resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/hilber-wu.pdf
+ title: Notes on Category Theory
+-
+ slug: analysis-i/index
+ tags: 
+  - math
+  - analysis
+  - proofs
+ date: 2023-01-01
+ paginate: true
+ status: mature
+ description: First part of my notes on Tom Apostol’s Mathematical Analysis
+ title: Mathematical Analysis by Tom M. Apostol(condensed)
+ toc: false
+ resname: https://github.com/Amanuel94/math-dumps/blob/main/analysis/notes/Analysis-I.pdf
