@@ -339,7 +339,7 @@ html::-webkit-scrollbar {
 
 .home-decoration {
     position: absolute;
-    opacity: 10%;
+    opacity: 15%;
     max-height: 100vh;
     right: -4rem;
     top: -7rem;
