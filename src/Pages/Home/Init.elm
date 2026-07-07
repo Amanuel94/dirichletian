@@ -10,6 +10,7 @@ import Html exposing ( h1
                      )
 
 import Html.Attributes exposing ( class
+                                , style
                                 , src
                                 )
 import Json.Decode exposing (Decoder
@@ -60,7 +61,7 @@ view : Model -> Html msg
 view model =
     div [class "homepage"] [ div [ class "home_me section"] [ h1 [class "title"] [ span [ class "logo" ][text "𝔡"], text model.about.title ]
                                     , div [ class "subtitle" ] [ text model.about.subtitle ]
-                                    , img [ Asset.src Asset.homeDecoration, class "home-decoration" ][]
+                                    , img [ Asset.src Asset.homeDecoration, class "home-decoration", style "opacity" "15%" ][]
                                     ]
                             
                            , div [ class "logo-container" ] [ ] 

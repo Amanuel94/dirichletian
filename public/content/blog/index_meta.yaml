@@ -1,32 +1,32 @@
 -
- title: Untracking Lines in a File with Git Attributes
- tags: 
-  - vcs
-  - git
-  - workflow
- description: A usecase of .gitattributes
- date: 2026-05-01
- resname: /blog/git-attributes
- slug: git-attributes
--
- resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/notes-on-serge-lang-algebra/tex/snake-lemma.pdf
- slug: snake-lemma
- date: 2025-06-23
- title: The Snake Lemma
- description: Proof of the snake lemma
  tags: 
   - algebra
   - module-theory
   - proofs
+ resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/notes-on-serge-lang-algebra/tex/snake-lemma.pdf
+ slug: snake-lemma
+ title: The Snake Lemma
+ description: Proof of the snake lemma
+ date: 2025-06-23
 -
+ tags: 
+  - vcs
+  - git
+  - workflow
+ slug: git-attributes
+ title: Untracking Lines in a File with Git Attributes
+ resname: /blog/git-attributes
+ description: A usecase of .gitattributes
+ date: 2026-05-01
+-
+ description: The archcitectural setup and control flow of Odoo 17+ standard payment module.
+ date: 2026-04-18
  tags: 
   - odoo
   - erp
   - payment
   - python
- title: On the Workings of Payment Module in an ERP system
- toc: true
  resname: /blog/payment-module-odoo
- description: The archcitectural setup and control flow of Odoo 17+ standard payment module.
- date: 2026-04-18
+ toc: true
+ title: On the Workings of Payment Module in an ERP system
  slug: payment-module-odoo

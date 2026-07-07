@@ -63,7 +63,7 @@ You need a C compiler. You also need [[https://www.raylib.com/][Raylib]] on mach
     T: 90
    #+end_src 
 
-   [[./lindenmayer/hilbert.gif]]
+   [[../img/lindenmayer/hilbert.gif]]
 
 2. Koch Curve
     #+begin_src example
@@ -73,7 +73,7 @@ You need a C compiler. You also need [[https://www.raylib.com/][Raylib]] on mach
     C: a,b,A
     T: 90
     #+end_src
- [[./lindenmayer/koch.gif]]  
+ [[../img/lindenmayer/koch.gif]]  
 3. Dragon curve
    #+begin_src example
    A: 1
@@ -83,7 +83,7 @@ You need a C compiler. You also need [[https://www.raylib.com/][Raylib]] on mach
    C: a,b,A,B
    T: 90
    #+end_src
- [[./lindenmayer/dragon.gif]]
+ [[../img/lindenmayer/dragon.gif]]
 4. Sierpiniski's triangle
    #+begin_src example
    A: 3
@@ -94,7 +94,7 @@ You need a C compiler. You also need [[https://www.raylib.com/][Raylib]] on mach
    C: a,b,A,B
    T: 120
    #+end_src
-[[./lindenmayer/sierpiniski.gif]]
+[[../img/lindenmayer/sierpiniski.gif]]
 
 ** How to contribute? 
 The project is in a very early stage where some even basic functionalities are not supported. You are welcome to contribute. Here are some places to start.

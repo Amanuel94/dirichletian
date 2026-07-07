@@ -1,4 +1,34 @@
 -
+ resname: https://github.com/Amanuel94/hn-saver-bot
+ description: HN client for reading and bookmarking stories on telegram
+ slug: hn-saver-bot
+ title: HN Saver Bot
+ tags: 
+  - python
+  - bot
+  - automation
+  - telegram
+  - mongodb
+ date: 2025-12-18
+ status: mature
+-
+ tags: 
+  - c
+  - graphics
+  - raylib
+  - parse
+  - algorithms
+  - formallanguage
+ description: Graphical Visualization of space-filling curves using Raylib.
+ title: Lindenmayer Visualizer
+ status: early
+ resname: https://github.com/Amanuel94/lindenmayer-visualizer
+ date: 2026-06-30
+ slug: lindenmayer-visualizer
+-
+ resname: https://github.com/Amanuel94/songs
+ status: early
+ title: Matalog
  tags: 
   - typscript
   - react
@@ -8,54 +38,21 @@
   - fullstack
   - node
  description: A fullstack application built with react/redux and express
- title: Matalog
- slug: matalog
  date: 2025-06-09
- status: early
- resname: https://github.com/Amanuel94/songs
+ slug: matalog
 -
- status: mature
- title: HN Saver Bot
- tags: 
-  - python
-  - bot
-  - automation
-  - telegram
-  - mongodb
- resname: https://github.com/Amanuel94/hn-saver-bot
- description: HN client for reading and bookmarking stories on telegram
- date: 2025-12-18
- slug: hn-saver-bot
--
- title: Lindenmayer Visualizer
- resname: https://github.com/Amanuel94/lindenmayer-visualizer
- slug: lindenmayer-visualizer
- date: 2026-06-30
- description: Graphical Visualization of space-filling curves using Raylib.
- status: early
- tags: 
-  - c
-  - graphics
-  - raylib
-  - parse
-  - algorithms
-  - formallanguage
--
+ resname: https://github.com/Amanuel94/CustomEd
+ date: 2025-03-17
+ slug: customed
+ title: CustomEd
  tags: 
   - microservices
   - asp.net
   - csharp
   - lms
- slug: customed
- resname: https://github.com/Amanuel94/CustomEd
- title: CustomEd
- date: 2025-03-17
  status: mature
  description: Modular education management system designed to streamline various operations within educational institutions using microservices
 -
- resname: https://github.com/Amanuel94/dirichletian
- status: mature
- title: Elm CMS
  tags: 
   - elm
   - cms
@@ -63,20 +60,23 @@
   - web
   - node
   - ssg
- description: An simple content managmement system for elm with pandoc backend
  date: 2026-07-01
+ resname: https://github.com/Amanuel94/dirichletian
  slug: elm-cms
--
- title: CrowdSort
- toc: true
- date: 2025-01-13
+ description: An simple content managmement system for elm with pandoc backend
  status: mature
+ title: Elm CMS
+-
+ slug: crowdsort
+ date: 2025-01-13
  tags: 
   - go
   - lowlevel
   - algorithms
   - sorting
   - multithreading
- slug: crowdsort
- description: A Sorting Network Implementation Using Go
  resname: https://github.com/Amanuel94/crowdsort
+ description: A Sorting Network Implementation Using Go
+ toc: true
+ title: CrowdSort
+ status: mature
