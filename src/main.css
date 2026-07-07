@@ -418,6 +418,7 @@ html::-webkit-scrollbar {
 .card-tags  {
     list-style-type: none;
     display: flex;
+    flex-wrap: wrap;
     column-gap: 3px;
     margin-left: 0;
     padding-left: 0;
