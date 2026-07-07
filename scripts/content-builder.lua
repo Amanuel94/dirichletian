@@ -19,6 +19,7 @@ local INDEX_META_FILENAME = "index_meta.yaml"
 local SUPPORTED_FROM_EXTENSIONS = {"org", "typ", "tex"}
 local LOG_LVLS = {"info", "warn", "error"}
 local POPEN_READ_BUFFER_SIZE = 256
+local RUNINFO_PATH = "static/content/runinfo.yaml"
 
 -- https://gist.github.com/max1220/c19ccd4d90ed32d41b879eba727cbcbd
 -- used cffi instead of the original luajit ffi and made file_close return whatever
@@ -132,7 +133,10 @@ end
 
 
 function extisdefined(ext)
-   return #filter(SUPPORTED_FROM_EXTENSIONS, function(x) return x == ext end) == 1
+   if ext == nil then
+      return false
+   end
+   return #filter(SUPPORTED_FROM_EXTENSIONS, function(x) return x == ext or "."..x == ext end) == 1
 end
 
 
@@ -249,25 +253,47 @@ function build(fullpath, output_filename, defaults_filename, opts_filepath)
    return handle
 end
 
-function reset_index_meta()
-   content_dest_root = path.join(path.currentdir(), CONTENT_DEST_ROOT_DIR)
-   log("Resetting index files ...", "info")
+function getindexfile(top_dir)
+   return path.join(path.currentdir(), CONTENT_DEST_ROOT_DIR, top_dir, INDEX_META_FILENAME)
+end
 
-   path.each(
-      content_dest_root .. "*",
-      function(filepath)
-         _, basename = path.split(filepath)
-         if basename == INDEX_META_FILENAME then
-            path.remove(filepath)
-         end
-      end,
-      {
-         param = "f";  
-         delay = true;   
-         recurse = true; 
-         reverse = true; 
-      }
-   )
+function detectnewcontent(top_dir)
+   indexfile = getindexfile(top_dir) 
+   if not path.exists(indexfile) then
+      return true
+   end
+   local f = io.open(indexfile, "r") 
+   metadata = lyaml.load(f:read("a"))
+   f:close()
+
+   local n_indexed_content = #metadata
+
+   content_path =  path.join(path.currentdir(), CONTENT_SRC_ROOT_DIR, top_dir, "*")
+   local n_total_content = 0
+   path.each(content_path, "f",
+             function(fullpath)
+                _, ext = path.splitext(fullpath)
+                if not extisdefined(ext) then
+                   return
+                end
+                n_total_content = n_total_content + 1;
+             end, {
+      delay = true;
+      recurse = false;
+      skipdirs = true;
+   })
+   return n_total_content > n_indexed_content
+end
+
+function reset_index_meta(top_dir)
+   -- resetting index meta removes the indeX_meta.yaml file and recreatees it
+   -- this is important when a new meta data is created or an exisiting edited.
+
+   filepath = getindexfile(top_dir) 
+   if path.exists(filepath) then
+      path.remove(filepath)
+      log("Resetted index meta file " .. filepath, "info")
+   end
 end
 
 function build_index_meta(fullpath, metafile_path, meta_defaults_filename)
@@ -327,31 +353,67 @@ function main(args)
       skipdirs = true;
    }
 
+   -- rebuild the whole thing if
+   --  1. ---force is passed
+   --  2. new content is created after lasttime index_meta.yaml is updated 
+   rebuild = false
+   if #args >= 1 then
+      rebuild = (args[1] == "--force")
+   end
+
    ok_count = 0
    not_ok_count = 0
-   reset_index_meta()
    local content_handles = {}
    local meta_handles = {}
    local toc_handles = {}
+   local bytopdir = {}
 
    for fullpath in path.each(CONTENT_SRC_ROOT_DIR, "f", opts) do
-      dirname = path.dirname(fullpath)
-      _, parent = path.split(dirname)
-      if parent ~= IGNORE_DIR then
-         local s = path.extension(fullpath)
-         local ext = string.sub(s, 2, #s)
-         if extisdefined(ext) then
-            local metafile_path = getmetafilepath(fullpath, ext)
-            local optsfile_path = getoptsfilepath(fullpath, ext)
-            local metadata = getmetadata(metafile_path)
-            local defaults_filename = getdefaults(
-               ext,
-               false,
-               metadata and metadata.paginate
-            )
-            local output_filename = outputname(fullpath, metadata and metadata.paginate)
-            local res = build(fullpath, output_filename, defaults_filename, optsfile_path)
-            table.insert(content_handles, {res, fullpath, defaults_filename, metafile_path, ext})
+      relative_path = fullpath:sub(#path.fullpath(CONTENT_SRC_ROOT_DIR) + 1)
+      top_dir = path.root(relative_path)
+      if bytopdir[top_dir] == nil then
+         bytopdir[top_dir] = {}
+      end
+      table.insert(bytopdir[top_dir], fullpath)
+   end
+   for top_dir, fullpaths in pairs(bytopdir) do
+      local reindex = rebuild or detectnewcontent(top_dir)
+      if reindex then
+         reset_index_meta(top_dir)
+      end
+      for _, fullpath in pairs(fullpaths) do
+         dirname = path.dirname(fullpath)
+         _, parent = path.split(dirname)
+         if parent ~= IGNORE_DIR then
+            local s = path.extension(fullpath)
+            local ext = string.sub(s, 2, #s)
+            if extisdefined(ext) then
+               local metafile_path = getmetafilepath(fullpath, ext)
+               local optsfile_path = getoptsfilepath(fullpath, ext)
+               local metadata = getmetadata(metafile_path)
+               local defaults_filename = getdefaults(
+                  ext,
+                  false,
+                  metadata and metadata.paginate
+               )
+               local output_filename = outputname(fullpath, metadata and metadata.paginate)
+               -- if content needs to reindexed or there is an update on the content, rebuild
+               -- only content needs to be reindexed, put the popen handles for reindexing
+               if reindex then
+                  local res = build(fullpath, output_filename, defaults_filename, optsfile_path)
+                  table.insert(content_handles, {res, fullpath, defaults_filename, metafile_path, ext})
+               else
+                  last_content_src_update = path.mtime(fullpath)
+                  last_content_dest_update = path.mtime(output_filename)
+                  rewrite = (last_content_src_update > last_content_dest_update)
+                  if rewrite then
+                     local res = build(fullpath, output_filename, defaults_filename, optsfile_path)
+                     ok_count =  ok_count + 1
+                     -- TODO: parrallelize this
+                     res:close()
+                  end
+               end
+            end
          end
       end
    end
@@ -360,14 +422,14 @@ function main(args)
       local handle, fullpath, defaults_filename, metafile_path, ext = table.unpack(v)
       local res = handle:close()
       if res == 0 then
-         log(string.format("Successfully built content for %s using %s", fullpath, defaults_filename), "info")
+         log(string.format("Successfully rebuilt content for %s using %s", fullpath, defaults_filename), "info")
          log("Indexing meta for " .. fullpath, "info")
          local meta_defaults_filename = getdefaults(ext, true, false)
          local meta_res = build_index_meta(fullpath, metafile_path, meta_defaults_filename)
          table.insert(meta_handles, {meta_res, fullpath, metafile_path, meta_defaults_filename, defaults_filename, ext})
          ok_count = ok_count + 1
       else
-         log(string.format("Failed to build content for %s", fullpath), "error")
+         log(string.format("Failed to rebuild content for %s", fullpath), "error")
          not_ok_count = not_ok_count + 1
       end
    end
@@ -404,4 +466,4 @@ function main(args)
    log("Closed all handles", "info")
    log(string.format("Built %s contents", ok_count), "info")
 end
-main()
+main(arg)

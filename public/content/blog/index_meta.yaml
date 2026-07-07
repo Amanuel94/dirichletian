@@ -4,29 +4,29 @@
   - module-theory
   - proofs
  resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/notes-on-serge-lang-algebra/tex/snake-lemma.pdf
- slug: snake-lemma
  title: The Snake Lemma
- description: Proof of the snake lemma
  date: 2025-06-23
+ description: Proof of the snake lemma
+ slug: snake-lemma
 -
+ resname: /blog/git-attributes
+ slug: git-attributes
+ title: Untracking Lines in a File with Git Attributes
+ description: A usecase of .gitattributes
  tags: 
   - vcs
   - git
   - workflow
- slug: git-attributes
- title: Untracking Lines in a File with Git Attributes
- resname: /blog/git-attributes
- description: A usecase of .gitattributes
  date: 2026-05-01
 -
- description: The archcitectural setup and control flow of Odoo 17+ standard payment module.
- date: 2026-04-18
+ slug: payment-module-odoo
+ toc: true
  tags: 
   - odoo
   - erp
   - payment
   - python
  resname: /blog/payment-module-odoo
- toc: true
+ description: The archcitectural setup and control flow of Odoo 17+ standard payment module.
  title: On the Workings of Payment Module in an ERP system
- slug: payment-module-odoo
+ date: 2026-04-18

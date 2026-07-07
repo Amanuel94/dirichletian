@@ -6,6 +6,7 @@
     "build": "node --openssl-legacy-provider scripts/build.js",
     "start": "node --openssl-legacy-provider scripts/start.js --no-browser",
     "content": "lua scripts/content-builder.lua",
+    "content-force": "lua scripts/content-builder.lua --force",
     "make": "elm make",
     "repl": "elm repl",
     "reactor": "elm reactor",

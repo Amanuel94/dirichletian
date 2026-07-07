@@ -4,8 +4,6 @@
 #+description: A usecase of .gitattributes
 #+slug: git-attributes
 #+resname: /blog/git-attributes
-
-
 While working on a work project, I had the a dependency named ~contacts_maps~ locally that was renamed to ~contact_map~ on the remote repository. Therefore, specifying the dependency was inconvenient when working on changes locally as I had to change the dependency name from ~contacts_maps~ to ~contact_maps~ whenever I make a commit to be pushed or manually unstage the change corresponding to that hunk which could be easily forgotton, espcially when there is many changes to be staged. I wanted a mechanism where I can address this issue without the need to renaming things.
 
 I read the docs on [[https://git-scm.com/docs/gitattributes][git attributes]], particulary the ~filter~ attribute and it was all I needed. First, I made a commit with the remote repository name, that is ~contact_maps~. Then, in my ~.git/config~ I defined the following filter

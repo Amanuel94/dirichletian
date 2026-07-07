@@ -13,8 +13,7 @@
 This project serves as a proof-of-concept for implementing
 parallel-sorting algorithms to enhance crowd-sourcing tasks.
 Specifically, it leverages the theory of
-[[https://en.wikipedia.org/wiki/Sorting_network][sorting networks]] to
-efficiently distribute and manage common crowd-sourcing activities, such
+[[https://en.wikipedia.org/wiki/Sorting_network][sorting networks]] to efficiently distribute and manage common crowd-sourcing activities, such
 as ranking or labeling datasets. By applying sorting network theories,
 the project aims to demonstrate how parallelism can optimize performance
 and scalability in crowd-sourcing workflows. Currently, only
