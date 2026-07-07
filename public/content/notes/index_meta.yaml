@@ -1,94 +1,94 @@
 -
- description: Solutions to Serg Lang’s Chapter II Exercises on Dedeking Rings
- slug: dedekind-rings
- resname: /notes/dedekind-rings
  tags: 
   - algebra
   - proofs
   - rings
   - dedekind
- title: Dedekind Rings
  date: 2025-08-16
+ slug: dedekind-rings
+ title: Dedekind Rings
+ resname: /notes/dedekind-rings
+ description: Solutions to Serg Lang’s Chapter II Exercises on Dedeking Rings
 -
- title: System Programming With Go
  description: Notes on System Programming Essentials With Go by Alex Rios
+ title: System Programming With Go
+ slug: sys-programming-with-go
  date: 2025-06-24
- toc: true
  tags: 
   - go
   - lowlevel
   - algorithms
   - sorting
   - multithreading
- slug: sys-programming-with-go
+ toc: true
  resname: /notes/sys-programming-with-go
 -
- resname: https://github.com/Amanuel94/math-dumps/blob/main/analysis/notes/Analysis-I.pdf
- status: mature
- toc: false
- title: Mathematical Analysis by Tom M. Apostol(condensed)
- tags: 
-  - math
-  - analysis
-  - proofs
- description: First part of my notes on Tom Apostol’s Mathematical Analysis
- slug: analysis-i/index
- date: 2023-01-01
- paginate: true
--
- title: Lang Algebra Chapter IV Solutions
- description: My solutions to Serg Lang’s Graduate Algebra Exercises on Polynomials (Chapter IV)
  slug: serg-lang-iv-solns
- date: 2025-10-20
+ resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/ex-solutions/serg-lang-iv-solns.pdf
  tags: 
   - algebra
   - proofs
   - modules
   - lang
- resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/ex-solutions/serg-lang-iv-solns.pdf
+ title: Lang Algebra Chapter IV Solutions
+ date: 2025-10-20
+ description: My solutions to Serg Lang’s Graduate Algebra Exercises on Polynomials (Chapter IV)
 -
- slug: analysis-ii/index
- resname: https://github.com/Amanuel94/math-dumps/blob/main/analysis/notes/Analysis-I.pdf
- date: 2023-01-01
+ title: Lang Algebra Chapter III Solutions
+ slug: serg-lang-iii-solns
+ tags: 
+  - algebra
+  - proofs
+  - modules
+  - lang
+ description: My solutions to Serg Lang’s Graduate Algebra Exercises on Module Theory (Chapter III)
+ resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/ex-solutions/serg-lang-iii-solns.pdf
+ date: 2025-09-15
+-
  title: Mathematical Analysis by Tom M. Apostol(condensed) part 2
- paginate: true
- toc: false
- status: mature
+ slug: analysis-ii/index
  tags: 
   - math
   - analysis
   - proofs
+ resname: https://github.com/Amanuel94/math-dumps/blob/main/analysis/notes/Analysis-I.pdf
+ toc: false
  description: Second part of my notes on Tom Apostol’s Mathematical Analysis
+ status: mature
+ date: 2023-01-01
+ paginate: true
 -
- slug: hilton-wu-notes/index
- title: Notes on Category Theory
- description: My notes on Fourth Chapter of Hilton and Wu’s A Course in Modern Algebra
  paginate: true
  tags: 
   - category-theory
   - algebra
  toc: false
  resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/hilber-wu.pdf
+ title: Notes on Category Theory
+ description: My notes on Fourth Chapter of Hilton and Wu’s A Course in Modern Algebra
  date: 2026-01-23
+ slug: hilton-wu-notes/index
 -
- date: 2025-09-15
- slug: serg-lang-iii-solns
- description: My solutions to Serg Lang’s Graduate Algebra Exercises on Module Theory (Chapter III)
- resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/ex-solutions/serg-lang-iii-solns.pdf
- title: Lang Algebra Chapter III Solutions
+ resname: https://github.com/Amanuel94/math-dumps/blob/main/analysis/notes/Analysis-I.pdf
+ description: First part of my notes on Tom Apostol’s Mathematical Analysis
+ title: Mathematical Analysis by Tom M. Apostol(condensed)
+ toc: false
+ paginate: true
+ status: mature
  tags: 
-  - algebra
+  - math
+  - analysis
   - proofs
-  - modules
-  - lang
+ slug: analysis-i/index
+ date: 2023-01-01
 -
- resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/notes-on-serge-lang-algebra/tex/main.pdf
+ description: My notes on Serg Lang’s Graduate Algebra
+ date: 2025-10-04
+ title: Notes on Serge Lang’s Algebra
+ toc: false
  author: 
   - Amanuel Tewodros
- date: 2025-10-04
- description: My notes on Serg Lang’s Graduate Algebra
- title: Notes on Serge Lang’s Algebra
- paginate: true
+ resname: https://github.com/Amanuel94/math-dumps/blob/main/abstract-algebra/notes-on-serge-lang-algebra/tex/main.pdf
  slug: serg-lang-algebra-notes/index
  tags: 
   - algebra
@@ -97,4 +97,4 @@
   - modules
   - polynomials
   - lang
- toc: false
+ paginate: true

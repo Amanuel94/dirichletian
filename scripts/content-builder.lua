@@ -257,10 +257,10 @@ function getindexfile(top_dir)
    return path.join(path.currentdir(), CONTENT_DEST_ROOT_DIR, top_dir, INDEX_META_FILENAME)
 end
 
-function detectnewcontent(top_dir)
+function detectcontentchange(top_dir)
    indexfile = getindexfile(top_dir) 
    if not path.exists(indexfile) then
-      return true
+      return -1 
    end
    local f = io.open(indexfile, "r") 
    metadata = lyaml.load(f:read("a"))
@@ -282,7 +282,7 @@ function detectnewcontent(top_dir)
       recurse = false;
       skipdirs = true;
    })
-   return n_total_content > n_indexed_content
+   return n_total_content - n_indexed_content
 end
 
 function reset_index_meta(top_dir)
@@ -377,7 +377,7 @@ function main(args)
       table.insert(bytopdir[top_dir], fullpath)
    end
    for top_dir, fullpaths in pairs(bytopdir) do
-      local reindex = rebuild or detectnewcontent(top_dir)
+      local reindex = rebuild or (detectcontentchange(top_dir) < 0) -- reindex if there is removed content
       if reindex then
          reset_index_meta(top_dir)
       end
@@ -397,9 +397,7 @@ function main(args)
                   metadata and metadata.paginate
                )
                local output_filename = outputname(fullpath, metadata and metadata.paginate)
-               -- if content needs to reindexed or there is an update on the content, rebuild
-               -- only content needs to be reindexed, put the popen handles for reindexing
-               if reindex then
+               if reindex or not path.exists(output_filename) then
                   local res = build(fullpath, output_filename, defaults_filename, optsfile_path)
                   table.insert(content_handles, {res, fullpath, defaults_filename, metafile_path, ext})
                else
