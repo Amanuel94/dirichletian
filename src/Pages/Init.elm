@@ -3,9 +3,10 @@ module Pages.Init exposing (..)
 import Browser exposing (..)
 import Browser.Navigation as Nav
 import Browser.Dom as Dom
-import Html exposing (Html, div, p, text, h1, a, img, ul, li, nav)
+import Html exposing (Html, div, p, text, h1, a, img, ul, li, nav, br, hr)
 import Html.Attributes exposing (class, href, id)
 import Task
+import Dict
 
 import Asset
 import Common
@@ -21,6 +22,7 @@ type alias Model =
     , detail : Maybe (Detail.Model)
     , contentModel : Content.Model
     }
+
 
 type alias Msg = Detail.Msg
       
@@ -96,7 +98,7 @@ view model heading description root =
                         -> [ div [ ] [ h1 [ class "page-heading" ] [ heading ]
                                      , p [ class "pages-sub" ] [ description ]
                                      , div [ class "pages-overviews" ]
-                                         ( ( if model.contentModel.query /= "" && model.contentModel.slug == "" then
+                                         (( if model.contentModel.query /= "" && model.contentModel.slug == "" then
                                                  p [ class "filter-info" ] [text ("Showing results tagged '" ++ model.contentModel.query ++ "'" )]
                                              else
                                                  EmptyElement.view ) ::
@@ -107,11 +109,27 @@ view model heading description root =
                                                         )
                                          )
                                      ]
-                            , nav [ class "pages-nav" ] [ ul [ class "pages-nav-ul", id "pages-nav-ul"]
-                                                           ( List.map ( \x -> li [][ a [ href ("#" ++ x.slug) ] [ text (x.title) ] ]
-                                                                    ) (applyQuery model.contentModel.query model.overviews)
-                                                           )
-                                      ]
+                            , div [ class "pages-right-sidebar" ] [ nav [ class "pages-nav" ] [ ul [ class "pages-nav-ul", id "pages-nav-ul"]
+                                                                        ( List.map ( \x -> li [][ a [ href ("#" ++ x.slug) ] [ text (x.title) ] ]
+                                                                                    ) (applyQuery model.contentModel.query model.overviews)
+                                                                        )
+                                                                  ]
+                                      , div [ class "pages-tags" ]
+                                            [ div [ ] [ text "Tags on this page"]
+                                            , div [ class "pages-tags-list" ]
+                                                    ( model.overviews
+                                                        |> List.map (.tags)
+                                                        |> List.foldl List.append []
+                                                        |> List.foldl (\k d -> Dict.insert k (Dict.get k d
+                                                                                                    |> Maybe.withDefault 0
+                                                                                                    |> (+) 1
+                                                                                                ) d) Dict.empty
+                                                        |> Dict.toList
+                                                        |> List.sortBy Tuple.first
+                                                        |> List.map (\(k, v) -> a [ href ("?q=" ++ k)] [ text ( k ++ "(" ++ String.fromInt(v) ++ ")") ])
+                                                    )
+                                            ]
+                                     ]
                             ]
                     Just detail
                         -> [Detail.view detail]
